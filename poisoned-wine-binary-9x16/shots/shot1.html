@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #141224; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createPoisonHook3D, createWineCellar3D, createCrimsonKing3D, createGuard3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 0.0;
+    const { clamp, lerp, easeInOut, easeOutCubic, easeInCubic, easeOutBack, isTalking, drawPillBadge, drawWhiteWash, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x141224);
+
+    const hook = createPoisonHook3D();
+    scene.add(hook.group);
+
+    const cellar = createWineCellar3D();
+    scene.add(cellar.group);
+
+    const king = createCrimsonKing3D();
+    scene.add(king.root);
+
+    const guards = [];
+    for (let i = 0; i < 5; i++) {
+      const g = createGuard3D();
+      g.root.position.set(-1.35 + i * 0.68, 0, -0.45);
+      scene.add(g.root);
+      guards.push(g);
+    }
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 2.9) > 2.75;
+
+        if (t < 2.45) {
+          // POV 1 (Catchy Thriller Hook!): Macro slow-mo glowing green drop falling into wine barrel!
+          scene.background = new THREE.Color(0x120E1E);
+          hook.group.visible = true;
+          cellar.group.visible = false;
+          king.root.visible = false;
+          guards.forEach(g => g.root.visible = false);
+
+          const p = clamp(t / 2.30);
+          hook.animate(p);
+          camera.fov = 36;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(0.35, 0.0, p), lerp(0.85, 0.25, p), lerp(3.15, 2.35, p));
+          camera.lookAt(0, lerp(0.45, -0.15, p), 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.34);
+        } else if (t < 4.95) {
+          // POV 2: Pulls back across cellar barrel racks + Crimson King staring in horror ("A king has 1,000 barrels")
+          scene.background = new THREE.Color(0x1B1C38);
+          hook.group.visible = false;
+          cellar.group.visible = true;
+          cellar.heroBarrel.visible = true;
+          king.root.visible = true;
+          king.root.position.set(0, 0, 0.25);
+          king.root.rotation.set(0, 0, 0);
+          guards.forEach(g => g.root.visible = false);
+
+          const lt = t - 2.45;
+          const p = easeOutCubic(lt / 2.50);
+          king.pose({ t, talk, blink, mood: 'panic', headPitch: -0.02 });
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-0.45, 0.35, p), 2.15, lerp(2.85, 3.65, p));
+          camera.lookAt(0, 1.85, -0.5);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.26);
+          drawPillBadge(ctx2d, 540, 320, '1,000 BARRELS · 1 POISONED', easeOutBack(clamp(lt / 0.35)), '#42FF85', '#42FF85');
+        } else {
+          // POV 3: Wide tasting table with 10 silver goblets + nervous Guards ("and only ten guards")
+          scene.background = new THREE.Color(0x1B1C38);
+          hook.group.visible = false;
+          cellar.group.visible = true;
+          cellar.heroBarrel.visible = false;
+          king.root.visible = false;
+          guards.forEach((g, idx) => {
+            g.root.visible = true;
+            g.pose({ t, blink: ((t + idx * 0.4) % 3.1) > 2.95, holdGoblet: false });
+          });
+
+          const lt = t - 4.95;
+          const p = easeInOut(lt / 2.71);
+          camera.fov = 44;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-0.95, 0.85, p), 2.15, 3.85);
+          camera.lookAt(0, 1.35, 0.55);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.26);
+          drawPillBadge(ctx2d, 540, 320, 'ONLY 10 GUARDS · 24 HRS', easeOutBack(clamp(lt / 0.35)));
+          drawWhiteWash(ctx2d, easeInCubic(clamp((lt - 2.15) / 0.52)));
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

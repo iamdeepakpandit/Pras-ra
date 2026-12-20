@@ -1,0 +1,227 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #e6e8e7;
+      font-family: "Inter", sans-serif;
+    }
+    .s06-light-stage {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 42%, #f4f5f4 0%, #d4d7d6 100%);
+    }
+    .s06-dark-stage {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 38%, #0a101d 0%, #010204 75%);
+    }
+    .s06-radar-svg {
+      position: absolute;
+      left: 115px;
+      top: 260px;
+      width: 850px;
+      height: 850px;
+    }
+    .s06-earth-wrap {
+      position: absolute;
+      left: 240px;
+      top: 270px;
+      width: 600px;
+      height: 760px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .s06-earth-wrap img {
+      width: 540px;
+      height: auto;
+      border-radius: 50%;
+      filter: drop-shadow(0 0 60px rgba(56, 139, 253, 0.35));
+    }
+    .s06-copy-box {
+      position: absolute;
+      left: 88px;
+      right: 88px;
+      top: 1120px;
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    .s06-bullet-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      margin-top: 18px;
+      flex-shrink: 0;
+    }
+    .s06-copy-text {
+      font-family: "Inter", sans-serif;
+      font-size: 46px;
+      font-weight: 500;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s06" data-width="1080" data-height="1920">
+    <!-- Part A: 0 - 1.134s (16.350 - 17.484) -->
+    <div id="s06-a" class="clip s06-light-stage" data-start="0" data-duration="1.134">
+      <svg id="s06-svg-a" class="s06-radar-svg" viewBox="-300 -300 600 600"></svg>
+      <div class="s06-copy-box">
+        <div class="s06-bullet-dot" style="background:#111111;"></div>
+        <div id="s06-txt-a" class="s06-copy-text" style="color:#141517;">It</div>
+      </div>
+    </div>
+
+    <!-- Part B: 1.134 - 1.968s (17.484 - 18.318) Earth on dark -->
+    <div id="s06-b" class="clip s06-dark-stage" data-start="1.134" data-duration="0.834">
+      <div id="s06-earth-inner" class="s06-earth-wrap">
+        <img src="assets/plates/earth.png" alt="Earth" />
+      </div>
+      <div class="s06-copy-box">
+        <div class="s06-bullet-dot" style="background:#ffffff;"></div>
+        <div id="s06-txt-b" class="s06-copy-text" style="color:#f1f5f9;">It finds companies that are</div>
+      </div>
+    </div>
+
+    <!-- Part C: 1.968 - 4.271s (18.318 - 20.621) Radar with glowing signals -->
+    <div id="s06-c" class="clip s06-light-stage" data-start="1.968" data-duration="2.303">
+      <svg id="s06-svg-c" class="s06-radar-svg" viewBox="-300 -300 600 600"></svg>
+      <div class="s06-copy-box">
+        <div class="s06-bullet-dot" style="background:#111111;"></div>
+        <div id="s06-txt-c" class="s06-copy-text" style="color:#141517;">It finds companies that are actively looking</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function buildRadar(svgEl, withSignals) {
+      const ns = "http://www.w3.org/2000/svg";
+      const radii = [42, 78, 114, 150, 186, 222, 258];
+      radii.forEach((r, ri) => {
+        const count = 18 + ri * 12;
+        const g = document.createElementNS(ns, "g");
+        g.setAttribute("class", `s06-ring-${ri}`);
+        for (let i = 0; i < count; i++) {
+          const ang = (i / count) * Math.PI * 2;
+          const c = document.createElementNS(ns, "circle");
+          c.setAttribute("cx", (Math.cos(ang) * r).toFixed(1));
+          c.setAttribute("cy", (Math.sin(ang) * r).toFixed(1));
+          c.setAttribute("r", ri < 2 ? "2.4" : "2.1");
+          c.setAttribute("fill", "#27272a");
+          c.setAttribute("opacity", (0.72 - ri * 0.06).toFixed(2));
+          g.appendChild(c);
+        }
+        svgEl.appendChild(g);
+      });
+      const core = document.createElementNS(ns, "circle");
+      core.setAttribute("cx", "0");
+      core.setAttribute("cy", "0");
+      core.setAttribute("r", "7");
+      core.setAttribute("fill", "#111111");
+      svgEl.appendChild(core);
+
+      if (withSignals) {
+        const defs = document.createElementNS(ns, "defs");
+        const blur = document.createElementNS(ns, "filter");
+        blur.setAttribute("id", "s06-glow");
+        blur.innerHTML = '<feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>';
+        defs.appendChild(blur);
+        svgEl.appendChild(defs);
+
+        const signals = [
+          { x: 96, y: -115, color: "#3b82f6", r: 10 },
+          { x: -130, y: -180, color: "#22c55e", r: 9 },
+          { x: -115, y: 148, color: "#ef4444", r: 11 },
+          { x: -72, y: 122, color: "#ec4899", r: 10 },
+          { x: 145, y: 85, color: "#a855f7", r: 8 },
+        ];
+        signals.forEach((s, idx) => {
+          const halo = document.createElementNS(ns, "circle");
+          halo.setAttribute("cx", s.x);
+          halo.setAttribute("cy", s.y);
+          halo.setAttribute("r", s.r * 2.1);
+          halo.setAttribute("fill", s.color);
+          halo.setAttribute("opacity", "0.38");
+          halo.setAttribute("filter", "url(#s06-glow)");
+          halo.setAttribute("class", `s06-sig s06-sig-${idx}`);
+          svgEl.appendChild(halo);
+
+          const dot = document.createElementNS(ns, "circle");
+          dot.setAttribute("cx", s.x);
+          dot.setAttribute("cy", s.y);
+          dot.setAttribute("r", s.r * 0.65);
+          dot.setAttribute("fill", s.color);
+          dot.setAttribute("class", `s06-sig s06-sig-${idx}`);
+          svgEl.appendChild(dot);
+        });
+      }
+    }
+
+    buildRadar(document.getElementById("s06-svg-a"), false);
+    buildRadar(document.getElementById("s06-svg-c"), true);
+
+    const tl = gsap.timeline({ paused: true });
+    // Part A rings expand + text types
+    for (let r = 0; r < 7; r++) {
+      tl.fromTo(`#s06-svg-a .s06-ring-${r}`, { scale: 0.1, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "power2.out" }, r * 0.08);
+    }
+    const strA = "It finds companies that";
+    const stA = { n: 2 };
+    tl.fromTo(
+      stA,
+      { n: 2 },
+      {
+        n: strA.length,
+        duration: 1.0,
+        ease: "none",
+        onUpdate: () => {
+          document.getElementById("s06-txt-a").textContent = strA.slice(0, Math.round(stA.n));
+        },
+      },
+      0.05,
+    );
+
+    // Part B Earth motion + text
+    tl.fromTo("#s06-earth-inner", { scale: 0.96, rotation: -3 }, { scale: 1.04, rotation: 3, duration: 0.834, ease: "none" }, 1.134);
+    const strB = "It finds companies that are actively looking";
+    const stB = { n: 24 };
+    tl.fromTo(
+      stB,
+      { n: 24 },
+      {
+        n: strB.length,
+        duration: 0.78,
+        ease: "none",
+        onUpdate: () => {
+          document.getElementById("s06-txt-b").textContent = strB.slice(0, Math.round(stB.n));
+        },
+      },
+      1.15,
+    );
+
+    // Part C radar rotation + glowing signals + complete sentence
+    tl.fromTo("#s06-svg-c", { rotation: 0, scale: 0.97 }, { rotation: 22, scale: 1.03, duration: 2.3, ease: "none" }, 1.968);
+    tl.fromTo("#s06-svg-c .s06-sig", { scale: 0.3, opacity: 0 }, { scale: 1.15, opacity: 1, duration: 0.45, stagger: 0.16, ease: "back.out(1.7)" }, 2.02);
+    const strC = "It finds companies that are actively looking for the product you sell, writes the outreach,";
+    const stC = { n: 41 };
+    tl.fromTo(
+      stC,
+      { n: 41 },
+      {
+        n: strC.length,
+        duration: 2.05,
+        ease: "none",
+        onUpdate: () => {
+          document.getElementById("s06-txt-c").textContent = strC.slice(0, Math.round(stC.n));
+        },
+      },
+      1.98,
+    );
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["s06"] = tl;
+  </script>
+</template>

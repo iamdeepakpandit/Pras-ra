@@ -1,0 +1,44 @@
+[
+ {
+  "id": "v1",
+  "voice": "bm_george",
+  "speed": 0.98,
+  "text": "What if you fall into a black hole?",
+  "asr": "What if you fall into a black hole?"
+ },
+ {
+  "id": "v2",
+  "voice": "bm_george",
+  "speed": 0.96,
+  "text": "At first, you feel nothing. Just a silent drop toward an invisible monster.",
+  "asr": "At first, you feel nothing. Just a silent drop toward an invisible monster."
+ },
+ {
+  "id": "v3",
+  "voice": "bm_george",
+  "speed": 0.96,
+  "text": "To a friend watching from afar, your clock slows down until you freeze in red light.",
+  "asr": "To a friend watching from afar, your clock slows down until you freeze in red light."
+ },
+ {
+  "id": "v4",
+  "voice": "bm_george",
+  "speed": 0.96,
+  "text": "Then you cross the event horizon. Escape now requires moving faster than light.",
+  "asr": "Then you cross the event horizon. Escape now requires moving faster than light."
+ },
+ {
+  "id": "v5",
+  "voice": "bm_george",
+  "speed": 0.96,
+  "text": "Gravity pulls your feet millions of times harder than your head, stretching you like spaghetti.",
+  "asr": "Gravity pulls your feet millions of times harder than your head, stretching you like spaghetti."
+ },
+ {
+  "id": "v6",
+  "voice": "bm_george",
+  "speed": 0.94,
+  "text": "At the center lies the singularity, where physics itself breaks down.",
+  "asr": "At the center lies the singularity, where physics itself breaks down."
+ }
+]

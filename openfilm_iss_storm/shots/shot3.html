@@ -1,0 +1,101 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>*{margin:0;padding:0}body{background:#050a14;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=1080,H=1920,cx=W/2,cy=H/2;
+const DUR=14;
+
+window.film={frame(t){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  const shake=Math.sin(t*18)*6*Math.min(1,t/3);
+  ctx.translate(shake,shake*0.5);
+
+  // Emergency EVA escape (Skill 2 — atmospheric/plasma + Skill 3 — mechanized)
+  ctx.fillStyle='#030810'; ctx.fillRect(0,0,W,H);
+  // Solar radiation glow filling frame
+  const solarGlow=ctx.createLinearGradient(0,0,W,H*0.5);
+  solarGlow.addColorStop(0,'rgba(249,115,22,0.3)'); solarGlow.addColorStop(1,'rgba(249,115,22,0)');
+  ctx.fillStyle=solarGlow; ctx.fillRect(0,0,W,H);
+
+  // ISS structure breaking apart (Skill 3 — debris)
+  const debrisProg=Math.min(1,t/10);
+  const issY=H*0.2;
+  // Main truss (breaking)
+  ctx.save(); ctx.translate(cx+Math.sin(t*0.5)*debrisProg*20, issY);
+  ctx.fillStyle='#b0bec5'; ctx.fillRect(-200,-10,400,20);
+  // Drifting modules
+  ctx.save(); ctx.translate(-80+debrisProg*-30, debrisProg*-20); ctx.rotate(debrisProg*0.2);
+  ctx.fillStyle='#e2e8f0'; ctx.beginPath(); ctx.roundRect(-40,-25,80,50,6); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(80+debrisProg*40, debrisProg*25); ctx.rotate(-debrisProg*0.15);
+  ctx.fillStyle='#e2e8f0'; ctx.beginPath(); ctx.roundRect(-30,-20,60,40,6); ctx.fill(); ctx.restore();
+  ctx.restore();
+
+  // Solar panel debris (Skill 3)
+  for(let d=0;d<8;d++){
+    const seed=d*177.3;
+    const dAngle=(seed%Math.PI*2)+t*0.3*((d%2)*2-1);
+    const dDist=100+debrisProg*300*(1+d*0.3);
+    const dx=cx+Math.cos(dAngle+debrisProg*d)*dDist*((d%2)*2-1);
+    const dy=issY+Math.sin(dAngle)*dDist*0.5+debrisProg*d*30;
+    ctx.save(); ctx.translate(dx,dy); ctx.rotate(dAngle+t*0.5);
+    ctx.fillStyle='#1e3a8a'; ctx.fillRect(-15,-5,30,10);
+    ctx.strokeStyle='rgba(255,255,255,0.1)'; ctx.lineWidth=0.5;
+    for(let p=0;p<5;p++){ctx.beginPath();ctx.moveTo(-15+p*6,-5);ctx.lineTo(-15+p*6,5);ctx.stroke();}
+    ctx.restore();
+  }
+
+  // Astronaut in EVA suit (floating/escaping)
+  const astX=cx+Math.sin(t*0.4)*80;
+  const astY=H*0.5+Math.cos(t*0.3)*50;
+  ctx.save(); ctx.translate(astX,astY);
+  ctx.rotate(Math.sin(t*0.3)*0.2);
+  // Body
+  ctx.fillStyle='#e2e8f0'; ctx.beginPath(); ctx.roundRect(-25,-55,50,70,8); ctx.fill();
+  ctx.fillStyle='#f97316'; ctx.fillRect(-25,-35,50,8);
+  // Helmet
+  ctx.fillStyle='#cbd5e1'; ctx.beginPath(); ctx.arc(0,-68,32,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(249,115,22,0.3)'; ctx.beginPath(); ctx.arc(0,-68,32,0,Math.PI*2); ctx.fill(); // storm tint
+  ctx.fillStyle='rgba(255,255,255,0.15)'; ctx.beginPath(); ctx.arc(-8,-76,14,0,Math.PI*2); ctx.fill();
+  // Tether line
+  ctx.beginPath(); ctx.moveTo(0,10);
+  ctx.bezierCurveTo(80,80,120,180,cx+100,issY+30);
+  ctx.strokeStyle='rgba(200,200,220,0.5)'; ctx.lineWidth=2; ctx.setLineDash([8,8]); ctx.stroke();
+  ctx.setLineDash([]);
+  // MMU thrusters
+  ctx.fillStyle='#64748b'; ctx.fillRect(-45,-45,15,25); ctx.fillRect(30,-45,15,25);
+  // Thruster puffs
+  for(let th=0;th<3;th++){
+    ctx.beginPath(); ctx.arc(-37+th*8,-52,4,0,Math.PI*2);
+    ctx.fillStyle=`rgba(103,232,249,${0.3+Math.sin(t*8+th)*0.3})`; ctx.fill();
+  }
+  ctx.restore();
+
+  // Earth backdrop (distant)
+  const earthGrad=ctx.createRadialGradient(W*0.85,H*0.75,0,W*0.85,H*0.75,300);
+  earthGrad.addColorStop(0,'#1d4ed8'); earthGrad.addColorStop(0.4,'#0369a1'); earthGrad.addColorStop(0.7,'#1a3a5c'); earthGrad.addColorStop(1,'rgba(5,10,20,0)');
+  ctx.fillStyle=earthGrad; ctx.beginPath(); ctx.arc(W*0.85,H*0.75,300,0,Math.PI*2); ctx.fill();
+
+  // HUD
+  const hudA=Math.min(1,t/0.8); ctx.save(); ctx.globalAlpha=hudA;
+  ctx.fillStyle='rgba(5,10,20,0.85)'; ctx.fillRect(40,60,W-80,90);
+  ctx.strokeStyle='#f97316'; ctx.lineWidth=2; ctx.strokeRect(40,60,W-80,90);
+  ctx.shadowBlur=15; ctx.shadowColor='#f97316';
+  ctx.fillStyle='#f97316'; ctx.font='900 34px "Arial Black", sans-serif'; ctx.textAlign='center';
+  ctx.fillText('EMERGENCY EVA', cx, 110);
+  ctx.shadowBlur=0; ctx.fillStyle='#fed7aa'; ctx.font='bold 20px sans-serif';
+  ctx.fillText('CREW EVACUATING — ISS STRUCTURAL FAILURE', cx, 140);
+
+  ctx.fillStyle='rgba(5,10,20,0.9)'; ctx.fillRect(40,H-230,W-80,180);
+  ctx.strokeStyle='#ef4444'; ctx.lineWidth=1; ctx.strokeRect(40,H-230,W-80,180);
+  ctx.textAlign='left'; ctx.font='bold 20px sans-serif';
+  ctx.fillStyle='#ef4444'; ctx.fillText(`💀 STRUCTURAL INTEGRITY: ${Math.floor(100-debrisProg*78)}%`, 70, H-192);
+  ctx.fillStyle='#f59e0b'; ctx.fillText(`⏱ O₂ REMAINING: ${Math.max(0,Math.floor(240-t*18))} min`, 70, H-158);
+  ctx.fillStyle='#38bdf8'; ctx.fillText(`📡 EARTH CONTACT: ${Math.random()>0.4?'LOST':'STATIC'}`, 70, H-124);
+  ctx.fillStyle='#22c55e'; ctx.fillText(`🚁 RESCUE CAPSULE: T-${Math.max(0,Math.floor(45-t*3))} min`, 70, H-90);
+  ctx.restore(); ctx.restore();
+}};
+</script></body></html>
+

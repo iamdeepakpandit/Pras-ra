@@ -1,0 +1,497 @@
+{
+  "voice": "en-US-AndrewMultilingualNeural",
+  "total_duration": 143.503,
+  "shots": {
+    "s01": {
+      "start": 0.0,
+      "end": 14.327
+    },
+    "s02": {
+      "start": 14.327,
+      "end": 39.316
+    },
+    "s03": {
+      "start": 39.316,
+      "end": 62.319
+    },
+    "s04": {
+      "start": 62.319,
+      "end": 85.672
+    },
+    "s05": {
+      "start": 85.672,
+      "end": 100.676
+    },
+    "s06": {
+      "start": 100.676,
+      "end": 114.286
+    },
+    "s07": {
+      "start": 114.286,
+      "end": 131.463
+    },
+    "s08": {
+      "start": 131.463,
+      "end": 143.503
+    }
+  },
+  "lines": [
+    {
+      "idx": 0,
+      "shot": "s01",
+      "text": "There are hundreds of billions of stars in our Milky Way alone... and trillions of galaxies spinning out into the dark.",
+      "start": 0.4,
+      "end": 7.726,
+      "duration": 7.326
+    },
+    {
+      "idx": 1,
+      "shot": "s01",
+      "text": "With cosmic real estate that unfathomably massive... where is everybody?",
+      "start": 8.066,
+      "end": 13.607,
+      "duration": 5.542
+    },
+    {
+      "idx": 2,
+      "shot": "s02",
+      "text": "Back in nineteen fifty, physicist Enrico Fermi asked that exact question over lunch... igniting what science calls the Fermi Paradox.",
+      "start": 14.327,
+      "end": 23.199,
+      "duration": 8.871
+    },
+    {
+      "idx": 3,
+      "shot": "s02",
+      "text": "Since then, our telescopes have confirmed thousands of exoplanets, many tucked safely inside liquid-water habitable zones.",
+      "start": 23.519,
+      "end": 32.451,
+      "duration": 8.932
+    },
+    {
+      "idx": 4,
+      "shot": "s02",
+      "text": "Statistically, the night sky should be roaring with neighbors. Instead... dead silence.",
+      "start": 32.751,
+      "end": 38.636,
+      "duration": 5.885
+    },
+    {
+      "idx": 5,
+      "shot": "s03",
+      "text": "In nineteen sixty-one, astronomer Frank Drake built a famous equation to tally how many talking worlds might exist.",
+      "start": 39.316,
+      "end": 47.045,
+      "duration": 7.728
+    },
+    {
+      "idx": 6,
+      "shot": "s03",
+      "text": "Carl Sagan warned that a cosmos this empty... would be an awful waste of space.",
+      "start": 47.365,
+      "end": 53.173,
+      "duration": 5.808
+    },
+    {
+      "idx": 7,
+      "shot": "s03",
+      "text": "And for decades, Seth Shostak and the SETI Institute have kept giant radio dishes locked on the sky... listening for a whisper.",
+      "start": 53.493,
+      "end": 61.639,
+      "duration": 8.146
+    },
+    {
+      "idx": 8,
+      "shot": "s04",
+      "text": "So why the cosmic ghost town? The Rare Earth hypothesis argues complex life needs a lightning-strike miracle of cosmic luck.",
+      "start": 62.319,
+      "end": 71.238,
+      "duration": 8.919
+    },
+    {
+      "idx": 9,
+      "shot": "s04",
+      "text": "Or perhaps civilizations hit a Great Filter... a brutal barrier that wipes them out before they can ever travel the stars.",
+      "start": 71.558,
+      "end": 80.161,
+      "duration": 8.603
+    },
+    {
+      "idx": 10,
+      "shot": "s04",
+      "text": "And we must ask whether that wall sits safely behind us... or straight ahead.",
+      "start": 80.461,
+      "end": 84.992,
+      "duration": 4.531
+    },
+    {
+      "idx": 11,
+      "shot": "s05",
+      "text": "Maybe alien empires are out there... simply trapped behind impossible cosmic distances.",
+      "start": 85.672,
+      "end": 91.727,
+      "duration": 6.055
+    },
+    {
+      "idx": 12,
+      "shot": "s05",
+      "text": "Even at light speed, messages crawl across thousands of light-years... turning contact into a multi-millennium waiting game.",
+      "start": 92.027,
+      "end": 99.996,
+      "duration": 7.97
+    },
+    {
+      "idx": 13,
+      "shot": "s06",
+      "text": "Or worse... the Dark Forest theory. What if advanced species hide in absolute silence,",
+      "start": 100.676,
+      "end": 106.811,
+      "duration": 6.134
+    },
+    {
+      "idx": 14,
+      "shot": "s06",
+      "text": "knowing that in a universe full of predators... shouting hello could be your civilization's last mistake?",
+      "start": 107.071,
+      "end": 113.566,
+      "duration": 6.495
+    },
+    {
+      "idx": 15,
+      "shot": "s07",
+      "text": "Yet before we panic, zoom out for one humbling perspective check.",
+      "start": 114.286,
+      "end": 118.267,
+      "duration": 3.981
+    },
+    {
+      "idx": 16,
+      "shot": "s07",
+      "text": "Humanity has only been leaking radio waves for roughly one hundred years.",
+      "start": 118.547,
+      "end": 123.349,
+      "duration": 4.802
+    },
+    {
+      "idx": 17,
+      "shot": "s07",
+      "text": "Inside a thirteen point eight billion year old universe... we haven't been ignored. We may have only just started talking.",
+      "start": 123.669,
+      "end": 130.743,
+      "duration": 7.074
+    },
+    {
+      "idx": 18,
+      "shot": "s08",
+      "text": "So either we are completely alone in an empty cathedral of stars... or we're sharing the dark.",
+      "start": 131.463,
+      "end": 137.315,
+      "duration": 5.852
+    },
+    {
+      "idx": 19,
+      "shot": "s08",
+      "text": "Both answers are mind-blowing. What do you think is hiding out there? Tell me in the comments.",
+      "start": 137.675,
+      "end": 142.453,
+      "duration": 4.778
+    }
+  ],
+  "captions": [
+    {
+      "text": "There are hundreds of billions of stars",
+      "start": 0.425,
+      "end": 2.597
+    },
+    {
+      "text": "in our Milky Way alone...",
+      "start": 2.597,
+      "end": 3.913
+    },
+    {
+      "text": "and trillions of galaxies spinning out into",
+      "start": 4.35,
+      "end": 7.176
+    },
+    {
+      "text": "the dark.",
+      "start": 7.176,
+      "end": 7.786
+    },
+    {
+      "text": "With cosmic real estate that unfathomably massive...",
+      "start": 8.09,
+      "end": 11.806
+    },
+    {
+      "text": "where is everybody?",
+      "start": 12.349,
+      "end": 13.667
+    },
+    {
+      "text": "Back in nineteen fifty,",
+      "start": 14.352,
+      "end": 15.618
+    },
+    {
+      "text": "physicist Enrico Fermi asked that exact question",
+      "start": 15.754,
+      "end": 19.28
+    },
+    {
+      "text": "over lunch... igniting what science calls the",
+      "start": 19.28,
+      "end": 22.019
+    },
+    {
+      "text": "Fermi Paradox.",
+      "start": 22.019,
+      "end": 23.259
+    },
+    {
+      "text": "Since then, our telescopes have confirmed thousands",
+      "start": 23.543,
+      "end": 26.844
+    },
+    {
+      "text": "of exoplanets, many tucked safely inside liquid-water",
+      "start": 26.844,
+      "end": 31.35
+    },
+    {
+      "text": "habitable zones.",
+      "start": 31.35,
+      "end": 32.511
+    },
+    {
+      "text": "Statistically, the night sky should be roaring",
+      "start": 32.776,
+      "end": 35.575
+    },
+    {
+      "text": "with neighbors. Instead... dead silence.",
+      "start": 35.575,
+      "end": 38.696
+    },
+    {
+      "text": "In nineteen sixty-one,",
+      "start": 39.341,
+      "end": 40.639
+    },
+    {
+      "text": "astronomer Frank Drake built a famous equation",
+      "start": 41.062,
+      "end": 44.198
+    },
+    {
+      "text": "to tally how many talking worlds might",
+      "start": 44.385,
+      "end": 46.406
+    },
+    {
+      "text": "exist.",
+      "start": 46.406,
+      "end": 47.105
+    },
+    {
+      "text": "Carl Sagan warned that a cosmos this",
+      "start": 47.389,
+      "end": 49.954
+    },
+    {
+      "text": "empty... would be an awful waste of",
+      "start": 49.954,
+      "end": 52.427
+    },
+    {
+      "text": "space.",
+      "start": 52.427,
+      "end": 53.233
+    },
+    {
+      "text": "And for decades,",
+      "start": 53.518,
+      "end": 54.605
+    },
+    {
+      "text": "Seth Shostak and the SETI Institute have",
+      "start": 54.605,
+      "end": 57.028
+    },
+    {
+      "text": "kept giant radio dishes locked on the",
+      "start": 57.028,
+      "end": 59.268
+    },
+    {
+      "text": "sky... listening for a whisper.",
+      "start": 59.268,
+      "end": 61.699
+    },
+    {
+      "text": "So why the cosmic ghost town?",
+      "start": 62.343,
+      "end": 63.999
+    },
+    {
+      "text": "The Rare Earth hypothesis argues complex life",
+      "start": 64.358,
+      "end": 67.897
+    },
+    {
+      "text": "needs a lightning-strike miracle of cosmic luck.",
+      "start": 68.125,
+      "end": 71.298
+    },
+    {
+      "text": "Or perhaps civilizations hit a Great Filter...",
+      "start": 71.583,
+      "end": 75.375
+    },
+    {
+      "text": "a brutal barrier that wipes them out",
+      "start": 75.97,
+      "end": 78.092
+    },
+    {
+      "text": "before they can ever travel the stars.",
+      "start": 78.092,
+      "end": 80.221
+    },
+    {
+      "text": "And we must ask whether that wall",
+      "start": 80.486,
+      "end": 82.062
+    },
+    {
+      "text": "sits safely behind us...",
+      "start": 82.062,
+      "end": 83.776
+    },
+    {
+      "text": "or straight ahead.",
+      "start": 84.198,
+      "end": 85.052
+    },
+    {
+      "text": "Maybe alien empires are out there...",
+      "start": 85.697,
+      "end": 87.723
+    },
+    {
+      "text": "simply trapped behind impossible cosmic distances.",
+      "start": 88.253,
+      "end": 91.787
+    },
+    {
+      "text": "Even at light speed,",
+      "start": 92.052,
+      "end": 93.314
+    },
+    {
+      "text": "messages crawl across thousands of light-years...",
+      "start": 93.672,
+      "end": 96.724
+    },
+    {
+      "text": "turning contact into a multi-millennium waiting game.",
+      "start": 96.952,
+      "end": 100.056
+    },
+    {
+      "text": "Or worse... the Dark Forest theory.",
+      "start": 100.701,
+      "end": 102.807
+    },
+    {
+      "text": "What if advanced species hide in absolute",
+      "start": 103.166,
+      "end": 106.024
+    },
+    {
+      "text": "silence,",
+      "start": 106.024,
+      "end": 106.871
+    },
+    {
+      "text": "knowing that in a universe full of",
+      "start": 107.095,
+      "end": 109.002
+    },
+    {
+      "text": "predators... shouting hello could be your civilization's",
+      "start": 109.002,
+      "end": 112.723
+    },
+    {
+      "text": "last mistake?",
+      "start": 112.723,
+      "end": 113.626
+    },
+    {
+      "text": "Yet before we panic,",
+      "start": 114.311,
+      "end": 115.509
+    },
+    {
+      "text": "zoom out for one humbling perspective check.",
+      "start": 115.72,
+      "end": 118.327
+    },
+    {
+      "text": "Humanity has only been leaking radio waves",
+      "start": 118.572,
+      "end": 121.307
+    },
+    {
+      "text": "for roughly one hundred years.",
+      "start": 121.307,
+      "end": 123.409
+    },
+    {
+      "text": "Inside a thirteen point eight billion year",
+      "start": 123.694,
+      "end": 126.224
+    },
+    {
+      "text": "old universe... we haven't been ignored.",
+      "start": 126.224,
+      "end": 128.721
+    },
+    {
+      "text": "We may have only just started talking.",
+      "start": 129.083,
+      "end": 130.803
+    },
+    {
+      "text": "So either we are completely alone in",
+      "start": 131.488,
+      "end": 133.526
+    },
+    {
+      "text": "an empty cathedral of stars...",
+      "start": 133.526,
+      "end": 135.702
+    },
+    {
+      "text": "or we're sharing the dark.",
+      "start": 136.113,
+      "end": 137.375
+    },
+    {
+      "text": "Both answers are mind-blowing.",
+      "start": 137.7,
+      "end": 139.3
+    },
+    {
+      "text": "What do you think is hiding out",
+      "start": 139.661,
+      "end": 140.688
+    },
+    {
+      "text": "there? Tell me in the comments.",
+      "start": 140.688,
+      "end": 142.513
+    }
+  ]
+}

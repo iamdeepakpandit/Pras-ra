@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 10: Morning Relief (character_evolution)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #0c0a09;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .hud-meta {
+      position: absolute;
+      top: 40px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: rgba(234, 88, 12, 0.85);
+      border-bottom: 1px solid rgba(234, 88, 12, 0.3);
+      padding-bottom: 12px;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 60px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(12, 10, 9, 0.92);
+      border-left: 4px solid #ea580c;
+      padding: 16px 38px;
+      border-radius: 4px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 36px rgba(0,0,0,0.9);
+      max-width: 1450px;
+    }
+    .subtitle-text {
+      color: #f8fafc;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-meta">
+    <span>THE NIGHT GUARD ARCHIVES // SHOT_010</span>
+    <span>STYLE: CHARACTER_EVOLUTION // CARTOGRAPHIC BLUEPRINT</span>
+  </div>
+
+  <canvas id="c" width="1920" height="1080"></canvas>
+
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">On my very first morning, right at 5:55 AM, my relief guard arrived—a guy in his late fifties named Walt who had worked the day shift there for eleven years.</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    const p = Math.min(t / 13.0, 1.0);
+    ctx.fillStyle = '#141210';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+
+    // Shift Handover Seal: Traditional Daybreak Sigil morphing into Walt's 11-Year Guard Badge
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-260, -180, 520, 360);
+
+    ctx.font = '900 80px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText('平明 // 05:55 AM', 0, -40);
+
+    ctx.font = '700 26px "Inter", sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText('RELIEF GUARD // WALT (11 YEARS SERVICE)', 0, 40);
+
+    ctx.font = '600 20px "Courier New", monospace';
+    ctx.fillStyle = '#ea580c';
+    ctx.fillText('OUTDOOR TEMPERATURE: 38°F // THERMOS IN HAND', 0, 90);
+    ctx.restore();
+  }
+};
+
+
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = (now - st) / 1000;
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

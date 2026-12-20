@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Scene 2 - Darkness & Crushing Pressure</title>
+<style>
+  @font-face {
+    font-family: 'Jost';
+    src: url('../assets/fonts/Jost.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #010308; }
+  canvas { display: block; width: 1080px; height: 1920px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+(() => {
+  const A = window.ABYSS;
+  const { W, H, BEATS, clamp, lerp, invlerp, smoothstep, easeOutCubic, easeInOutCubic } = A;
+  const SHOT_START = BEATS.shots["s02"].start;
+  const SHOT_DUR = BEATS.shots["s02"].end - BEATS.shots["s02"].start;
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+
+  const NEEDED = {"s2a": "../assets/images/shot2a_midnight_descent.jpg", "s2b": "../assets/images/shot2b_stamp_cars.jpg"};
+  const IMG = {};
+  for (const [k, u] of Object.entries(NEEDED)) {
+    const im = new Image();
+    im.src = u;
+    IMG[k] = im;
+  }
+
+  window.film = {
+    ready: false,
+    async init() {
+      await Promise.all(Object.values(IMG).map(im => new Promise(res => {
+        if (im.complete) return res();
+        im.onload = res;
+        im.onerror = res;
+      })));
+      await Promise.all(Object.values(IMG).map(im => (im.decode ? im.decode().catch(() => {}) : Promise.resolve())));
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      this.ready = true;
+    },
+    frame(t) {
+      const absT = SHOT_START + t;
+      // Shot 2 [8.529 - 25.970s]: 10 km Black Void -> 5 Cars Crushing a Postage Stamp
+      const splitT = 8.70;
+      const aPlunge = 1 - smoothstep(splitT - 0.35, splitT + 0.15, t);
+      if (aPlunge > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = aPlunge;
+        A.drawAbyssBg(ctx, IMG.s2a, t, { scale: 1.05 + t * 0.028, panY: -t * 12, vig: 0.85 });
+        const darkFloor = smoothstep(2.0, 5.8, t) * 0.52;
+        ctx.fillStyle = `rgba(0, 2, 6, ${darkFloor.toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+        A.drawMarineSnow(ctx, t, { speedY: -460, streak: 38, alpha: 0.85 });
+
+        const dDepth = lerp(1000, 10935, easeInOutCubic(invlerp(0.2, 7.4, t)));
+        A.drawDepthHUD(ctx, dDepth, 'CHALLENGER DEEP', 0.95, '#38BDF8');
+        A.drawHeroCallout(ctx, 'SUNLIGHT DIES AT 1 KM', '10 KM VOID', 'Total Perpetual Darkness • 1°C Abyss', 1260, smoothstep(2.0, 2.7, t) * (1 - smoothstep(7.9, 8.5, t)), '#38BDF8', { size: 84 });
+        ctx.restore();
+      }
+
+      const aCrush = smoothstep(splitT - 0.15, splitT + 0.25, t);
+      if (aCrush > 0.01) {
+        const lt = t - splitT;
+        const impact = smoothstep(3.6, 4.1, lt) * (1 - smoothstep(4.6, 5.8, lt));
+        const shakeX = impact * Math.sin(lt * 55) * 9;
+        const shakeY = impact * Math.cos(lt * 48) * 11;
+
+        ctx.save();
+        ctx.globalAlpha = aCrush;
+        A.drawAbyssBg(ctx, IMG.s2b, lt, {
+          scale: lerp(1.03, 1.14, easeOutCubic(invlerp(0.0, 7.8, lt))),
+          panX: shakeX, panY: shakeY, vig: 0.78
+        });
+        const spk = (0.35 + 0.65 * smoothstep(3.4, 4.6, lt)) * (0.65 + 0.35 * Math.sin(lt * 16));
+        const sg = ctx.createRadialGradient(W * 0.5, H * 0.78, 10, W * 0.5, H * 0.78, 320);
+        sg.addColorStop(0.0, `rgba(255, 165, 45, ${(0.36 * spk).toFixed(3)})`);
+        sg.addColorStop(1.0, 'rgba(0,0,0,0)');
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, H * 0.55, W, H * 0.45);
+        ctx.globalCompositeOperation = 'source-over';
+
+        A.drawHeroCallout(ctx, '1,000x SEA LEVEL', '5 CARS / 1 STAMP', '108 Megapascals of Crushing Weight', 195, smoothstep(0.6, 1.2, lt) * (1 - smoothstep(7.9, 8.5, lt)), '#F59E0B', { size: 74 });
+        ctx.restore();
+      }
+
+      const fOut = 1 - smoothstep(SHOT_DUR - 0.28, SHOT_DUR, t);
+      if (fOut < 0.99) {
+        ctx.fillStyle = `rgba(1,3,8,${(1 - fOut).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      A.drawGradeAndGrain(ctx, absT, 0.022);
+      A.drawVerticalCaption(ctx, absT, { accent: t > splitT ? '#F59E0B' : '#38BDF8' });
+    }
+  };
+})();
+</script>
+</body>
+</html>

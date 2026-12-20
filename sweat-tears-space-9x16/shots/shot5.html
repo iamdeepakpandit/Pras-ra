@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #050814; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createHeroAstronaut3D, createSpaceWaterProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 27.248;
+    const {
+      clamp, lerp, easeOutCubic, easeOutBack, isTalking,
+      drawAlertPill, drawVignette, drawCaption
+    } = window.SpaceWater;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x050814);
+
+    const space = createSpaceWaterProps3D();
+    space.treadmillGroup.visible = false;
+    space.towelGroup.visible = false;
+    scene.add(space.group);
+
+    // Buster (left, happily blown dry) + Crewmate Maya (right, splattered by airborne sweat blob!)
+    const buster = createHeroAstronaut3D('buster');
+    scene.add(buster.root);
+
+    const maya = createHeroAstronaut3D('maya');
+    scene.add(maya.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const p = easeOutCubic(clamp(t / 5.5));
+        const hit = t >= 3.65;
+
+        space.earth.rotation.y = absT * 0.07;
+        space.starGroup.rotation.z = absT * 0.015;
+
+        // Spinning 3D Cabin Turbine Fan visibly framed on left!
+        space.fanGroup.visible = true;
+        space.fanGroup.position.set(-0.98, 1.68, 0.28);
+        space.fanGroup.scale.setScalar(0.82);
+        space.fanGroup.rotation.set(0, 0.55, 0);
+        space.fanBlades.rotation.z = t * 18.0;
+
+        buster.root.position.set(-0.16, 0.08, 0);
+        buster.root.rotation.set(0, 0.35, 0);
+        buster.pose({ t: absT, talk, blink: (t % 2.8) > 2.66, mood: 'happy', sweatLevel: Math.max(0, 0.7 - p * 1.4), zeroG: true });
+
+        maya.root.position.set(0.74, 0.08, hit ? -0.15 : 0);
+        maya.root.rotation.set(0, -0.45, hit ? -0.28 : 0);
+        maya.pose({ t: absT, talk: false, blink: false, mood: hit ? 'terror' : 'normal', sweatLevel: hit ? 1.0 : 0, zeroG: true });
+
+        // Airborne flying sweat droplets streaking across cabin from Buster -> splatting Maya!
+        space.dropsGroup.visible = true;
+        space.droplets.forEach((d, idx) => {
+          const flyP = clamp((t - 1.15) / 2.5);
+          if (idx < 8) {
+            const x = lerp(-0.05, 0.74, flyP) + (idx - 4) * 0.06;
+            const y = 1.88 + Math.sin(t * 7 + idx) * 0.12;
+            const z = 0.25 + Math.cos(idx) * 0.08;
+            d.position.set(x, y, z);
+            d.scale.setScalar(t > 1.15 ? (1.1 - idx * 0.06) : 0.01);
+          } else {
+            d.scale.setScalar(0.01);
+          }
+        });
+
+        camera.fov = 42;
+        camera.updateProjectionMatrix();
+        camera.position.set(lerp(-0.25, 0.18, p), 1.62, lerp(4.15, 4.45, p));
+        camera.lookAt(0.05, 1.45, 0);
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+        drawVignette(ctx2d, 0.24);
+
+        // Animated flat cyan wind streaks sweeping across from the 3D turbine fan
+        ctx2d.save();
+        ctx2d.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+        ctx2d.lineWidth = 6;
+        ctx2d.lineCap = 'round';
+        for (let k = 0; k < 5; k++) {
+          const off = ((t * 560 + k * 150) % 620);
+          const wx = 175 + off;
+          const wy = 560 + k * 65;
+          ctx2d.globalAlpha = 0.75 * (1 - off / 620);
+          ctx2d.beginPath(); ctx2d.moveTo(wx, wy); ctx2d.lineTo(wx + 95, wy); ctx2d.stroke();
+        }
+        ctx2d.restore();
+
+        drawAlertPill(ctx2d, 540, 235, 'SOLUTION: BLAST GIANT FANS', '#0EA5E9', '#FFFFFF', easeOutBack(clamp(t / 0.28 + 0.25)));
+        if (hit) {
+          drawAlertPill(ctx2d, 540, 1295, 'AIRBORNE SWEAT DETOUR!', '#F59E0B', '#090D16', easeOutBack(clamp((t - 3.65) / 0.28)));
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #0B1028; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createAstronautBuster3D, createSpaceProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 0.0;
+    const { clamp, lerp, easeOutCubic, easeOutBack, isTalking, drawPillBadge, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x0B1028);
+
+    const space = createSpaceProps3D();
+    space.moleculesGroup.visible = false;
+    space.filterGroup.visible = false;
+    scene.add(space.group);
+
+    const buster = createAstronautBuster3D();
+    scene.add(buster.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 2.6) > 2.48;
+
+        space.earth.rotation.y = t * 0.06;
+        space.starGroup.rotation.z = t * 0.015;
+
+        if (t < 2.15) {
+          // POV 1: Epic orbital view of ISS + Earth below + happy floating Astronaut!
+          scene.background = new THREE.Color(0x080D24);
+          space.issGroup.visible = true;
+          space.issGroup.position.set(1.2, 1.5, -2.5);
+          space.issGroup.rotation.set(0.15, -0.35, 0.12);
+          space.gasGroup.visible = false;
+          space.burritoGroup.visible = false;
+
+          const p = easeOutCubic(t / 2.15);
+          buster.root.position.set(lerp(-0.4, -0.1, p), 0.15, 0.3);
+          buster.root.rotation.set(0.1, 0.25, lerp(-0.12, 0.05, p));
+          buster.pose({ t, talk, blink, mood: 'normal', zeroG: true });
+
+          camera.fov = 44;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-0.6, 0.2, p), 1.65, lerp(4.2, 3.3, p));
+          camera.lookAt(0, 1.35, -0.2);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.28);
+        } else if (t < 3.70) {
+          // POV 2: COMEDY PUNCH-ZOOM! Burrito slams beside Buster clutching his belly + neon green puffs!
+          const lt = t - 2.15;
+          const p = easeOutCubic(lt / 1.55);
+          scene.background = new THREE.Color(0x131936);
+          space.issGroup.visible = false;
+
+          buster.root.position.set(0, 0, 0);
+          buster.root.rotation.set(0, 0.08, 0.04);
+          buster.pose({ t, talk, blink: false, mood: 'panic', bellyClutch: true, stinkFog: p * 0.35 });
+
+          space.burritoGroup.visible = true;
+          space.burritoGroup.position.set(lerp(1.4, 0.88, p), 1.55 + Math.sin(t * 7) * 0.08, 0.55);
+          space.burritoGroup.rotation.set(0.2, t * 3.2, -0.3);
+          space.burritoGroup.scale.setScalar(0.55);
+
+          space.gasGroup.visible = true;
+          space.gasPuffs.forEach((pf, idx) => {
+            const ang = (idx / 8) * Math.PI * 2 + t * 2.5;
+            const r = 0.25 + p * 0.42;
+            pf.position.set(Math.cos(ang) * r, 0.85 + p * 0.35 + (idx % 3) * 0.14, -0.25 + Math.sin(ang) * 0.25);
+            pf.scale.setScalar(0.35 + p * 0.65);
+          });
+
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 1.52, lerp(3.2, 2.35, p));
+          camera.lookAt(0, 1.48, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+          drawPillBadge(ctx2d, 540, 310, 'BURRITO BETRAYAL!', easeOutBack(clamp(lt / 0.28)), '#58F76F', '#58F76F');
+        } else {
+          // POV 3: Tight inside-visor panic close-up ("where does it go?")
+          const lt = t - 3.70;
+          const p = easeOutCubic(lt / 2.45);
+          scene.background = new THREE.Color(0x111E26);
+          space.issGroup.visible = false;
+          space.burritoGroup.visible = false;
+          space.gasGroup.visible = true;
+          space.gasPuffs.forEach((pf, idx) => {
+            const ang = idx * 0.8 + t * 3.0;
+            pf.position.set(Math.cos(ang) * 0.45, 1.7 + Math.sin(t * 4 + idx) * 0.2, 0.15);
+            pf.scale.setScalar(0.55);
+          });
+
+          buster.root.position.set(0, 0, 0);
+          buster.root.rotation.set(0, 0, 0);
+          buster.pose({ t, talk, blink: false, mood: 'panic', stinkFog: 0.45 + p * 0.25 });
+
+          camera.fov = 34;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-0.18, 0.18, p), 1.92, lerp(1.95, 1.65, p));
+          camera.lookAt(0, 1.85, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.26);
+          drawPillBadge(ctx2d, 540, 310, 'NO ESCAPE!', easeOutBack(clamp(lt / 0.25)), '#FF4757', '#FFE054');
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

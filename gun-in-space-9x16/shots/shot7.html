@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #060B1E; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script>
+    const SHOT_START = 43.386;
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const {
+      W, clamp, lerp, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawFlatPlanet, drawFlatAstronaut, drawFlatBullet,
+      drawPillBadge, drawVignette, drawCaption
+    } = window.FlatSpace;
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawSpaceBg(ctx, absT, 'violet');
+
+        const p = easeOutCubic(t / 5.24);
+
+        if (t < 2.75) {
+          // POV 1: Bullet streaking cleanly past Saturn & its golden rings!
+          drawFlatPlanet(ctx, 560, 890, 210, 'saturn', absT);
+          const bx = lerp(120, 980, p * 1.45);
+          const by = lerp(1080, 690, p * 1.45);
+          drawFlatBullet(ctx, bx, by, -0.40, 1.45, 320);
+
+          drawPillBadge(ctx, 540, 290, 'FLIES FOR BILLIONS OF YEARS', easeOutBack(clamp(t / 0.28)), '#FBBF24', '#FFE054');
+        } else {
+          // POV 2: Winking cheerful flat astronaut waving in deep space + punchline lockup!
+          const lt = t - 2.75;
+          drawFlatPlanet(ctx, 840, 1180, 150, 'earth', absT);
+          drawFlatAstronaut(ctx, 480, 900 + Math.sin(t * 3) * 18, 1.55, Math.sin(t * 2) * 0.14, {
+            t, mood: 'wink', wave: true
+          });
+          drawPillBadge(ctx, 540, 290, 'PHYSICS ALWAYS WINS!', easeOutBack(clamp(lt / 0.26)), '#42FF85', '#FFE054');
+        }
+
+        drawVignette(ctx, 0.24);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

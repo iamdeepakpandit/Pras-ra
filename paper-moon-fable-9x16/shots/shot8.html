@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #0B1028; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import { createRendererAndCanvas, setupSceneLighting, createCosmos3D } from '../assets/rig3d.js';
+
+    const SHOT_START = 62.906;
+    const { clamp, lerp, easeInOut, easeOutCubic, easeOutBack, drawSparkle, drawPillBadge, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x285FB2);
+
+    const cosmos = createCosmos3D();
+    scene.add(cosmos.group);
+
+    const skyEarth = new THREE.Color(0x285FB2);
+    const skySpace = new THREE.Color(0x070B1E);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const travel = easeInOut(clamp(t / 5.4));
+        const riseFrac = easeOutCubic(clamp(t / 4.8));
+
+        scene.background = skyEarth.clone().lerp(skySpace, clamp(travel * 1.3));
+        cosmos.animate(riseFrac);
+
+        camera.fov = 44;
+        camera.updateProjectionMatrix();
+        const camY = lerp(2.2, 13.8, travel);
+        camera.position.set(Math.sin(t * 0.8) * 0.25, camY, lerp(6.8, 7.6, travel));
+        camera.lookAt(0, camY + 0.6, 0);
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+
+        if (t >= 4.4) {
+          const sp = clamp((t - 4.4) / 0.6);
+          drawSparkle(ctx2d, 540, 815, 58 * Math.sin(sp * Math.PI * 0.8 + 0.3), 1.0, '#FFE054');
+        }
+        if (t > 4.2) {
+          drawPillBadge(ctx2d, 540, 1120, '384,400 KM · THE MOON', easeOutBack(clamp((t - 4.2) / 0.4)));
+        }
+
+        drawVignette(ctx2d, 0.24);
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

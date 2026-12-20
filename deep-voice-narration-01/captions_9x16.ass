@@ -1,0 +1,54 @@
+[Script Info]
+Title: Deep Voice 9x16 Cinematic Captions
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: DocCap,Segoe UI,40,&H00FCFAF8,&H00FCFAF8,&HCE03070E,&HCE03070E,0,0,0,0,100,100,0.4,0,3,14,0,2,80,80,470,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:01.52,DocCap,,0,0,0,,{\fad(60,60)}Beneath the silence,
+Dialogue: 0,0:00:01.94,0:00:03.84,DocCap,,0,0,0,,{\fad(60,60)}we built steel to mimic life,
+Dialogue: 0,0:00:04.20,0:00:04.58,DocCap,,0,0,0,,{\fad(60,60)}drift,
+Dialogue: 0,0:00:05.06,0:00:05.52,DocCap,,0,0,0,,{\fad(60,60)}glide,
+Dialogue: 0,0:00:05.94,0:00:06.64,DocCap,,0,0,0,,{\fad(60,60)}cut the dark.
+Dialogue: 0,0:00:06.94,0:00:09.26,DocCap,,0,0,0,,{\fad(60,60)}What looks like a machine was always
+Dialogue: 0,0:00:09.28,0:00:10.06,DocCap,,0,0,0,,{\fad(60,60)}a creature,
+Dialogue: 0,0:00:10.50,0:00:12.76,DocCap,,0,0,0,,{\fad(60,60)}from the antlers of the forest to
+Dialogue: 0,0:00:12.78,0:00:14.24,DocCap,,0,0,0,,{\fad(60,60)}the branches of the earth,
+Dialogue: 0,0:00:14.38,0:00:15.50,DocCap,,0,0,0,,{\fad(60,60)}one pattern splits,
+Dialogue: 0,0:00:16.24,0:00:16.88,DocCap,,0,0,0,,{\fad(60,60)}spreads,
+Dialogue: 0,0:00:17.40,0:00:20.32,DocCap,,0,0,0,,{\fad(60,60)}scales until roots become roads and
+Dialogue: 0,0:00:20.34,0:00:21.76,DocCap,,0,0,0,,{\fad(60,60)}nature becomes a map.
+Dialogue: 0,0:00:22.46,0:00:23.44,DocCap,,0,0,0,,{\fad(60,60)}We drew the grid,
+Dialogue: 0,0:00:23.78,0:00:24.94,DocCap,,0,0,0,,{\fad(60,60)}we claimed the sky,
+Dialogue: 0,0:00:25.44,0:00:26.36,DocCap,,0,0,0,,{\fad(60,60)}Wing to turbine.
+Dialogue: 0,0:00:26.90,0:00:28.00,DocCap,,0,0,0,,{\fad(60,60)}instinct to signal,
+Dialogue: 0,0:00:28.42,0:00:29.38,DocCap,,0,0,0,,{\fad(60,60)}searching the dark,
+Dialogue: 0,0:00:29.74,0:00:30.94,DocCap,,0,0,0,,{\fad(60,60)}locking onto the unknown.
+Dialogue: 0,0:00:31.68,0:00:33.64,DocCap,,0,0,0,,{\fad(60,60)}Stone and iron built our towers,
+Dialogue: 0,0:00:34.18,0:00:36.58,DocCap,,0,0,0,,{\fad(60,60)}simple tools shaped a complex world,
+Dialogue: 0,0:00:36.94,0:00:37.60,DocCap,,0,0,0,,{\fad(60,60)}and still,
+Dialogue: 0,0:00:38.04,0:00:40.50,DocCap,,0,0,0,,{\fad(60,60)}life finds a way to live inside it.
+Dialogue: 0,0:00:40.62,0:00:42.52,DocCap,,0,0,0,,{\fad(60,60)}We turned touch into code,
+Dialogue: 0,0:00:42.76,0:00:43.82,DocCap,,0,0,0,,{\fad(60,60)}bone into alloy,
+Dialogue: 0,0:00:44.18,0:00:45.68,DocCap,,0,0,0,,{\fad(60,60)}yet beneath the data,
+Dialogue: 0,0:00:45.98,0:00:47.18,DocCap,,0,0,0,,{\fad(60,60)}the stone and the shadow,
+Dialogue: 0,0:00:47.58,0:00:49.08,DocCap,,0,0,0,,{\fad(60,60)}one mark stays the same,
+Dialogue: 0,0:00:49.40,0:00:50.26,DocCap,,0,0,0,,{\fad(60,60)}we are watching.
+Dialogue: 0,0:00:50.70,0:00:52.06,DocCap,,0,0,0,,{\fad(60,60)}Time winds tighter.
+Dialogue: 0,0:00:52.50,0:00:53.64,DocCap,,0,0,0,,{\fad(60,60)}gears turn to dust,
+Dialogue: 0,0:00:54.10,0:00:55.04,DocCap,,0,0,0,,{\fad(60,60)}ancient symbols,
+Dialogue: 0,0:00:55.50,0:00:56.64,DocCap,,0,0,0,,{\fad(60,60)}shatter into light,
+Dialogue: 0,0:00:57.02,0:00:57.96,DocCap,,0,0,0,,{\fad(60,60)}trapped in a grid,
+Dialogue: 0,0:00:58.12,0:00:59.52,DocCap,,0,0,0,,{\fad(60,60)}waiting to be decoded.
+Dialogue: 0,0:01:00.02,0:01:01.40,DocCap,,0,0,0,,{\fad(60,60)}At the edge of the tide,
+Dialogue: 0,0:01:01.62,0:01:02.58,DocCap,,0,0,0,,{\fad(60,60)}the engine wakes,
+Dialogue: 0,0:01:02.98,0:01:04.14,DocCap,,0,0,0,,{\fad(60,60)}blade to horizon.
+Dialogue: 0,0:01:04.94,0:01:05.96,DocCap,,0,0,0,,{\fad(60,60)}Lock the bearing,
+Dialogue: 0,0:01:06.44,0:01:06.92,DocCap,,0,0,0,,{\fad(60,60)}begin.

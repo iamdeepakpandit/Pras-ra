@@ -1,0 +1,159 @@
+{
+  "voice": "en-US-AndrewMultilingualNeural",
+  "total_duration": 51.007,
+  "shots": {
+    "s01": {
+      "start": 0.0,
+      "end": 8.529
+    },
+    "s02": {
+      "start": 8.529,
+      "end": 25.97
+    },
+    "s03": {
+      "start": 25.97,
+      "end": 39.731
+    },
+    "s04": {
+      "start": 39.731,
+      "end": 51.007
+    }
+  },
+  "lines": [
+    {
+      "idx": 0,
+      "shot": "s01",
+      "text": "This pitch-black trench is so impossibly deep, it swallows Mount Everest whole\u2014and still leaves two kilometers of ocean above its peak.",
+      "caption": "This pitch-black trench swallows Everest whole\u2014with 2 km of ocean above its peak.",
+      "start": 0.2,
+      "end": 8.429,
+      "duration": 8.229
+    },
+    {
+      "idx": 1,
+      "shot": "s02",
+      "text": "At Challenger Deep, eleven thousand meters down, sunlight dies completely after one kilometer, leaving ten kilometers of freezing black void.",
+      "caption": "11,000 m down, sunlight dies at 1 km\u2014leaving 10 km of black void.",
+      "start": 8.649,
+      "end": 17.143,
+      "duration": 8.495
+    },
+    {
+      "idx": 2,
+      "shot": "s02",
+      "text": "Here, water pressure explodes to a thousand times sea level. Imagine five heavy cars stacked vertically, crushing one tiny postage stamp.",
+      "caption": "Pressure hits 1,000x sea level: 5 heavy cars crushing 1 postage stamp.",
+      "start": 17.343,
+      "end": 25.85,
+      "duration": 8.507
+    },
+    {
+      "idx": 3,
+      "shot": "s03",
+      "text": "Even deep-sea life taps out. Scientists say no fish can survive past eight thousand two hundred meters.",
+      "caption": "No fish can survive deeper than 8,200 meters.",
+      "start": 26.09,
+      "end": 31.97,
+      "duration": 5.88
+    },
+    {
+      "idx": 4,
+      "shot": "s03",
+      "text": "Yet India's Matsya six-thousand submersible is gearing up right now to plunge six kilometers down in December 2027.",
+      "caption": "India's Matsya 6000 is gearing up to dive 6 km deep in December 2027.",
+      "start": 32.17,
+      "end": 39.611,
+      "duration": 7.441
+    },
+    {
+      "idx": 5,
+      "shot": "s04",
+      "text": "Over a thousand people summit Everest every single year, while fewer than thirty humans have ever touched this trench floor.",
+      "caption": "1,000+ summit Everest every year\u2014fewer than 30 have touched this floor.",
+      "start": 39.851,
+      "end": 46.428,
+      "duration": 6.577
+    },
+    {
+      "idx": 6,
+      "shot": "s04",
+      "text": "Turns out, touching the sky is easier than exploring our own ocean.",
+      "caption": "Touching the sky is easier than exploring our own ocean.",
+      "start": 46.668,
+      "end": 50.357,
+      "duration": 3.688
+    }
+  ],
+  "captions": [
+    {
+      "start": 0.2,
+      "end": 4.315,
+      "text": "This pitch-black trench swallows Everest"
+    },
+    {
+      "start": 4.315,
+      "end": 8.429,
+      "text": "whole\u2014with 2 km of ocean above its peak."
+    },
+    {
+      "start": 8.649,
+      "end": 12.763,
+      "text": "11,000 m down, sunlight dies at"
+    },
+    {
+      "start": 12.763,
+      "end": 17.143,
+      "text": "1 km\u2014leaving 10 km of black void."
+    },
+    {
+      "start": 17.343,
+      "end": 21.412,
+      "text": "Pressure hits 1,000x sea level: 5"
+    },
+    {
+      "start": 21.412,
+      "end": 25.85,
+      "text": "heavy cars crushing 1 postage stamp."
+    },
+    {
+      "start": 26.09,
+      "end": 28.629,
+      "text": "No fish can survive"
+    },
+    {
+      "start": 28.629,
+      "end": 31.97,
+      "text": "deeper than 8,200 meters."
+    },
+    {
+      "start": 32.17,
+      "end": 35.781,
+      "text": "India's Matsya 6000 is gearing up"
+    },
+    {
+      "start": 35.781,
+      "end": 39.611,
+      "text": "to dive 6 km deep in December 2027."
+    },
+    {
+      "start": 39.851,
+      "end": 43.421,
+      "text": "1,000+ summit Everest every year\u2014fewer"
+    },
+    {
+      "start": 43.421,
+      "end": 46.428,
+      "text": "than 30 have touched this floor."
+    },
+    {
+      "start": 46.668,
+      "end": 48.412,
+      "text": "Touching the sky is easier"
+    },
+    {
+      "start": 48.412,
+      "end": 50.357,
+      "text": "than exploring our own ocean."
+    }
+  ]
+}

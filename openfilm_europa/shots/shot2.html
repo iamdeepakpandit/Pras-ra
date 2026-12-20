@@ -1,0 +1,105 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>*{margin:0;padding:0}body{background:#050a14;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=1080,H=1920,cx=W/2,cy=H/2;
+const DUR=12;
+const stars=Array.from({length:200},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+0.2}));
+
+window.film={frame(t){
+  ctx.clearRect(0,0,W,H);
+  const scale=1+t/DUR*0.06; ctx.save(); ctx.translate(cx,cy); ctx.scale(scale,scale); ctx.translate(-cx,-cy);
+
+  // Ice surface environment
+  const iceGrad=ctx.createLinearGradient(0,H*0.55,0,H);
+  iceGrad.addColorStop(0,'#1a3a5c'); iceGrad.addColorStop(0.4,'#0f2a4a'); iceGrad.addColorStop(1,'#0a1a30');
+  ctx.fillStyle='rgba(5,10,20,1)'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=iceGrad; ctx.fillRect(0,H*0.55,W,H*0.45);
+
+  // Stars
+  stars.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle='rgba(200,218,245,0.5)';ctx.fill();});
+
+  // Jupiter glow horizon
+  const jupGlow=ctx.createLinearGradient(0,H*0.5,0,H*0.6);
+  jupGlow.addColorStop(0,'rgba(200,160,100,0.15)'); jupGlow.addColorStop(1,'rgba(200,160,100,0)');
+  ctx.fillStyle=jupGlow; ctx.fillRect(0,H*0.5,W,H*0.1);
+
+  // Ice surface ridges (Skill 4 — environmental detail)
+  const ridgeY=H*0.6;
+  for(let r=0;r<8;r++){
+    const ry=ridgeY+r*40;
+    ctx.beginPath(); ctx.moveTo(0,ry);
+    for(let x=0;x<W;x+=30){ctx.lineTo(x,ry+Math.sin(x*0.015+t*0.5+r)*18);}
+    ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath();
+    ctx.fillStyle=`rgba(${25+r*8},${55+r*12},${90+r*10},${0.6+r*0.05})`; ctx.fill();
+  }
+
+  // Ice crack glow lines on surface (Skill 1 — crack overlay)
+  for(let c=0;c<5;c++){
+    const cx2=W*[0.1,0.3,0.5,0.7,0.85][c];
+    const prog=Math.min(1,(t-c*0.4)/4);
+    ctx.beginPath(); ctx.moveTo(cx2,ridgeY+30);
+    ctx.lineTo(cx2+Math.cos(c+t*0.2)*80,ridgeY+200*prog);
+    ctx.strokeStyle=`rgba(56,189,248,${0.4+Math.sin(t*2+c)*0.3})`; ctx.lineWidth=2;
+    ctx.shadowBlur=16; ctx.shadowColor='#38bdf8'; ctx.stroke(); ctx.shadowBlur=0;
+  }
+
+  // Lander descent (Skill 3 — mechanized landing)
+  const landProg=Math.min(1,t/(DUR*0.75));
+  const landerY=H*0.1 + (H*0.52 - H*0.1)*landProg;
+  const camShake=t>8 ? Math.sin(t*20)*3*(t-8)/4 : 0;
+  ctx.save(); ctx.translate(cx+camShake, landerY);
+  // Lander body
+  ctx.fillStyle='#cbd5e1'; ctx.beginPath(); ctx.roundRect(-45,-60,90,80,6); ctx.fill();
+  ctx.fillStyle='#f97316'; ctx.fillRect(-45,-30,90,15);
+  // Retro thruster flame
+  if(landProg<0.95){
+    for(let j=0;j<3;j++){
+      const flameR=ctx.createRadialGradient(0,40,0,0,55,30+j*10);
+      flameR.addColorStop(0,'rgba(254,243,199,0.9)'); flameR.addColorStop(0.4,'rgba(249,115,22,0.6)'); flameR.addColorStop(1,'rgba(220,38,38,0)');
+      ctx.fillStyle=flameR; ctx.beginPath(); ctx.arc(0,45,30+Math.sin(t*12+j)*8,0,Math.PI*2); ctx.fill();
+    }
+  }
+  // Landing legs
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(-40,20); ctx.lineTo(-80,70); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(40,20); ctx.lineTo(80,70); ctx.stroke();
+  // Ice plume on landing
+  if(t>8){
+    const plumeT=t-8;
+    for(let p=0;p<40;p++){
+      const ang=Math.PI+Math.random()*Math.PI; const spd=20+Math.random()*60;
+      const px2=Math.cos(ang)*spd*plumeT*4; const py2=Math.sin(ang)*spd*plumeT*4-plumeT*plumeT*30;
+      ctx.beginPath(); ctx.arc(px2,80+py2,2,0,Math.PI*2);
+      ctx.fillStyle=`rgba(200,218,245,${Math.max(0,0.6-plumeT*0.2)})`; ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // HUD
+  const hudA=Math.min(1,t/0.8); ctx.save(); ctx.globalAlpha=hudA;
+  ctx.fillStyle='rgba(5,10,20,0.85)'; ctx.fillRect(40,60,W-80,90);
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1.5; ctx.strokeRect(40,60,W-80,90);
+  ctx.shadowBlur=15; ctx.shadowColor='#38bdf8';
+  ctx.fillStyle='#38bdf8'; ctx.font='900 36px "Arial Black", sans-serif'; ctx.textAlign='center';
+  ctx.fillText('TOUCHDOWN: EUROPA', cx, 115);
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#7dd3fc'; ctx.font='bold 20px sans-serif';
+  ctx.fillText('SURFACE TEMP: -160°C  |  ICE DEPTH: 15-25 km', cx, 140);
+
+  // Altitude readout
+  const alt=Math.floor(Math.max(0,2400*(1-landProg)));
+  ctx.fillStyle='rgba(5,10,20,0.9)'; ctx.fillRect(40,H-220,W-80,170);
+  ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1; ctx.strokeRect(40,H-220,W-80,170);
+  ctx.fillStyle='#f59e0b'; ctx.font='bold 24px sans-serif'; ctx.textAlign='left';
+  ctx.fillText(`▼ ALTITUDE: ${alt} m`, 70, H-178);
+  ctx.fillStyle='#38bdf8'; ctx.font='bold 20px sans-serif';
+  ctx.fillText(`⚡ DESCENT RATE: ${Math.floor((1-landProg)*18)} m/s`, 70, H-140);
+  ctx.fillStyle=(landProg>0.9)?'#22c55e':'#f59e0b';
+  ctx.fillText(`● LANDING LEGS: ${landProg>0.9?'LOCKED':'DEPLOYING...'}`, 70, H-100);
+  ctx.restore(); ctx.restore();
+}};
+</script></body></html>
+

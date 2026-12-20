@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=3840, height=2160">
+  <title>Clip 2A: Inside the Empty Facility (4K)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 3840px; height: 2160px; overflow: hidden; background: #010306; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; position: relative; }
+    canvas { position: absolute; top: 0; left: 0; width: 3840px; height: 2160px; z-index: 1; }
+    .subtitle-overlay { position: absolute; bottom: 160px; left: 0; right: 0; display: flex; justify-content: center; z-index: 20; pointer-events: none; }
+    .subtitle-box { background: rgba(2, 6, 14, 0.88); border-left: 8px solid #ea580c; padding: 32px 76px; border-radius: 8px; backdrop-filter: blur(20px); box-shadow: 0 32px 80px rgba(0,0,0,0.95); max-width: 2880px; }
+    .subtitle-text { color: #f8fafc; font-size: 52px; font-weight: 500; letter-spacing: 1.2px; line-height: 1.45; text-align: center; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="img1" class="hidden-img" src="../assets/images/panel_1.png" alt="Panel 1" />
+  <img id="img2" class="hidden-img" src="../assets/images/panel_2.png" alt="Panel 2" />
+  <canvas id="c" width="3840" height="2160"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div id="subText" class="subtitle-text">Four floors of concrete corridors, rows of steel filing cabinets, and a loading bay that hadn't seen a truck since the late nineties.</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 3840, H = 2160;
+    const DURATION = 18.0;
+    const img1 = document.getElementById('img1');
+    const img2 = document.getElementById('img2');
+    const subText = document.getElementById('subText');
+
+    window.film = {
+      frame(t) {
+        ctx.fillStyle = '#010306';
+        ctx.fillRect(0, 0, W, H);
+
+        if (t < 9.0) {
+          subText.textContent = "Four floors of concrete corridors, rows of steel filing cabinets, and a loading bay that hadn't seen a truck since the late nineties.";
+        } else {
+          subText.textContent = "The pay was decent, and the job was simple: sit at the front desk from 10:00 PM to 6:00 AM, check the perimeter doors every two hours, and keep vandals out.";
+        }
+
+        const isFirst = (t < 9.5);
+        const activeImg = isFirst ? img1 : img2;
+        const localProg = isFirst ? (t / 9.5) : ((t - 9.5) / 8.5);
+
+        ctx.save();
+        let scale = 1.0;
+        let panX = 0, panY = 0;
+
+        if (isFirst) {
+          scale = 1.0 + localProg * 0.08;
+          panY = Math.sin(t * 1.5) * 6;
+        } else {
+          scale = 1.05;
+          panX = (localProg - 0.5) * 60;
+        }
+
+        ctx.translate(W / 2 + panX, H / 2 + panY);
+        ctx.scale(scale, scale);
+        ctx.translate(-W / 2, -H / 2);
+
+        if (activeImg && activeImg.complete) {
+          ctx.drawImage(activeImg, 0, 0, W, H);
+        }
+        ctx.restore();
+
+        // Crossfade between Panel 1 and Panel 2
+        if (t >= 9.5 && t <= 9.9) {
+          const alpha = 1.0 - (t - 9.5) / 0.4;
+          ctx.fillStyle = 'rgba(0, 0, 0, ' + (alpha * 0.8) + ')';
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Volumetric dust particles in corridor beam
+        if (isFirst) {
+          for (let i = 0; i < 40; i++) {
+            const px = ((i * 241.3 + t * 40) % (W * 0.6)) + W * 0.2;
+            const py = ((i * 153.7 + Math.sin(t + i) * 35) % (H * 0.7)) + H * 0.15;
+            const sz = 2.0 + (i % 3) * 1.5;
+            ctx.fillStyle = 'rgba(240, 249, 255, 0.3)';
+            ctx.beginPath();
+            ctx.arc(px, py, sz, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 4K Vignette
+        const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.65);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(0.7, 'rgba(1, 6, 12, 0.45)');
+        vig.addColorStop(1, 'rgba(0, 2, 5, 0.88)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        // 4K grain
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        for (let i = 0; i < 240; i++) {
+          const gx = (Math.sin(t * 35 + i * 29) * 0.5 + 0.5) * W;
+          const gy = (Math.cos(t * 25 + i * 41) * 0.5 + 0.5) * H;
+          ctx.fillRect(gx, gy, 3, 3);
+        }
+      }
+    };
+  </script>
+</body>
+</html>

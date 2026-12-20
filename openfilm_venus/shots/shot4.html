@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <title>Shot 4: Hellish Surface</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #02040a;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_4.png" alt="BG" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 10.00;
+    const bgImg = document.getElementById('bgImg');
+
+    // Vector drawing helper functions for cartoon characters
+    function drawCartoonRocket(x, y, scale, angle, flamePulse) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      // Rocket flame
+      if (flamePulse > 0) {
+        ctx.save();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(-25, 120);
+        ctx.lineTo(0, 120 + 80 * flamePulse);
+        ctx.lineTo(25, 120);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(-15, 120);
+        ctx.lineTo(0, 120 + 45 * flamePulse);
+        ctx.lineTo(15, 120);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Fins (red)
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(-45, 60);
+      ctx.lineTo(-85, 125);
+      ctx.lineTo(-45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(45, 60);
+      ctx.lineTo(85, 125);
+      ctx.lineTo(45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main Rocket Body (chubby white retro cartoon fuselage)
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(70, -60, 70, 80, 50, 120);
+      ctx.lineTo(-50, 120);
+      ctx.bezierCurveTo(-70, 80, -70, -60, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Red nose cone
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(40, -90, 45, -70, 48, -55);
+      ctx.lineTo(-48, -55);
+      ctx.bezierCurveTo(-45, -70, -40, -90, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Large Circular Porthole Window
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, 0, 40, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute Cartoon Astronaut Leo waving inside
+      ctx.fillStyle = '#ffffff'; // astronaut helmet
+      ctx.beginPath();
+      ctx.arc(0, 5, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Visor
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(0, 5, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Visor reflection
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.beginPath();
+      ctx.ellipse(-6, 0, 6, 12, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    
+    window.film = {
+      frame(t) {
+        ctx.fillStyle = '#450a0a';
+        ctx.fillRect(0, 0, W, H);
+
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+
+        const prog = t / DURATION;
+
+        // Rising Heat Shimmer waves
+        ctx.save();
+        for (let i = 0; i < 12; i++) {
+          const sy = 1000 + i * 70;
+          ctx.strokeStyle = `rgba(251, 146, 60, ${0.25 + 0.15 * Math.sin(t * 6 + i)})`;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(0, sy + Math.sin(t * 5 + i) * 20);
+          ctx.bezierCurveTo(300, sy - 30, 700, sy + 30, W, sy + Math.sin(t * 5 + i) * 20);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Giant Cartoon Thermometer (Left Side)
+        const thX = 260;
+        const thY = 480;
+        const thH = 680;
+        const mercuryH = Math.min(thH - 80, 120 + prog * (thH - 180));
+
+        ctx.save();
+        // Glass tube background
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.roundRect(thX - 35, thY, 70, thH, 35);
+        ctx.fill();
+        ctx.stroke();
+
+        // Red Mercury rising to 465°C
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.roundRect(thX - 22, thY + thH - mercuryH - 20, 44, mercuryH + 10, 22);
+        ctx.fill();
+
+        // Bottom mercury bulb
+        ctx.beginPath();
+        ctx.arc(thX, thY + thH + 20, 55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Thermometer readout card
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(thX + 65, thY + 120, 360, 140, 20);
+        ctx.fill();
+
+        ctx.fillStyle = '#f87171';
+        ctx.font = '900 64px -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText("465°C", thX + 90, thY + 215);
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '800 30px -apple-system, sans-serif';
+        ctx.fillText("(900°F - MELTS LEAD!)", thX + 90, thY + 250);
+        ctx.restore();
+
+        // Melting cartoon lead bar / puddle on the volcanic rock
+        const puddleW = 160 + prog * 240;
+        const puddleH = 45 + prog * 40;
+        ctx.save();
+        ctx.fillStyle = '#94a3b8'; // molten lead silver
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(720, 1560, puddleW, puddleH, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Sizzling steam rising from molten puddle
+        for (let i = 0; i < 8; i++) {
+          const steamX = 720 + Math.sin(t * 3 + i) * (puddleW * 0.7);
+          const steamY = 1520 - ((t * 90 + i * 40) % 180);
+          ctx.fillStyle = 'rgba(254, 215, 170, 0.4)';
+          ctx.beginPath();
+          ctx.arc(steamX, steamY, 14 + i * 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    };
+
+  </script>
+</body>
+</html>

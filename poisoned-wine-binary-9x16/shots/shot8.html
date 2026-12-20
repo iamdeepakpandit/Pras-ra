@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #181B3E; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createAriaAlchemist3D, createCrimsonKing3D, createWineCellar3D, createPalaceHall3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 57.083;
+    const { clamp, lerp, easeOutCubic, easeOutBack, drawPillBadge, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x181B3E);
+
+    const cellar = createWineCellar3D();
+    cellar.goblets.forEach(gb => gb.gob.visible = false);
+    scene.add(cellar.group);
+
+    const hall = createPalaceHall3D();
+    scene.add(hall.group);
+
+    const aria = createAriaAlchemist3D();
+    scene.add(aria.root);
+
+    const king = createCrimsonKing3D();
+    scene.add(king.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+
+        if (t < 3.65) {
+          // POV 1: Aria pops cork off Barrel #330 -> emerald poison smoke pours up!
+          scene.background = new THREE.Color(0x181B3E);
+          hall.group.visible = false;
+          king.root.visible = false;
+          cellar.group.visible = true;
+          cellar.heroBarrel.visible = true;
+          aria.root.visible = true;
+          aria.root.position.set(-0.78, 0, -0.35);
+          aria.root.rotation.set(0, 0.72, 0);
+          aria.pose({ t, talk: false, blink: false, pointUp: t > 1.3 });
+
+          const pop = easeOutCubic(clamp((t - 1.45) / 0.7));
+          cellar.cork.position.set(pop * 0.45, 1.28 + Math.sin(pop * Math.PI) * 1.45, pop * 0.3);
+          cellar.cork.rotation.z = pop * 4.5;
+
+          if (t >= 1.55) {
+            const sm = clamp((t - 1.55) / 1.9);
+            cellar.smokeGroup.visible = true;
+            cellar.smokePuffs.forEach((p, idx) => {
+              const rise = sm * (1.2 + idx * 0.28);
+              p.position.set(Math.sin(t * 4 + idx * 1.5) * 0.25, rise, Math.cos(t * 3 + idx) * 0.2);
+              p.scale.setScalar(0.4 + sm * 0.9);
+            });
+          } else {
+            cellar.smokeGroup.visible = false;
+          }
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(0.35, 1.75, lerp(3.35, 2.95, easeOutCubic(t / 3.65)));
+          camera.lookAt(-0.32, 1.38, -0.38);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.26);
+          drawPillBadge(ctx2d, 540, 250, 'POISON FOUND · #330', easeOutBack(clamp((t - 1.55) / 0.35)), '#42FF85', '#42FF85');
+        } else {
+          // POV 2: Tight frontal close-up on Crimson King's jaw dropping in disbelief!
+          scene.background = new THREE.Color(0x1B234E);
+          cellar.group.visible = false;
+          aria.root.visible = false;
+          hall.group.visible = true;
+          king.root.visible = true;
+          const lt = t - 3.65;
+          king.root.position.set(0, 0, -0.5);
+          king.root.rotation.set(0, 0, 0);
+          king.pose({ t, talk: false, blink: false, mood: 'shock' });
+
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 2.08, lerp(2.45, 2.15, easeOutCubic(lt / 2.01)));
+          camera.lookAt(0, 1.98, -0.45);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.32);
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Act 3 - Taming Lightning & Logic</title>
+<style>
+  @font-face {
+    font-family: 'Jost';
+    src: url('../assets/fonts/Jost.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+(() => {
+  const D = window.DOC;
+  const { W, H, BEATS, clamp, lerp, invlerp, smoothstep, easeOutCubic, easeInOutCubic } = D;
+  const SHOT_START = BEATS.shots["s03"].start;
+  const SHOT_DUR = BEATS.shots["s03"].end - BEATS.shots["s03"].start;
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+
+  const NEEDED = {"ref03": "../assets/images/ref03_tubes_transistor.jpg", "ref08": "../assets/images/ref08_steam_telegraph.jpg", "die486": "../assets/images/real_die_intel486.jpg", "spTesla": "../assets/sprites/real_tesla_plasma.jpg", "spArcFlash": "../assets/sprites/real_arc_flash.jpg", "spEarthGlobe": "../assets/sprites/nasa_earth_night_globe.jpg", "spCircuitRack": "../assets/sprites/real_circuit_rack.jpg"};
+  const IMG = {};
+  for (const [k, u] of Object.entries(NEEDED)) {
+    const im = new Image();
+    im.src = u;
+    IMG[k] = im;
+  }
+
+  window.film = {
+    ready: false,
+    async init() {
+      await Promise.all(Object.values(IMG).map(im => new Promise(res => {
+        if (im.complete) return res();
+        im.onload = res;
+        im.onerror = res;
+      })));
+      await Promise.all(Object.values(IMG).map(im => (im.decode ? im.decode().catch(() => {}) : Promise.resolve())));
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      this.ready = true;
+    },
+    frame(t) {
+      const absT = SHOT_START + t;
+      D.drawObsidianStudio(ctx, t, { mode: t < 9.8 ? 'violet' : 'amber', lightX: 0.5, lightY: 0.45 });
+
+      // 0.0 -> 3.8s: Printing press, Steam Engine & Leyden Jar Batteries (Ref 08 chiaroscuro studio)
+      const aSteam = smoothstep(-0.2, 0.35, t) * (1 - smoothstep(3.4, 4.1, t));
+      if (aSteam > 0.01) {
+        D.drawRealSceneBg(ctx, IMG.ref08, t, { alpha: 0.96 * aSteam, scale: 1.01 + t * 0.016 });
+        D.drawKineticPhrase(ctx, 'STEAM & SPARKS', 'Mechanizing Muscle, Capturing Charge', 112, 178, smoothstep(0.35, 0.95, t) * (1 - smoothstep(3.2, 3.8, t)), '#A78BFA', { kicker: 'THE INDUSTRIAL LEAP' });
+      }
+
+      // 3.7 -> 9.8s: Trapping Electricity -> High-Voltage Arcs + Tesla Plasma + Illuminated Planet Grid
+      const aElec = smoothstep(3.5, 4.2, t) * (1 - smoothstep(9.2, 10.0, t));
+      if (aElec > 0.01) {
+        const nEarth = lerp(0.95, 0.15, easeInOutCubic(invlerp(5.8, 8.2, t)));
+        ctx.save();
+        ctx.globalAlpha = aElec;
+        D.drawSplitScreen(
+          ctx, nEarth, 130,
+          () => {
+            if (t < 5.6) {
+              D.drawFullBleedSprite(ctx, IMG.spArcFlash, { cols: 4, rows: 3, frames: 12 }, (t - 3.5) * 0.32, t - 3.5, { alpha: 0.92, scale: 1.06 });
+            } else {
+              D.drawFullBleedSprite(ctx, IMG.spTesla, { cols: 5, rows: 4, frames: 20 }, (t - 3.5) * 0.30, t - 3.5, { alpha: 0.90, scale: 1.04 });
+            }
+            D.drawHighVoltageArc(ctx, t, 0.55);
+          },
+          () => D.drawFullBleedSprite(ctx, IMG.spEarthGlobe, { cols: 5, rows: 4, frames: 20 }, (t - 5.8) * 0.20, t - 5.8, { alpha: 0.94, scale: 1.05 }),
+          { glow: '#A78BFA' }
+        );
+        D.drawKineticPhrase(ctx, 'TAMING LIGHTNING', 'Batteries • Continental Signals • Night Grid', W - 112, 178, smoothstep(3.8, 4.4, t) * (1 - smoothstep(9.0, 9.7, t)), '#A78BFA', { align: 'right', kicker: 'ELECTROMAGNETISM', size: 52 });
+        ctx.restore();
+      }
+
+      // 9.5 -> 17.6s: Vacuum Tube Binary Switches (1 / 0) on Ref 03 macro studio
+      const aTubes = smoothstep(9.3, 10.0, t) * (1 - smoothstep(17.0, 17.8, t));
+      if (aTubes > 0.01) {
+        D.drawRealSceneBg(ctx, IMG.ref03, t - 9.3, { alpha: 0.52 * aTubes, scale: 1.02 + (t - 9.3) * 0.008 });
+        D.drawLogicTransition(ctx, t - 9.3, 0.0, aTubes);
+        D.drawKineticPhrase(ctx, 'ONES & ZEROS', 'Vacuum Tubes Gate Electron Streams', 112, 175, smoothstep(9.8, 10.5, t) * (1 - smoothstep(16.6, 17.4, t)), '#FF9E1B', { kicker: 'BINARY SWITCHES' });
+      }
+
+      // 17.4 -> 24.7s: Machine Does Math -> Room-Sized Computers & Burnout Crisis (Split w/ NASA Circuit Rack)
+      const aBurn = smoothstep(17.2, 18.0, t) * (1 - smoothstep(24.0, 24.8, t));
+      if (aBurn > 0.01) {
+        const sBurn = lerp(0.55, 0.35, easeInOutCubic(invlerp(18.6, 21.8, t)));
+        ctx.save();
+        ctx.globalAlpha = aBurn;
+        D.drawSplitScreen(
+          ctx, sBurn, 115,
+          () => D.drawFullBleedSprite(ctx, IMG.spCircuitRack, { cols: 4, rows: 3, frames: 12 }, (t - 17.2) * 0.28, t - 17.2, { alpha: 0.90, scale: 1.06 }),
+          () => {
+            D.drawRealSceneBg(ctx, IMG.ref03, t - 9.3, { alpha: 0.42, scale: 1.06 });
+            D.drawLogicTransition(ctx, t - 9.3, invlerp(20.0, 24.7, t) * 0.45, 1.0);
+          },
+          { glow: '#EF4444' }
+        );
+        D.drawKineticPhrase(ctx, 'ROOM-SIZED FRAGILITY', 'Hot Glass Filaments Burned Out Constantly', W - 112, 175, smoothstep(18.2, 18.9, t) * (1 - smoothstep(23.7, 24.5, t)), '#EF4444', { align: 'right', kicker: 'THE CATCH', size: 48 });
+        ctx.restore();
+      }
+
+      // 24.4 -> 30.642s: Solid-State Transistor Breakthrough -> Macro Die486 & Wafer Crossfade
+      const aTrans = smoothstep(24.2, 24.9, t);
+      if (aTrans > 0.01) {
+        const sTr = lerp(0.82, 0.38, easeInOutCubic(invlerp(25.5, 28.4, t)));
+        ctx.save();
+        ctx.globalAlpha = aTrans;
+        D.drawSplitScreen(
+          ctx, sTr, 125,
+          () => {
+            D.drawRealSceneBg(ctx, IMG.ref03, t - 24.0, { alpha: 0.55, scale: 1.12 });
+            D.drawLogicTransition(ctx, t - 9.3, 0.65 + invlerp(24.4, 27.6, t) * 0.35, 1.0);
+          },
+          () => D.drawRealSceneBg(ctx, IMG.die486, t - 24.4, { alpha: 0.94, scale: 1.04 + (t - 24.4) * 0.016 }),
+          { glow: '#22D3EE' }
+        );
+        D.drawKineticPhrase(ctx, 'THE TRANSISTOR', 'Solid-State Switch Carved From Silicon Sand', 112, 175, smoothstep(24.8, 25.4, t) * (1 - smoothstep(29.8, 30.5, t)), '#22D3EE', { kicker: 'SOLID-STATE LEAP', size: 56 });
+        ctx.restore();
+      }
+
+      const fadeOut = 1 - smoothstep(SHOT_DUR - 0.38, SHOT_DUR, t);
+      if (fadeOut < 0.99) {
+        ctx.fillStyle = `rgba(0,0,0,${(1 - fadeOut).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      D.drawFilmGrain(ctx, absT, 0.020, { cool: t > 24.0 });
+      D.drawDocCaption(ctx, absT, { accent: t > 24.0 ? 'rgba(34, 211, 238, 0.55)' : 'rgba(167, 139, 250, 0.55)' });
+    }
+  };
+})();
+</script>
+</body>
+</html>

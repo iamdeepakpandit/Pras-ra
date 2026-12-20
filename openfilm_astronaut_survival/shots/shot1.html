@@ -1,0 +1,115 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>*{margin:0;padding:0}body{background:#050a14;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=1080,H=1920,cx=W/2,cy=H/2;
+const DUR=14;
+
+window.film={frame(t){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+
+  // Stranded on alien world (Skill 1 — approach/orbit view from surface)
+  // Sky gradient — alien world (orange dwarf star)
+  const skyGrad=ctx.createLinearGradient(0,0,0,H*0.6);
+  skyGrad.addColorStop(0,'#1a0a28'); skyGrad.addColorStop(0.4,'#2d1a4a'); skyGrad.addColorStop(1,'#4a2a6a');
+  ctx.fillStyle=skyGrad; ctx.fillRect(0,0,W,H*0.6);
+
+  // Stars / nebula
+  for(let s=0;s<200;s++){
+    const sx=(s*137.5)%W, sy=(s*73.1)%(H*0.55);
+    ctx.beginPath(); ctx.arc(sx,sy,0.5+Math.random(),0,Math.PI*2);
+    ctx.fillStyle=['rgba(200,180,245,0.5)','rgba(180,200,245,0.4)','rgba(245,200,180,0.4)'][s%3]; ctx.fill();
+  }
+  // Nebula cloud
+  for(let n=0;n<5;n++){
+    const ng=ctx.createRadialGradient(W*[0.1,0.3,0.6,0.8,0.5][n], H*[0.1,0.3,0.15,0.2,0.4][n], 0, W*[0.1,0.3,0.6,0.8,0.5][n], H*[0.1,0.3,0.15,0.2,0.4][n], 150);
+    ng.addColorStop(0,['rgba(167,139,250,0.08)','rgba(103,232,249,0.06)','rgba(249,115,22,0.05)','rgba(167,139,250,0.07)','rgba(103,232,249,0.04)'][n]);
+    ng.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=ng; ctx.beginPath(); ctx.arc(W*[0.1,0.3,0.6,0.8,0.5][n],H*[0.1,0.3,0.15,0.2,0.4][n],150,0,Math.PI*2); ctx.fill();
+  }
+
+  // Orange dwarf star (smaller than sun)
+  const starGrad=ctx.createRadialGradient(W*0.75,H*0.08,10,W*0.75,H*0.08,80);
+  starGrad.addColorStop(0,'#ffffff'); starGrad.addColorStop(0.3,'#fed7aa'); starGrad.addColorStop(0.7,'#f97316'); starGrad.addColorStop(1,'rgba(249,115,22,0)');
+  ctx.fillStyle=starGrad; ctx.beginPath(); ctx.arc(W*0.75,H*0.08,80,0,Math.PI*2); ctx.fill();
+
+  // Alien terrain
+  const terrainY=H*0.6;
+  // Background mountains (purple-grey)
+  ctx.fillStyle='#2d1a4a';
+  ctx.beginPath(); ctx.moveTo(-50,terrainY);
+  for(let x=0;x<=W+50;x+=80){ctx.lineTo(x,terrainY-80-Math.abs(Math.sin(x*0.012))*180-Math.abs(Math.sin(x*0.023+2))*120);}
+  ctx.lineTo(W+50,H); ctx.lineTo(-50,H); ctx.closePath(); ctx.fill();
+
+  // Mid terrain
+  ctx.fillStyle='#1a0f2e';
+  ctx.beginPath(); ctx.moveTo(-50,terrainY+20);
+  for(let x=0;x<=W+50;x+=50){ctx.lineTo(x,terrainY+20-Math.abs(Math.sin(x*0.015+1))*80);}
+  ctx.lineTo(W+50,H); ctx.lineTo(-50,H); ctx.closePath(); ctx.fill();
+
+  // Ground
+  const groundG=ctx.createLinearGradient(0,terrainY+40,0,H);
+  groundG.addColorStop(0,'#2a1040'); groundG.addColorStop(1,'#0a0514');
+  ctx.fillStyle=groundG; ctx.fillRect(0,terrainY+40,W,H-terrainY-40);
+
+  // Crashed capsule
+  const capsuleX=W*0.3;
+  const capsuleY=terrainY+30;
+  ctx.save(); ctx.translate(capsuleX,capsuleY); ctx.rotate(0.25);
+  ctx.fillStyle='#b0bec5'; ctx.beginPath(); ctx.arc(0,-30,50,Math.PI,0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#78909c'; ctx.fillRect(-40,-5,80,25);
+  // Burn marks
+  ctx.fillStyle='rgba(50,20,10,0.8)'; for(let b=0;b<4;b++){ctx.beginPath();ctx.arc(-30+b*20,-20,8+b*3,0,Math.PI*2);ctx.fill();}
+  // Wreckage debris
+  for(let d=0;d<6;d++){
+    ctx.fillStyle='#b0bec5'; ctx.fillRect(50+d*18-3,-10+d*4,20+d*5,6);
+  }
+  ctx.restore();
+
+  // Lone astronaut (Skill 3)
+  const astX=cx+100; const astY=terrainY+20;
+  ctx.save(); ctx.translate(astX,astY);
+  // Body
+  ctx.fillStyle='#e2e8f0'; ctx.beginPath(); ctx.roundRect(-25,-110,50,70,8); ctx.fill();
+  ctx.fillStyle='#f97316'; ctx.fillRect(-25,-85,50,10);
+  // Helmet
+  ctx.fillStyle='#cbd5e1'; ctx.beginPath(); ctx.arc(0,-125,32,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(167,139,250,0.2)'; ctx.beginPath(); ctx.arc(0,-125,32,0,Math.PI*2); ctx.fill(); // alien light tint
+  ctx.fillStyle='rgba(255,255,255,0.15)'; ctx.beginPath(); ctx.arc(-8,-133,13,0,Math.PI*2); ctx.fill();
+  // Legs + walking stance
+  ctx.fillStyle='#e2e8f0'; ctx.fillRect(-25,-40,22,55); ctx.fillRect(3,-40,22,55);
+  // Arm — holding emergency beacon
+  ctx.fillStyle='#e2e8f0'; ctx.fillRect(28,-85,40,16);
+  // Beacon glow
+  const beaconPulse=0.4+0.6*Math.abs(Math.sin(t*3));
+  ctx.beginPath(); ctx.arc(72,-77,8,0,Math.PI*2);
+  ctx.fillStyle='#ef4444'; ctx.shadowBlur=20*beaconPulse; ctx.shadowColor='#ef4444'; ctx.fill(); ctx.shadowBlur=0;
+  ctx.restore();
+
+  // HUD
+  const hudA=Math.min(1,t/0.8); ctx.save(); ctx.globalAlpha=hudA;
+  ctx.fillStyle='rgba(5,10,20,0.85)'; ctx.fillRect(40,60,W-80,90);
+  ctx.strokeStyle='#ef4444'; ctx.lineWidth=2; ctx.strokeRect(40,60,W-80,90);
+  ctx.shadowBlur=15; ctx.shadowColor='#ef4444';
+  ctx.fillStyle='#ef4444'; ctx.font='900 36px "Arial Black", sans-serif'; ctx.textAlign='center';
+  ctx.fillText('STRANDED: ALIEN WORLD', cx, 110);
+  ctx.shadowBlur=0; ctx.fillStyle='#fca5a5'; ctx.font='bold 20px sans-serif';
+  ctx.fillText('ONE ASTRONAUT. ZERO BACKUP. 94 HOURS.', cx, 140);
+
+  ctx.fillStyle='rgba(5,10,20,0.9)'; ctx.fillRect(40,H-250,W-80,200);
+  ctx.strokeStyle='#ef4444'; ctx.lineWidth=1; ctx.strokeRect(40,H-250,W-80,200);
+  ctx.textAlign='left'; ctx.font='bold 20px sans-serif';
+  const o2=Math.max(0,Math.floor(94-t*94/DUR));
+  ctx.fillStyle='#ef4444'; ctx.fillText(`⏱ SURVIVAL TIME: ${o2} hrs remaining`, 70, H-213);
+  ctx.fillStyle='#38bdf8'; ctx.fillText(`💨 O₂ SUPPLY: ${Math.floor(100-t/DUR*35)}%`, 70, H-178);
+  ctx.fillStyle='#f59e0b'; ctx.fillText(`🌡 SUIT TEMP: ${(18-Math.sin(t)*3).toFixed(1)}°C`, 70, H-143);
+  ctx.fillStyle='rgba(239,68,68,'+(Math.random()>0.3?'1':'0.3')+')';
+  ctx.fillText(`📡 RESCUE SIGNAL: TRANSMITTING...`, 70, H-108);
+  ctx.fillStyle='#86efac'; ctx.fillText(`❤ VITALS: STABLE`, 70, H-73);
+  ctx.restore(); ctx.restore();
+}};
+</script></body></html>
+

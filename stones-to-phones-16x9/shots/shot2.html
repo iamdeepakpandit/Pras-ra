@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Act 2 - Fire, Metal, and Glass</title>
+<style>
+  @font-face {
+    font-family: 'Jost';
+    src: url('../assets/fonts/Jost.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+(() => {
+  const D = window.DOC;
+  const { W, H, BEATS, clamp, lerp, invlerp, smoothstep, easeOutCubic, easeInOutCubic } = D;
+  const SHOT_START = BEATS.shots["s02"].start;
+  const SHOT_DUR = BEATS.shots["s02"].end - BEATS.shots["s02"].start;
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+
+  const NEEDED = {"ref02": "../assets/images/ref02_bronze_lens.jpg", "ref06": "../assets/images/ref06_flint_fire.jpg", "laserHead": "../assets/images/real_laser_litho_head.jpg", "spForging": "../assets/sprites/real_forging_sparks.jpg", "spForgingWeld": "../assets/sprites/real_forging_weld.jpg", "spEarthOrbit": "../assets/sprites/real_earth_lights_orbit.jpg", "spCleanMirror": "../assets/sprites/real_cleanroom_mirror.jpg", "spFiber": "../assets/sprites/real_fiber_bokeh.jpg"};
+  const IMG = {};
+  for (const [k, u] of Object.entries(NEEDED)) {
+    const im = new Image();
+    im.src = u;
+    IMG[k] = im;
+  }
+
+  window.film = {
+    ready: false,
+    async init() {
+      await Promise.all(Object.values(IMG).map(im => new Promise(res => {
+        if (im.complete) return res();
+        im.onload = res;
+        im.onerror = res;
+      })));
+      await Promise.all(Object.values(IMG).map(im => (im.decode ? im.decode().catch(() => {}) : Promise.resolve())));
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      this.ready = true;
+    },
+    frame(t) {
+      const absT = SHOT_START + t;
+      D.drawObsidianStudio(ctx, t, { mode: t > 20.0 ? 'cyan' : 'amber', lightX: 0.46, lightY: 0.46 });
+
+      // 0.0 -> 5.75s: Cracking Flint Stones (Ref 06) exploding into ballistic embers + forging sparks
+      const aFire = smoothstep(-0.2, 0.35, t) * (1 - smoothstep(5.1, 5.9, t));
+      if (aFire > 0.01) {
+        const splitF = lerp(0.95, 0.40, easeInOutCubic(invlerp(2.2, 4.3, t)));
+        ctx.save();
+        ctx.globalAlpha = aFire;
+        D.drawSplitScreen(
+          ctx, splitF, 130,
+          () => D.drawRealSceneBg(ctx, IMG.ref06, t, { alpha: 0.96, scale: 1.02 + t * 0.018 }),
+          () => D.drawFullBleedSprite(ctx, IMG.spForging, { cols: 5, rows: 4, frames: 20 }, t * 0.28, t, { alpha: 0.90, scale: 1.05 }),
+          { glow: '#FF9E1B' }
+        );
+        D.drawFlintSparksAnim(ctx, t, W * 0.5, H * 0.52, aFire * 0.85);
+        D.drawKineticPhrase(ctx, 'FLINT & FIRE', 'First Controlled Chemical Energy', 112, 178, smoothstep(0.4, 1.1, t) * (1 - smoothstep(4.9, 5.6, t)), '#FF9E1B', { kicker: 'THE SPARK' });
+        ctx.restore();
+      }
+
+      // 5.5 -> 11.75s: Farming, Cities & Writing -> Real ISS Night Orbit Civilization Lights
+      const aCity = smoothstep(5.3, 6.1, t) * (1 - smoothstep(11.1, 11.9, t));
+      if (aCity > 0.01) {
+        D.drawFullBleedSprite(ctx, IMG.spEarthOrbit, { cols: 4, rows: 3, frames: 12 }, (t - 5.3) * 0.18, t - 5.3, { alpha: 0.94 * aCity, scale: 1.04 + (t - 5.3) * 0.012 });
+        D.drawKineticPhrase(ctx, 'CITIES & WRITING', 'Knowledge Outlives One Lifetime', W - 112, 178, smoothstep(5.8, 6.6, t) * (1 - smoothstep(10.8, 11.6, t)), '#FACC15', { align: 'right', kicker: 'COLLECTIVE MEMORY' });
+      }
+
+      // 11.5 -> 16.6s: Melting Solid Rock -> Copper, Bronze & Iron (Ref 02 Crucible Glow -> Real Welding Sparks)
+      const aMelt = smoothstep(11.3, 12.1, t) * (1 - smoothstep(16.0, 16.8, t));
+      if (aMelt > 0.01) {
+        const sm = lerp(0.88, 0.36, easeInOutCubic(invlerp(12.8, 15.1, t)));
+        ctx.save();
+        ctx.globalAlpha = aMelt;
+        D.drawSplitScreen(
+          ctx, sm, 130,
+          () => D.drawRealSceneBg(ctx, IMG.ref02, t - 11.3, { alpha: 0.96, scale: 1.28, panX: 210 }),
+          () => D.drawFullBleedSprite(ctx, IMG.spForgingWeld, { cols: 4, rows: 3, frames: 12 }, (t - 12.6) * 0.32, t - 12.6, { alpha: 0.95, scale: 1.06 }),
+          { glow: '#FF9E1B' }
+        );
+        D.drawKineticPhrase(ctx, 'COPPER • BRONZE • IRON', 'Furnaces Unlocked Metallurgy', 112, 855, smoothstep(11.8, 12.5, t) * (1 - smoothstep(15.7, 16.5, t)), '#FF9E1B', { kicker: 'METALLURGY', size: 52 });
+        ctx.restore();
+      }
+
+      // 16.3 -> 20.5s: Total Plot Twist -> Melting Sand into Clear Glass (Ref 02 sweep to optical glass)
+      const aGlass = smoothstep(16.1, 16.9, t) * (1 - smoothstep(19.9, 20.7, t));
+      if (aGlass > 0.01) {
+        const pan = lerp(80, -80, invlerp(16.4, 20.2, t));
+        D.drawRealSceneBg(ctx, IMG.ref02, t - 16.1, { alpha: 0.95 * aGlass, scale: 1.12, panX: pan });
+        D.drawKineticPhrase(ctx, 'SAND INTO GLASS', 'Refracting Light at n = 1.52', W - 112, 178, smoothstep(16.5, 17.2, t) * (1 - smoothstep(19.6, 20.3, t)), '#7DD3FC', { align: 'right', kicker: 'PLOT TWIST • SILICA OPTICS' });
+      }
+
+      // 20.1 -> 26.8s: Telescopes & Microscopes -> NASA Precision Mirrors Split w/ Live Snell Raytrace
+      const aOptics = smoothstep(19.9, 20.7, t) * (1 - smoothstep(26.1, 26.9, t));
+      if (aOptics > 0.01) {
+        const sOpt = lerp(0.42, 0.0, easeInOutCubic(invlerp(22.6, 25.4, t)));
+        ctx.save();
+        ctx.globalAlpha = aOptics;
+        D.drawSplitScreen(
+          ctx, sOpt, 125,
+          () => D.drawFullBleedSprite(ctx, IMG.spCleanMirror, { cols: 5, rows: 3, frames: 15 }, (t - 19.9) * 0.20, t - 19.9, { alpha: 0.92, scale: 1.05 }),
+          () => D.drawOpticalRaytrace(ctx, t - 19.9, smoothstep(22.2, 24.8, t), 1.0),
+          { glow: '#7DD3FC' }
+        );
+        D.drawKineticPhrase(ctx, 'BENDING LIGHT', 'Telescopes to Stars • Microscopes to Cells', 112, 175, smoothstep(20.4, 21.1, t) * (1 - smoothstep(25.8, 26.6, t)), '#7DD3FC', { kicker: 'CURVED LENSES', size: 54 });
+        ctx.restore();
+      }
+
+      // 26.4 -> 32.257s: Exact optics needed for computers -> Optical Fiber Conduits & Laser Litho Lens
+      const aTools = smoothstep(26.2, 27.0, t);
+      if (aTools > 0.01) {
+        const st = lerp(0.85, 0.25, easeInOutCubic(invlerp(27.8, 30.6, t)));
+        ctx.save();
+        ctx.globalAlpha = aTools;
+        D.drawSplitScreen(
+          ctx, st, 125,
+          () => D.drawFullBleedSprite(ctx, IMG.spFiber, { cols: 4, rows: 3, frames: 12 }, (t - 26.2) * 0.26, t - 26.2, { alpha: 0.92, scale: 1.05 }),
+          () => D.drawRealSceneBg(ctx, IMG.laserHead, t - 26.5, { alpha: 0.92, scale: 1.05 + (t - 26.5) * 0.014 }),
+          { glow: '#22D3EE' }
+        );
+        D.drawKineticPhrase(ctx, 'FUTURE COMPUTE OPTICS', 'Light Itself Becomes the Chisel', W - 112, 178, smoothstep(26.8, 27.5, t) * (1 - smoothstep(31.4, 32.1, t)), '#22D3EE', { align: 'right', kicker: 'CENTURIES LATER', size: 50 });
+        ctx.restore();
+      }
+
+      const fadeOut = 1 - smoothstep(SHOT_DUR - 0.38, SHOT_DUR, t);
+      if (fadeOut < 0.99) {
+        ctx.fillStyle = `rgba(0,0,0,${(1 - fadeOut).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      D.drawFilmGrain(ctx, absT, 0.020, { cool: t > 19.5 });
+      D.drawDocCaption(ctx, absT, { accent: t > 19.5 ? 'rgba(125, 211, 252, 0.55)' : 'rgba(255, 158, 27, 0.55)' });
+    }
+  };
+})();
+</script>
+</body>
+</html>

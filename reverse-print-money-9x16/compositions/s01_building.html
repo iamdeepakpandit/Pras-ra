@@ -1,0 +1,162 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #050507;
+      font-family: "Inter", sans-serif;
+    }
+    .s01-bg-plate {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: contrast(1.08) saturate(1.1);
+    }
+    .s01-video {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      object-fit: cover;
+    }
+    .s01-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0.08) 25%, rgba(0, 0, 0, 0.65) 100%);
+      pointer-events: none;
+    }
+    .s01-text-stage {
+      position: absolute;
+      left: 72px;
+      right: 72px;
+      top: 660px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      z-index: 20;
+    }
+    .s01-headline {
+      font-family: "Inter", sans-serif;
+      font-size: 84px;
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      text-shadow: 0 8px 36px rgba(0, 0, 0, 0.85), 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+    .s01-glitch-chip {
+      display: inline-block;
+      padding: 2px 14px;
+      border-radius: 6px;
+      position: relative;
+    }
+    .s01-distro-wrap {
+      position: absolute;
+      left: 64px;
+      right: 64px;
+      top: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      z-index: 25;
+    }
+    .s01-distro-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.24em;
+      color: #ff9f2e;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .s01-distro-word {
+      font-family: "Archivo Black", sans-serif;
+      font-size: 98px;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow: 0 0 36px rgba(255, 145, 30, 0.55);
+    }
+    .s01-flash {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      z-index: 40;
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s01" data-width="1080" data-height="1920">
+    <img id="s01-pit1" class="clip s01-bg-plate" src="assets/plates/f1_pit_1.jpg" data-start="0" data-duration="0.067" alt="" />
+    <img id="s01-pit2" class="clip s01-bg-plate" src="assets/plates/f1_pit_2.jpg" data-start="0.067" data-duration="0.100" alt="" />
+    <img id="s01-pit3" class="clip s01-bg-plate" src="assets/plates/f1_pit_3.jpg" data-start="0.167" data-duration="0.133" alt="" />
+    <img id="s01-pit4" class="clip s01-bg-plate" src="assets/plates/f1_pit_4.jpg" data-start="0.300" data-duration="0.100" alt="" />
+    <img id="s01-pit5" class="clip s01-bg-plate" src="assets/plates/f1_pit_5.jpg" data-start="0.400" data-duration="0.101" alt="" />
+
+    <video
+      id="s01-pit-hold"
+      class="clip s01-video"
+      src="assets/clips/f1_hold.mp4"
+      data-start="0.501"
+      data-duration="1.301"
+      muted
+      playsinline
+    ></video>
+
+    <video
+      id="s01-arrows"
+      class="clip s01-video"
+      src="assets/clips/arrows.mp4"
+      data-start="1.802"
+      data-duration="0.567"
+      muted
+      playsinline
+    ></video>
+
+    <div class="s01-vignette" data-layout-ignore="true"></div>
+
+    <div id="s01-title-clip" class="clip" data-start="0" data-duration="1.802">
+      <div class="s01-text-stage">
+        <div id="s01-title-inner" class="s01-headline">
+          Building
+          <span id="s01-w-is" class="s01-glitch-chip">is</span><br />
+          <span id="s01-w-free" class="s01-glitch-chip">free</span>
+          now.
+        </div>
+      </div>
+    </div>
+
+    <div id="s01-distro-clip" class="clip" data-start="1.802" data-duration="0.567">
+      <div id="s01-distro-inner" class="s01-distro-wrap">
+        <div class="s01-distro-label">THE NEW BOTTLENECK</div>
+        <div class="s01-distro-word">DISTRIBUTION</div>
+      </div>
+    </div>
+
+    <div id="s01-flash" class="s01-flash" data-layout-ignore="true"></div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Subtle zoom push during hold
+    tl.fromTo("#s01-title-inner", { scale: 0.96, opacity: 0.92 }, { scale: 1.05, opacity: 1, duration: 1.8, ease: "none" }, 0);
+    // Chromatic flash boxes on 'is' and 'free' synced to original f5..f17
+    tl.fromTo("#s01-w-is", { backgroundColor: "rgba(0,0,0,0)" }, { backgroundColor: "#5b21ff", duration: 0.08 }, 0.22);
+    tl.to("#s01-w-is", { backgroundColor: "rgba(0,0,0,0)", duration: 0.08 }, 0.34);
+    tl.fromTo("#s01-w-free", { backgroundColor: "rgba(0,0,0,0)" }, { backgroundColor: "#00e65b", color: "#000000", duration: 0.1 }, 0.45);
+    tl.to("#s01-w-free", { backgroundColor: "rgba(0,0,0,0)", color: "#ffffff", duration: 0.1 }, 0.68);
+    // Flash at 1.468s (not_cut flash in reference)
+    tl.fromTo("#s01-flash", { opacity: 0 }, { opacity: 0.85, duration: 0.06 }, 1.44);
+    tl.to("#s01-flash", { opacity: 0, duration: 0.14 }, 1.50);
+    // Distribution entrance + whip exit
+    tl.fromTo("#s01-distro-inner", { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.14, ease: "power3.out" }, 1.802);
+    tl.to("#s01-distro-inner", { x: 180, opacity: 0.2, filter: "blur(14px)", duration: 0.12, ease: "power2.in" }, 2.24);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["s01"] = tl;
+  </script>
+</template>

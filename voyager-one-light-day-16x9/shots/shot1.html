@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Shot 1 — One Light-Day Barrier (s01)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #000000;
+      font-family: 'Jost', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      background: #000000;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: block;
+    }
+    #bg  { z-index: 1; }
+    #gl  { z-index: 2; pointer-events: none; }
+    #hud { z-index: 3; pointer-events: none; }
+    #vidEarth {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 16px;
+      height: 16px;
+      opacity: 0.001;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="bg" width="1920" height="1080"></canvas>
+    <canvas id="gl" width="1920" height="1080"></canvas>
+    <canvas id="hud" width="1920" height="1080"></canvas>
+    <video id="vidEarth" src="../assets/clips/real_earth_iss.mp4" muted preload="metadata" playsinline></video>
+  </div>
+
+  <script type="module">
+    import * as THREE from '../assets/lib/three.module.js';
+    import * as S from './shared.js';
+
+    const W = S.W; // 1920
+    const H = S.H; // 1080
+    const SHOT_START = S.BEATS?.shots?.s01?.start ?? 0.0;
+    const SHOT_END   = S.BEATS?.shots?.s01?.end   ?? 13.465;
+    const DUR        = SHOT_END - SHOT_START; // 13.465s
+
+    const bgCanvas  = document.getElementById('bg');
+    const glCanvas  = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud');
+    const vidEarth  = document.getElementById('vidEarth');
+
+    const bgCtx  = bgCanvas.getContext('2d');
+    const hudCtx = hudCanvas.getContext('2d');
+
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let starfield = null;
+    let nebulaStars = null;
+    let voyager = null;
+    let voyagerMats = [];
+    let radioRings = [];
+    let radioBeamCone = null;
+    let radioFeedGlow = null;
+    let rtgLight = null;
+    let imgInterstellar = null;
+
+    function waitVideoReady(v) {
+      return new Promise((resolve) => {
+        if (!v) return resolve(false);
+        if (v.readyState >= 1) return resolve(true);
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          v.removeEventListener('loadedmetadata', onReady);
+          v.removeEventListener('canplay', onReady);
+          v.removeEventListener('error', onErr);
+          clearTimeout(timer);
+          resolve(ok);
+        };
+        const onReady = () => done(true);
+        const onErr = () => done(false);
+        const timer = setTimeout(() => done(v.readyState >= 1), 4000);
+        v.addEventListener('loadedmetadata', onReady);
+        v.addEventListener('canplay', onReady);
+        v.addEventListener('error', onErr);
+        try { v.load(); } catch (_) {}
+      });
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve) => {
+        const im = new Image();
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(im);
+        };
+        const timer = setTimeout(done, 4000);
+        im.onload = done;
+        im.onerror = done;
+        im.src = src;
+        if (im.complete) done();
+      });
+    }
+
+    function seekVid(v, targetT) {
+      return new Promise((resolve) => {
+        if (!v || v.readyState < 1) return resolve();
+        const dur = (Number.isFinite(v.duration) && v.duration > 0) ? v.duration : 10;
+        const maxT = Math.max(0.05, dur - 0.12);
+        const clamped = S.clamp(targetT, 0, maxT);
+
+        if (Math.abs(v.currentTime - clamped) < 0.012 && !v.seeking) {
+          return resolve();
+        }
+
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          v.removeEventListener('seeked', onSeeked);
+          v.removeEventListener('error', onErr);
+          clearTimeout(timer);
+          resolve();
+        };
+        const onSeeked = () => finish();
+        const onErr = () => finish();
+        const timer = setTimeout(finish, 1500);
+
+        v.addEventListener('seeked', onSeeked);
+        v.addEventListener('error', onErr);
+        try {
+          v.currentTime = clamped;
+        } catch (_) {
+          finish();
+        }
+      });
+    }
+
+    function drawCover(ctx, src, sw, sh, scale = 1.0, dx = 0, dy = 0, alpha = 1.0) {
+      if (!src || !sw || !sh || alpha <= 0.002) return;
+      const fitScale = Math.max(W / sw, H / sh) * scale;
+      const dw = sw * fitScale;
+      const dh = sh * fitScale;
+      const x = (W - dw) * 0.5 + dx;
+      const y = (H - dh) * 0.5 + dy;
+      ctx.save();
+      ctx.globalAlpha = S.clamp(alpha, 0, 1);
+      ctx.drawImage(src, x, y, dw, dh);
+      ctx.restore();
+    }
+
+    function drawDeepSpaceBackdrop(ctx, t) {
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0.0, '#02040a');
+      grad.addColorStop(0.55, '#050b18');
+      grad.addColorStop(1.0, '#020409');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle cool cosmic nebula haze behind Voyager
+      const neb = ctx.createRadialGradient(
+        W * (0.42 + 0.04 * Math.sin(t * 0.25)),
+        H * 0.48,
+        60,
+        W * 0.48,
+        H * 0.50,
+        W * 0.62
+      );
+      neb.addColorStop(0.0, 'rgba(34, 211, 238, 0.11)');
+      neb.addColorStop(0.42, 'rgba(30, 58, 138, 0.09)');
+      neb.addColorStop(1.0, 'rgba(2, 4, 10, 0.0)');
+      ctx.fillStyle = neb;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function setVoyagerAlpha(alpha) {
+      const a = S.clamp(alpha, 0, 1);
+      voyager.visible = a > 0.005;
+      if (!voyager.visible) return;
+      for (let i = 0; i < voyagerMats.length; i++) {
+        const entry = voyagerMats[i];
+        if (a >= 0.998) {
+          entry.mat.opacity = entry.baseOpacity;
+          entry.mat.transparent = entry.baseTransparent;
+          entry.mat.depthWrite = entry.baseDepthWrite;
+        } else {
+          entry.mat.opacity = entry.baseOpacity * a;
+          entry.mat.transparent = true;
+          entry.mat.depthWrite = entry.baseTransparent ? entry.baseDepthWrite : false;
+        }
+      }
+    }
+
+    function buildScene() {
+      renderer = new THREE.WebGLRenderer({
+        canvas: glCanvas,
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.setSize(W, H, false);
+      renderer.setPixelRatio(1);
+      renderer.setClearColor(0x000000, 0);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 400);
+      camera.position.set(0, 0, 11.5);
+
+      // 3D Starfield (primary + deeper parallax dust layer)
+      starfield = S.createStarfield(THREE, 2100, 36, 155);
+      scene.add(starfield);
+
+      nebulaStars = S.createStarfield(THREE, 800, 18, 55);
+      nebulaStars.material.size = 0.36;
+      nebulaStars.material.opacity = 0.65;
+      scene.add(nebulaStars);
+
+      // Cinematic 4:1+ Rim & Key Lighting for Voyager 1
+      const sunKey = new THREE.DirectionalLight(0xFFE3B3, 3.3);
+      sunKey.position.set(12, 8, 9);
+      scene.add(sunKey);
+
+      const rimAmber = new THREE.DirectionalLight(0xF59E0B, 1.9);
+      rimAmber.position.set(9, -4, -10);
+      scene.add(rimAmber);
+
+      const coolFill = new THREE.DirectionalLight(0x38BDF8, 1.05);
+      coolFill.position.set(-10, -5, 6);
+      scene.add(coolFill);
+
+      const amb = new THREE.AmbientLight(0x1E293B, 0.42);
+      scene.add(amb);
+
+      // Sculpted 3D Voyager 1 Spacecraft
+      voyager = S.createVoyagerMesh(THREE, 1.05);
+      voyager.rotation.order = 'YXZ';
+      scene.add(voyager);
+
+      // Cache material base states for smooth optical dissolves
+      voyagerMats = [];
+      voyager.traverse((obj) => {
+        if (obj.isMesh && obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            if (!voyagerMats.some((e) => e.mat === m)) {
+              voyagerMats.push({
+                mat: m,
+                baseOpacity: m.opacity ?? 1.0,
+                baseTransparent: Boolean(m.transparent),
+                baseDepthWrite: m.depthWrite !== undefined ? m.depthWrite : true,
+              });
+            }
+          }
+        }
+      });
+
+      // Warm RTG thermal point light
+      rtgLight = new THREE.PointLight(0xFF6B2B, 1.2, 6.0);
+      rtgLight.position.set(-2.6, -0.2, 0.8);
+      voyager.add(rtgLight);
+
+      // Animated Glowing Cyan Radio Wave Rings & Dish Transmission Beam (along +Y dish axis)
+      radioRings = [];
+      const ringGeo = new THREE.TorusGeometry(1.0, 0.022, 12, 72);
+      for (let i = 0; i < 7; i++) {
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x22D3EE,
+          transparent: true,
+          opacity: 0.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI * 0.5;
+        voyager.add(ring);
+        radioRings.push(ring);
+      }
+
+      const coneGeo = new THREE.CylinderGeometry(4.4, 0.28, 11.5, 36, 1, true);
+      const coneMat = new THREE.MeshBasicMaterial({
+        color: 0x22D3EE,
+        transparent: true,
+        opacity: 0.0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      radioBeamCone = new THREE.Mesh(coneGeo, coneMat);
+      radioBeamCone.position.set(0, 7.35, 0);
+      voyager.add(radioBeamCone);
+
+      const glowCv = document.createElement('canvas');
+      glowCv.width = 64; glowCv.height = 64;
+      const gCtx = glowCv.getContext('2d');
+      const gGrad = gCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gGrad.addColorStop(0.0, 'rgba(224, 249, 255, 1.0)');
+      gGrad.addColorStop(0.35, 'rgba(34, 211, 238, 0.72)');
+      gGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      gCtx.fillStyle = gGrad;
+      gCtx.fillRect(0, 0, 64, 64);
+      const glowTex = new THREE.CanvasTexture(glowCv);
+      glowTex.colorSpace = THREE.SRGBColorSpace;
+
+      radioFeedGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0x38BDF8,
+          transparent: true,
+          opacity: 0.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      radioFeedGlow.position.set(0, 1.62, 0);
+      radioFeedGlow.scale.set(1.25, 1.25, 1);
+      voyager.add(radioFeedGlow);
+
+      setVoyagerAlpha(0);
+    }
+
+    function getCallout(t) {
+      // Beat 1 (0.0 -> 3.6s): Real Earth ISS + Starfield
+      if (t < 3.6) {
+        const a = S.smoothstep(0.18, 0.75, t) * (1 - S.smoothstep(3.18, 3.56, t));
+        return {
+          kicker: 'NOV 18, 2026 • DISTANCE BARRIER',
+          title: 'UNBROKEN THRESHOLD',
+          sub: 'Humanity crosses the outer boundary of live contact',
+          numberTag: 'NOV 18, 2026',
+          align: 'left',
+          x: 92,
+          y: 128,
+          alpha: a,
+          accent: '#F59E0B',
+        };
+      }
+
+      // Beat 2 (3.6 -> 8.6s): 3D Voyager 1 + Cyan Radio Waves
+      if (t < 8.6) {
+        const a = S.smoothstep(3.68, 4.18, t) * (1 - S.smoothstep(8.18, 8.56, t));
+        return {
+          kicker: 'VOYAGER 1 • INTERSTELLAR SPACE',
+          title: 'ONE FULL LIGHT-DAY AWAY',
+          sub: 'Farthest spacecraft ever launched from Earth',
+          numberTag: '1 LIGHT-DAY',
+          align: 'left',
+          x: 92,
+          y: 128,
+          alpha: a,
+          accent: '#22D3EE',
+        };
+      }
+
+      // Beat 3 (8.6 -> 12.6s): Macro Push-in on Interstellar Image
+      if (t < 12.6) {
+        const a = S.smoothstep(8.68, 9.15, t) * (1 - S.smoothstep(12.22, 12.56, t));
+        return {
+          kicker: 'DEEP SPACE NETWORK • TELEMETRY',
+          title: 'SIGNAL LAG: 24 HOURS ONE-WAY',
+          sub: '48 hours round-trip at the speed of light',
+          numberTag: '24H ONE-WAY',
+          align: 'right',
+          x: 1828,
+          y: 128,
+          alpha: a,
+          accent: '#F59E0B',
+        };
+      }
+
+      // Beat 4 (12.6 -> 13.465s): Dramatic SLAM TITLE
+      const uSlam = S.clamp((t - 12.6) / 0.24);
+      const slamScale = S.lerp(1.20, 1.00, S.easeOutCubic(uSlam)) + 0.02 * S.clamp((t - 12.84) / 0.625);
+      return {
+        slam: true,
+        kicker: 'NOV 18, 2026 • CRITICAL THRESHOLD',
+        title: 'WE JUST LOST\nREAL TIME CONTACT...',
+        numberTag: '24H SIGNAL LAG',
+        y: H * 0.46,
+        scale: slamScale,
+        alpha: S.smoothstep(12.56, 12.65, t),
+        accent: '#F59E0B',
+      };
+    }
+
+    window.film = {
+      ready: false,
+      _initP: null,
+      init() {
+        if (!this._initP) {
+          this._initP = (async () => {
+            buildScene();
+            const [, imgLoaded] = await Promise.all([
+              waitVideoReady(vidEarth),
+              loadImage('../assets/images/voyager_interstellar.jpg'),
+              document.fonts ? document.fonts.ready : Promise.resolve(),
+            ]);
+            imgInterstellar = imgLoaded;
+            renderer.render(scene, camera);
+            this.ready = true;
+          })();
+        }
+        return this._initP;
+      },
+
+      async frame(localT) {
+        await this.init();
+
+        const t = S.clamp(Number.isFinite(localT) ? localT : 0, 0, DUR);
+        const absT = SHOT_START + t;
+
+        // 1. Seek Earth ISS MP4 deterministically when visible (0.0 -> 3.92s)
+        const earthFadeOut = 1.0 - S.smoothstep(3.25, 3.88, t);
+        if (t < 3.95 && vidEarth && vidEarth.readyState >= 1) {
+          await seekVid(vidEarth, 0.4 + t);
+        }
+
+        // 2. Render #bg Canvas (Video + Cross-Dissolve + Macro Push-in + Amber Flash)
+        drawDeepSpaceBackdrop(bgCtx, t);
+
+        if (earthFadeOut > 0.002 && vidEarth && vidEarth.readyState >= 2 && vidEarth.videoWidth > 0) {
+          const kbEarth = S.lerp(1.00, 1.045, S.clamp(t / 3.6));
+          drawCover(
+            bgCtx,
+            vidEarth,
+            vidEarth.videoWidth,
+            vidEarth.videoHeight,
+            kbEarth,
+            -12 * S.clamp(t / 3.6),
+            0,
+            earthFadeOut
+          );
+        }
+
+        // Interstellar macro push-in (8.6 -> 13.465s, dissolving in cleanly from 8.30 -> 8.85s)
+        const photoAlpha = S.smoothstep(8.30, 8.85, t);
+        if (photoAlpha > 0.002 && imgInterstellar && imgInterstellar.complete && imgInterstellar.naturalWidth > 0) {
+          const uPhoto = S.clamp((t - 8.6) / 4.0);
+          const uTail  = S.clamp((t - 12.6) / Math.max(0.1, DUR - 12.6));
+          const kbPhoto = S.lerp(1.00, 1.08, uPhoto) + uTail * 0.03;
+          drawCover(
+            bgCtx,
+            imgInterstellar,
+            imgInterstellar.naturalWidth,
+            imgInterstellar.naturalHeight,
+            kbPhoto,
+            -18 * uPhoto,
+            -10 * uPhoto,
+            photoAlpha
+          );
+
+          // Subtle cinematic contrast grade over photo
+          const grade = bgCtx.createLinearGradient(0, 0, 0, H);
+          grade.addColorStop(0.0, 'rgba(2, 6, 18, 0.36)');
+          grade.addColorStop(0.5, 'rgba(4, 8, 20, 0.14)');
+          grade.addColorStop(1.0, 'rgba(2, 4, 12, 0.56)');
+          bgCtx.fillStyle = grade;
+          bgCtx.fillRect(0, 0, W, H);
+        }
+
+        // Smooth fade in from black at shot start (0.0 -> 0.85s)
+        const blackIn = 1.0 - S.smoothstep(0.0, 0.85, t);
+        if (blackIn > 0.002) {
+          bgCtx.fillStyle = `rgba(0, 0, 0, ${blackIn.toFixed(4)})`;
+          bgCtx.fillRect(0, 0, W, H);
+        }
+
+        // Warm amber flash pulse on dramatic SLAM TITLE cut (12.6 -> 13.465s)
+        if (t >= 12.56) {
+          const dtSlam = Math.max(0, t - 12.6);
+          const pulse = Math.exp(-dtSlam * 6.0) * 0.68 + 0.10 * (0.5 + 0.5 * Math.sin(dtSlam * 14.0));
+          const flashGrad = bgCtx.createRadialGradient(W * 0.5, H * 0.46, 30, W * 0.5, H * 0.46, W * 0.65);
+          flashGrad.addColorStop(0.0, `rgba(253, 224, 71, ${(pulse * 0.45).toFixed(4)})`);
+          flashGrad.addColorStop(0.38, `rgba(245, 158, 11, ${(pulse * 0.55).toFixed(4)})`);
+          flashGrad.addColorStop(1.0, 'rgba(120, 53, 15, 0.0)');
+          bgCtx.fillStyle = flashGrad;
+          bgCtx.fillRect(0, 0, W, H);
+        }
+
+        // 3. Render #gl Three.js Scene (3D Starfield + Voyager 1 + Cyan Radio Waves)
+        const starOpacity = t < 8.4
+          ? 0.92
+          : S.lerp(0.92, 0.25, S.smoothstep(8.30, 9.00, t));
+        starfield.material.opacity = starOpacity;
+        nebulaStars.material.opacity = starOpacity * 0.68;
+
+        starfield.rotation.y = t * 0.015;
+        starfield.rotation.x = t * 0.005;
+        nebulaStars.rotation.y = t * 0.024 + 0.4;
+        nebulaStars.rotation.z = -t * 0.006;
+
+        // Voyager 1 active during 3.25 -> 8.85s (dissolve in 3.25..3.85, dissolve out 8.30..8.85)
+        const voyAlpha = S.smoothstep(3.25, 3.85, t) * (1.0 - S.smoothstep(8.30, 8.85, t));
+        setVoyagerAlpha(voyAlpha);
+
+        if (voyAlpha > 0.005) {
+          const uVoy = S.clamp((t - 3.6) / 5.0);
+          voyager.position.set(
+            S.lerp(-2.25, 2.05, uVoy),
+            S.lerp(-0.62, -0.18, uVoy) + Math.sin(t * 0.9) * 0.04,
+            S.lerp(-0.4, 0.35, uVoy)
+          );
+          // Dish tilts left/backward (+Y local -> left-up-forward) while craft glides rightward
+          voyager.rotation.set(
+            0.38 + Math.sin(t * 0.5) * 0.02,
+            -0.16 + uVoy * 0.24,
+            0.94
+          );
+
+          // Subtle RTG thermal pulse
+          if (voyager.userData?.rtgGlow) {
+            const pulse = 0.85 + 0.15 * Math.sin(t * 4.2);
+            voyager.userData.rtgGlow.material.opacity = 0.17 * pulse * voyAlpha;
+            rtgLight.intensity = 1.15 * pulse * voyAlpha;
+          }
+
+          // Animated glowing cyan radio wave rings fading behind Voyager's dish
+          for (let i = 0; i < radioRings.length; i++) {
+            const ring = radioRings[i];
+            const phase = (((t - 3.2) * 0.62 + i / radioRings.length) % 1 + 1) % 1;
+            const dist = 1.65 + phase * 11.8;
+            const rScale = 0.55 + phase * 4.3;
+            ring.position.set(0, dist, 0);
+            ring.scale.set(rScale, rScale, 1.0);
+            ring.material.opacity = Math.sin(phase * Math.PI) * Math.pow(1.0 - phase, 0.6) * 0.78 * voyAlpha;
+          }
+
+          radioBeamCone.material.opacity = 0.055 * voyAlpha;
+          radioFeedGlow.material.opacity = (0.72 + 0.28 * Math.sin(t * 6.5)) * voyAlpha;
+
+          // Smooth orbital dolly camera
+          camera.position.set(
+            S.lerp(-0.65, 0.85, uVoy),
+            S.lerp(0.42, -0.18, uVoy),
+            S.lerp(11.6, 9.6, uVoy)
+          );
+          camera.lookAt(voyager.position.x * 0.28, -0.05, 0);
+        } else {
+          camera.position.set(0, 0, 11.5);
+          camera.lookAt(0, 0, 0);
+        }
+
+        renderer.render(scene, camera);
+
+        // 4. Render #hud Canvas (Telemetry Callouts + Slam Card + Word-Highlighted Captions at y=965)
+        const callout = getCallout(t);
+        S.drawHUD(hudCtx, absT, S.BEATS, callout, { accent: '#F59E0B' });
+      },
+    };
+
+    window.film.init();
+  </script>
+</body>
+</html>

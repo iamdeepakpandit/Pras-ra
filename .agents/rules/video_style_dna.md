@@ -20,5 +20,5 @@ Whenever generating images, videos, audio, or compositions in this project, enfo
    - Each visual scene must hold for at least 4.0s to allow emotional immersion.
 
 4. **Audio Layering:**
-   - Voice: Deep, calm, philosophical resonance (`en-US-BrianNeural` or `hi-IN-MadhurNeural`).
-   - 3-layer audio mix: Centered vocal narration + subtle environmental foley (-18 dB) + sub-bass ambient drone bed (-22 dB).
+   - Voice: High-retention, catchy viral explainer narrator (`en-US-AndrewNeural` at `rate="+4%"`, `pitch="-1Hz"`, or `hi-IN-MadhurNeural` for Hindi).
+   - 3-layer audio mix: Centered vocal narration (+1.25x presence boost) + subtle environmental foley / risers (-16 dB) + 120 BPM trailer pulse / sub-bass bed (-20 dB).

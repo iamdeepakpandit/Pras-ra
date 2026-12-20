@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Voyager 1 — Shot 6: The Golden Record &amp; Eternal Drift</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #02040A;
+      font-family: Jost, 'Futura', 'Montserrat', system-ui, sans-serif;
+    }
+    .stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #02040A;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: block;
+    }
+    #bg  { z-index: 1; }
+    #gl  { z-index: 2; pointer-events: none; }
+    #hud { z-index: 3; pointer-events: none; }
+    video { display: none; }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <canvas id="bg" width="1920" height="1080"></canvas>
+    <canvas id="gl" width="1920" height="1080"></canvas>
+    <canvas id="hud" width="1920" height="1080"></canvas>
+    <video id="vidMilky" src="../assets/clips/real_milky_way.mp4" muted preload="metadata" playsinline></video>
+  </div>
+
+  <script type="module">
+    import * as THREE from '../assets/lib/three.module.js';
+    import * as S from './shared.js';
+
+    const W = S.W;
+    const H = S.H;
+    const SHOT_START = 115.910;
+    const SHOT_DUR = 27.475;
+    const ACCENT = '#FBBF24';
+
+    // Exact beat & cut boundaries (every 3.0 - 4.3s)
+    const T_MACRO_CUT = 3.60;   // 0.00 -> 3.60s wide macro pan, 3.60 -> 7.20s tight glyph detail
+    const T_ORBIT_IN  = 7.20;   // 7.20 -> 17.00s pure 3D macro orbit
+    const T_ORBIT_A   = 10.60;  // 7.20 -> 10.60s Golden Record plaque close orbit
+    const T_ORBIT_B   = 14.00;  // 10.60 -> 14.00s low-angle bus & foil bay sweep; 14.00 -> 17.00s hero pull-back
+    const T_NEBULA_IN = 17.00;  // 17.00 -> 21.30s real_milky_way.mp4
+    const T_DRIFT_IN  = 21.30;  // 21.30 -> 27.475s lone silhouetted unpowered Voyager
+    const T_DRIFT_B   = 24.40;  // 24.40 -> 27.475s distant receding wide silhouette
+
+    // Synced narration milestones (absolute timestamps from beats.json)
+    const ABS_55_LANG   = 124.283; // "fifty-five languages"
+    const ABS_WHALE     = 126.048; // "whalesong"
+    const ABS_BACH      = 127.899; // "Bach, Chuck Berry"
+    const ABS_PULSAR    = 129.663; // "pulsar map"
+    const ABS_BILLIONS  = 141.871; // "billions of years"
+
+    const bgCanvas = document.getElementById('bg');
+    const glCanvas = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud');
+    const bgCtx = bgCanvas.getContext('2d');
+    const hudCtx = hudCanvas.getContext('2d');
+    const vidMilky = document.getElementById('vidMilky');
+
+    let recordImg = null;
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let voyager = null;
+    let starfield = null;
+    let dustMotes = null;
+    let dustBase = null;
+    let keyLight = null;
+    let rimLight = null;
+    let coolRimLight = null;
+    let recordSpot = null;
+    let ambLight = null;
+
+    // Materials cached for deterministic power-down silhouette transition
+    let recordFaceMat = null;
+    let rtgGlowMesh = null;
+    const rtgEmissiveMats = [];
+
+    function preloadImage(src) {
+      return new Promise(resolve => {
+        const img = new Image();
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          resolve(img);
+        };
+        img.onload = finish;
+        img.onerror = finish;
+        img.src = src;
+        if (img.complete && img.naturalWidth > 0) finish();
+      });
+    }
+
+    function waitVideoMetadata(vid) {
+      return new Promise(resolve => {
+        if (!vid || vid.readyState >= 1) {
+          resolve();
+          return;
+        }
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          vid.removeEventListener('loadedmetadata', finish);
+          vid.removeEventListener('canplay', finish);
+          vid.removeEventListener('error', finish);
+          resolve();
+        };
+        vid.addEventListener('loadedmetadata', finish, { once: true });
+        vid.addEventListener('canplay', finish, { once: true });
+        vid.addEventListener('error', finish, { once: true });
+        setTimeout(finish, 2500);
+        try { vid.load(); } catch (_) { finish(); }
+      });
+    }
+
+    async function seekVid(vid, targetT) {
+      if (!vid || vid.readyState < 1) return;
+      const dur = (vid.duration && isFinite(vid.duration)) ? vid.duration : 4.5;
+      const maxT = Math.min(4.2, Math.max(0, dur - 0.05));
+      const clamped = S.clamp(targetT, 0, maxT);
+      if (Math.abs(vid.currentTime - clamped) < 0.008) return;
+      await new Promise(resolve => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          vid.removeEventListener('seeked', finish);
+          resolve();
+        };
+        vid.addEventListener('seeked', finish, { once: true });
+        setTimeout(finish, 220);
+        vid.currentTime = clamped;
+      });
+    }
+
+    function drawCoverMedia(ctx, media, mw, mh, zoom = 1.0, panX = 0, panY = 0, alpha = 1.0) {
+      if (!media || !mw || !mh || alpha <= 0.005) return;
+      const coverScale = Math.max(W / mw, H / mh) * zoom;
+      const dw = mw * coverScale;
+      const dh = mh * coverScale;
+      const dx = (W - dw) * 0.5 + panX;
+      const dy = (H - dh) * 0.5 + panY;
+      ctx.save();
+      ctx.globalAlpha = S.clamp(alpha, 0, 1);
+      ctx.drawImage(media, dx, dy, dw, dh);
+      ctx.restore();
+    }
+
+    function drawSpaceBackdrop(ctx, warmGlow = 0.0) {
+      const g = ctx.createRadialGradient(W * 0.45, H * 0.48, 60, W * 0.5, H * 0.5, W * 0.72);
+      g.addColorStop(0.0, warmGlow > 0.05 ? '#10182B' : '#060B16');
+      g.addColorStop(0.55, '#03060E');
+      g.addColorStop(1.0, '#010206');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      if (warmGlow > 0.01) {
+        const wg = ctx.createRadialGradient(W * 0.48, H * 0.50, 20, W * 0.48, H * 0.50, 620);
+        wg.addColorStop(0.0, `rgba(251, 191, 36, ${(0.12 * warmGlow).toFixed(4)})`);
+        wg.addColorStop(0.45, `rgba(180, 110, 24, ${(0.05 * warmGlow).toFixed(4)})`);
+        wg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    function createGoldenDust(count = 260) {
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const base = new Float32Array(count * 4);
+
+      for (let i = 0; i < count; i++) {
+        const r = S.lerp(1.4, 9.5, Math.pow(S.hash(i * 3.17 + 1.1), 0.75));
+        const th = S.hash(i * 7.43 + 2.3) * Math.PI * 2;
+        const y = S.lerp(-3.2, 3.6, S.hash(i * 11.91 + 0.7));
+        const x = Math.cos(th) * r;
+        const z = Math.sin(th) * r;
+
+        pos[i * 3] = x;
+        pos[i * 3 + 1] = y;
+        pos[i * 3 + 2] = z;
+
+        base[i * 4] = x;
+        base[i * 4 + 1] = y;
+        base[i * 4 + 2] = z;
+        base[i * 4 + 3] = S.hash(i * 19.37 + 4.1);
+
+        const warm = S.hash(i * 13.7 + 5.9);
+        const br = S.lerp(0.55, 1.0, S.hash(i * 23.1 + 3.3));
+        col[i * 3] = 1.0 * br;
+        col[i * 3 + 1] = S.lerp(0.74, 0.90, warm) * br;
+        col[i * 3 + 2] = S.lerp(0.22, 0.56, warm) * br;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+
+      const cv = document.createElement('canvas');
+      cv.width = 48;
+      cv.height = 48;
+      const cx = cv.getContext('2d');
+      const gr = cx.createRadialGradient(24, 24, 0, 24, 24, 24);
+      gr.addColorStop(0.0, 'rgba(255, 248, 220, 1.0)');
+      gr.addColorStop(0.28, 'rgba(251, 191, 36, 0.75)');
+      gr.addColorStop(0.65, 'rgba(245, 158, 11, 0.18)');
+      gr.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      cx.fillStyle = gr;
+      cx.fillRect(0, 0, 48, 48);
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.14,
+        map: tex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.78,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+
+      const pts = new THREE.Points(geo, mat);
+      return { pts, base };
+    }
+
+    function updateGoldenDust(t, opacity) {
+      if (!dustMotes || !dustBase) return;
+      dustMotes.visible = opacity > 0.01;
+      dustMotes.material.opacity = opacity;
+      if (!dustMotes.visible) return;
+      const attr = dustMotes.geometry.getAttribute('position');
+      const arr = attr.array;
+      const count = arr.length / 3;
+      for (let i = 0; i < count; i++) {
+        const bx = dustBase[i * 4];
+        const by = dustBase[i * 4 + 1];
+        const bz = dustBase[i * 4 + 2];
+        const ph = dustBase[i * 4 + 3] * Math.PI * 2;
+        arr[i * 3]     = bx + Math.sin(t * 0.24 + ph) * 0.22;
+        arr[i * 3 + 1] = by + Math.cos(t * 0.18 + ph * 1.3) * 0.18;
+        arr[i * 3 + 2] = bz + Math.sin(t * 0.21 - ph) * 0.22;
+      }
+      attr.needsUpdate = true;
+    }
+
+    function drawCapsuleTelemetryHUD(ctx, localT, absT) {
+      const fadeIn = S.smoothstep(T_ORBIT_IN + 0.15, T_ORBIT_IN + 0.65, localT);
+      const fadeOut = 1.0 - S.smoothstep(T_NEBULA_IN - 0.45, T_NEBULA_IN, localT);
+      const alpha = Math.min(fadeIn, fadeOut);
+      if (alpha <= 0.02) return;
+
+      const x = 1356;
+      const y = 136;
+      const w = 472;
+      const h = 414;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Frosted obsidian glass card
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+      ctx.shadowBlur = 28;
+      ctx.fillStyle = 'rgba(6, 10, 22, 0.82)';
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 16);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Header bar
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.12)';
+      ctx.beginPath();
+      ctx.roundRect(x + 14, y + 14, w - 28, 38, 8);
+      ctx.fill();
+
+      ctx.font = '800 16px Jost, sans-serif';
+      ctx.fillStyle = ACCENT;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('GOLDEN RECORD // DISC-01', x + 28, y + 33);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(253, 230, 138, 0.90)';
+      ctx.fillText('16⅔ RPM • ANALOG', x + w - 28, y + 33);
+
+      // Deterministic speech-driven audio waveform well
+      const wx = x + 22;
+      const wy = y + 68;
+      const ww = w - 44;
+      const wh = 104;
+
+      ctx.fillStyle = 'rgba(2, 5, 14, 0.85)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.roundRect(wx, wy, ww, wh, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Center baseline
+      const midY = wy + wh * 0.5;
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(wx + 12, midY);
+      ctx.lineTo(wx + ww - 12, midY);
+      ctx.stroke();
+
+      const speech = S.getSpeechLevel(absT, S.BEATS);
+      const bars = 38;
+      const gap = 4;
+      const barW = (ww - 28 - gap * (bars - 1)) / bars;
+
+      for (let i = 0; i < bars; i++) {
+        const u = i / (bars - 1);
+        const bell = Math.sin(u * Math.PI);
+        const waveA = 0.5 + 0.5 * Math.sin(localT * 11.4 + i * 0.52);
+        const waveB = 0.5 + 0.5 * Math.cos(localT * 7.1 - i * 0.83);
+        const amp = (0.14 + 0.86 * speech) * bell * (0.35 + 0.65 * (waveA * 0.6 + waveB * 0.4));
+        const bh = Math.max(6, amp * (wh - 22));
+        const bx = wx + 14 + i * (barW + gap);
+        const by = midY - bh * 0.5;
+
+        ctx.fillStyle = amp > 0.55 ? '#FDE68A' : ACCENT;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, barW, bh, 2);
+        ctx.fill();
+      }
+
+      // Capsule Contents Manifest
+      const rows = [
+        { label: '55 LANGUAGES', sub: 'SPOKEN EARTH GREETINGS', at: ABS_55_LANG },
+        { label: 'WHALESONG • OCEAN WAVES', sub: 'PLANETARY BIOSPHERE', at: ABS_WHALE },
+        { label: 'BACH • CHUCK BERRY', sub: '90-MINUTE MUSIC ARCHIVE', at: ABS_BACH },
+        { label: 'PULSAR MAP TO EARTH', sub: '14 GALACTIC BEACONS', at: ABS_PULSAR },
+      ];
+
+      let ry = wy + wh + 24;
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const act = S.smoothstep(row.at - 0.12, row.at + 0.25, absT);
+        const rowH = 44;
+
+        ctx.fillStyle = act > 0.5
+          ? `rgba(251, 191, 36, ${(0.08 + 0.08 * act).toFixed(3)})`
+          : 'rgba(15, 23, 42, 0.55)';
+        ctx.strokeStyle = act > 0.5
+          ? `rgba(251, 191, 36, ${(0.35 + 0.45 * act).toFixed(3)})`
+          : 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(wx, ry, ww, rowH, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Status dot
+        ctx.fillStyle = act > 0.5 ? ACCENT : 'rgba(148, 163, 184, 0.35)';
+        if (act > 0.5) {
+          ctx.shadowColor = ACCENT;
+          ctx.shadowBlur = 10;
+        }
+        ctx.beginPath();
+        ctx.arc(wx + 18, ry + rowH * 0.5, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.font = '800 17px Jost, sans-serif';
+        ctx.fillStyle = act > 0.5 ? '#FFFFFF' : 'rgba(203, 213, 225, 0.58)';
+        ctx.fillText(row.label, wx + 34, ry + rowH * 0.5 + 1);
+
+        ctx.textAlign = 'right';
+        ctx.font = '700 12px Jost, sans-serif';
+        ctx.fillStyle = act > 0.5 ? '#FDE68A' : 'rgba(148, 163, 184, 0.45)';
+        ctx.fillText(row.sub, wx + ww - 16, ry + rowH * 0.5 + 1);
+
+        ry += rowH + 10;
+      }
+
+      ctx.restore();
+    }
+
+    function buildHUDCallout(localT, absT) {
+      if (localT < T_ORBIT_IN) {
+        // 0.0 -> 7.2s: Golden Record macro photography
+        const fi = S.smoothstep(0.0, 0.55, localT);
+        const fo = 1.0 - S.smoothstep(T_ORBIT_IN - 0.45, T_ORBIT_IN, localT);
+        const isSecondCut = localT >= T_MACRO_CUT;
+        return {
+          align: 'left',
+          x: 92,
+          y: 126,
+          kicker: isSecondCut ? 'GOLD-PLATED COPPER DISC' : 'VOYAGER GOLDEN RECORD',
+          title: isSecondCut ? 'TIME CAPSULE' : '12-INCH GOLDEN RECORD',
+          sub: isSecondCut ? 'DESIGNED TO ENDURE 1 BILLION YEARS' : 'BOLTED QUIETLY TO VOYAGER’S FLANK',
+          numberTag: '12-INCH GOLDEN RECORD • TIME CAPSULE',
+          accent: ACCENT,
+          alpha: Math.min(fi, fo),
+        };
+      }
+
+      if (localT < T_NEBULA_IN) {
+        // 7.2 -> 17.0s: 3D macro orbit + 55 LANGUAGES synced at absT = 124.283s
+        const fi = S.smoothstep(T_ORBIT_IN, T_ORBIT_IN + 0.45, localT);
+        const fo = 1.0 - S.smoothstep(T_NEBULA_IN - 0.45, T_NEBULA_IN, localT);
+        const has55 = absT >= ABS_55_LANG;
+        const pop = has55 ? (1.0 + 0.05 * Math.sin(S.invlerp(ABS_55_LANG, ABS_55_LANG + 0.32, absT) * Math.PI)) : 1.0;
+
+        return {
+          align: 'left',
+          x: 92,
+          y: 126,
+          size: Math.round(62 * pop),
+          kicker: has55 ? 'INSIDE THE GOLDEN RECORD' : 'INTERSTELLAR ARCHIVE',
+          title: has55 ? '55 LANGUAGES' : 'HUMANITY’S MESSAGE',
+          sub: 'WHALESONG • BACH • CHUCK BERRY • PULSAR MAP',
+          numberTag: has55 ? '55 LANGUAGES' : '12-INCH DISC',
+          accent: ACCENT,
+          alpha: Math.min(fi, fo),
+        };
+      }
+
+      if (localT < T_DRIFT_IN) {
+        // 17.0 -> 21.3s: Real deep nebula starfield
+        const fi = S.smoothstep(T_NEBULA_IN, T_NEBULA_IN + 0.50, localT);
+        const fo = 1.0 - S.smoothstep(T_DRIFT_IN - 0.45, T_DRIFT_IN, localT);
+        return {
+          align: 'center',
+          y: 132,
+          kicker: 'DEEP INTERSTELLAR SPACE',
+          title: 'COSMIC TIME CAPSULE',
+          sub: 'WHEN THE LAST WATT FADES TO ZERO',
+          numberTag: '0 WATTS • STILL MOVING',
+          accent: ACCENT,
+          alpha: Math.min(fi, fo),
+        };
+      }
+
+      // 21.3 -> 27.475s: Lone silhouetted Voyager drifting unpowered
+      const fi = S.smoothstep(T_DRIFT_IN + 0.15, T_DRIFT_IN + 0.70, localT);
+      const fo = 1.0 - S.smoothstep(SHOT_DUR - 0.35, SHOT_DUR, localT);
+      const isSecond = localT >= T_DRIFT_B;
+      return {
+        align: 'center',
+        y: 130,
+        kicker: isSecond ? 'UNPOWERED HUMAN ARTIFACT' : 'SILENT ETERNAL DRIFT',
+        title: 'INTACT FOR BILLIONS OF YEARS',
+        sub: 'ADRIFT IN SILENT STARLIGHT BEYOND THE SUN',
+        numberTag: absT >= ABS_BILLIONS ? 'BILLIONS OF YEARS' : 'ETERNAL SILENT FLIGHT',
+        accent: ACCENT,
+        alpha: Math.min(fi, fo),
+      };
+    }
+
+    let _initP = null;
+    window.film = {
+      ready: false,
+      init() {
+        if (_initP) return _initP;
+        _initP = (async () => {
+          await S.loadBeats('../beats.json');
+          recordImg = await preloadImage('../assets/images/golden_record_pbd.jpg');
+          await waitVideoMetadata(vidMilky);
+
+          renderer = new THREE.WebGLRenderer({
+            canvas: glCanvas,
+            alpha: true,
+            antialias: true,
+            powerPreference: 'high-performance',
+          });
+          renderer.setSize(W, H, false);
+          renderer.setPixelRatio(1);
+          renderer.setClearColor(0x000000, 0);
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.18;
+
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(36, W / H, 0.1, 300);
+
+          ambLight = new THREE.AmbientLight(0x1E293B, 0.65);
+          scene.add(ambLight);
+
+          // Warm amber solar-remnant / archive key light
+          keyLight = new THREE.DirectionalLight(0xFFE4B5, 2.4);
+          keyLight.position.set(4.5, 3.2, 6.2);
+          scene.add(keyLight);
+
+          // Strong 4:1 warm rim light
+          rimLight = new THREE.DirectionalLight(0xFBBF24, 2.9);
+          rimLight.position.set(-5.0, 2.4, -3.5);
+          scene.add(rimLight);
+
+          // Cool interstellar rim light
+          coolRimLight = new THREE.DirectionalLight(0x60A5FA, 1.35);
+          coolRimLight.position.set(3.5, -2.5, -5.5);
+          scene.add(coolRimLight);
+
+          // Dedicated warm spotlight focused onto the Golden Record plaque
+          recordSpot = new THREE.SpotLight(0xFDE68A, 6.0, 14, Math.PI * 0.24, 0.55, 1.2);
+          recordSpot.position.set(1.6, 1.1, 4.4);
+          scene.add(recordSpot);
+          scene.add(recordSpot.target);
+
+          starfield = S.createStarfield(THREE, 2200, 38, 155);
+          scene.add(starfield);
+
+          const dust = createGoldenDust(260);
+          dustMotes = dust.pts;
+          dustBase = dust.base;
+          scene.add(dustMotes);
+
+          voyager = S.createVoyagerMesh(THREE, 1.45);
+          scene.add(voyager);
+
+          // Cache record face & RTG glow references for deterministic unpowered fade
+          if (voyager.userData && voyager.userData.goldenRecord) {
+            voyager.userData.goldenRecord.traverse(obj => {
+              if (obj.isMesh && obj.material && obj.material.map) {
+                recordFaceMat = obj.material;
+              }
+            });
+          }
+          if (voyager.userData && voyager.userData.rtgGlow) {
+            rtgGlowMesh = voyager.userData.rtgGlow;
+          }
+          if (voyager.userData && voyager.userData.rtg) {
+            voyager.userData.rtg.traverse(obj => {
+              if (obj.isMesh && obj !== rtgGlowMesh && obj.material && obj.material.emissiveIntensity > 0) {
+                rtgEmissiveMats.push({ mat: obj.material, base: obj.material.emissiveIntensity });
+              }
+            });
+          }
+
+          this.ready = true;
+        })();
+        return _initP;
+      },
+
+      async frame(t) {
+        await this.init();
+
+        const localT = S.clamp(Number(t) || 0, 0, SHOT_DUR);
+        const absT = SHOT_START + localT;
+
+        // 1. Background Canvas (#bg): Photo / Space Gradient / Real Milky Way MP4
+        bgCtx.clearRect(0, 0, W, H);
+
+        if (localT < T_ORBIT_IN) {
+          // 0.0 -> 7.2s: Reverent slow macro pan across golden_record_pbd.jpg
+          drawSpaceBackdrop(bgCtx, 0.35);
+          if (recordImg && recordImg.naturalWidth > 0) {
+            if (localT < T_MACRO_CUT) {
+              const u = S.invlerp(0.0, T_MACRO_CUT, localT);
+              const zoom = S.lerp(1.06, 1.18, u);
+              const panX = S.lerp(42, -36, u);
+              const panY = S.lerp(18, -14, u);
+              drawCoverMedia(bgCtx, recordImg, recordImg.naturalWidth, recordImg.naturalHeight, zoom, panX, panY, 1.0);
+            } else {
+              const u = S.invlerp(T_MACRO_CUT, T_ORBIT_IN, localT);
+              const zoom = S.lerp(1.38, 1.52, u);
+              const panX = S.lerp(-95, 55, u);
+              const panY = S.lerp(-40, 26, u);
+              drawCoverMedia(bgCtx, recordImg, recordImg.naturalWidth, recordImg.naturalHeight, zoom, panX, panY, 1.0);
+            }
+          }
+          // Warm golden ambient sheen sweep
+          const sweepX = S.lerp(W * 0.25, W * 0.78, localT / T_ORBIT_IN);
+          const sheen = bgCtx.createRadialGradient(sweepX, H * 0.45, 20, sweepX, H * 0.45, 560);
+          sheen.addColorStop(0.0, 'rgba(251, 191, 36, 0.14)');
+          sheen.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+          bgCtx.fillStyle = sheen;
+          bgCtx.fillRect(0, 0, W, H);
+        } else if (localT < T_NEBULA_IN) {
+          // 7.2 -> 17.0s: Deep space backdrop behind pure 3D macro orbit
+          drawSpaceBackdrop(bgCtx, 0.85);
+        } else if (localT < T_DRIFT_IN + 0.65) {
+          // 17.0 -> 21.3s: real_milky_way.mp4 (clamped [0, 4.2]), dissolving cleanly into starlight at 21.3..21.95s
+          drawSpaceBackdrop(bgCtx, 0.0);
+          const clipT = S.clamp((localT - T_NEBULA_IN) * (4.2 / (T_DRIFT_IN - T_NEBULA_IN)), 0, 4.2);
+          await seekVid(vidMilky, clipT);
+          const nebulaFadeOut = localT >= T_DRIFT_IN
+            ? (1.0 - S.smoothstep(T_DRIFT_IN, T_DRIFT_IN + 0.65, localT))
+            : 1.0;
+          const u = S.invlerp(T_NEBULA_IN, T_DRIFT_IN + 0.65, localT);
+          const vw = vidMilky.videoWidth || 1920;
+          const vh = vidMilky.videoHeight || 1080;
+          drawCoverMedia(
+            bgCtx,
+            vidMilky,
+            vw,
+            vh,
+            S.lerp(1.02, 1.13, u),
+            S.lerp(-18, 22, u),
+            S.lerp(10, -14, u),
+            nebulaFadeOut
+          );
+        } else {
+          // 21.95 -> 27.475s: Deep silent interstellar void
+          drawSpaceBackdrop(bgCtx, 0.0);
+        }
+
+        // 2. 3D WebGL Layer (#gl, transparent alpha)
+        if (localT < T_ORBIT_IN) {
+          // Subtle floating golden bokeh dust motes over macro photo; Voyager hidden
+          voyager.visible = false;
+          starfield.visible = false;
+          updateGoldenDust(localT, 0.42);
+          camera.position.set(0, 0, 6.0);
+          camera.lookAt(0, 0, 0);
+        } else if (localT < T_NEBULA_IN) {
+          // 7.2 -> 17.0s: Pure 3D macro orbit around Voyager (scale 1.45) + Golden Record plaque
+          voyager.visible = true;
+          starfield.visible = true;
+          updateGoldenDust(localT, 0.85);
+
+          // Powered Golden Record glow & warm studio rim
+          if (recordFaceMat) recordFaceMat.emissiveIntensity = 0.64;
+          if (rtgGlowMesh) rtgGlowMesh.material.opacity = 0.16;
+          for (const item of rtgEmissiveMats) item.mat.emissiveIntensity = item.base;
+
+          ambLight.intensity = 0.72;
+          keyLight.color.setHex(0xFFE4B5);
+          keyLight.intensity = 2.45;
+          keyLight.position.set(3.8, 2.8, 6.0);
+          rimLight.color.setHex(0xFBBF24);
+          rimLight.intensity = 3.1;
+          coolRimLight.intensity = 1.4;
+          recordSpot.intensity = 6.5;
+
+          // Subtle floating attitude
+          voyager.position.set(-0.35, -0.08 + Math.sin(localT * 0.45) * 0.04, 0);
+          voyager.rotation.set(0.10, -0.18 + (localT - T_ORBIT_IN) * 0.035, -0.05);
+
+          const plaqueTarget = new THREE.Vector3(-0.35, 0.05, 1.32);
+          recordSpot.target.position.copy(plaqueTarget);
+
+          if (localT < T_ORBIT_A) {
+            // 7.2 -> 10.6s: Tight macro orbit sweeping across the engraved Golden Record plaque
+            const u = S.easeInOutCubic(S.invlerp(T_ORBIT_IN, T_ORBIT_A, localT));
+            const ang = S.lerp(0.62, -0.42, u);
+            const dist = S.lerp(3.15, 2.75, u);
+            camera.position.set(
+              plaqueTarget.x + Math.sin(ang) * dist,
+              S.lerp(0.42, 0.14, u),
+              plaqueTarget.z + Math.cos(ang) * dist
+            );
+            camera.lookAt(plaqueTarget.x + 0.18, plaqueTarget.y + 0.02, plaqueTarget.z - 0.15);
+          } else if (localT < T_ORBIT_B) {
+            // 10.6 -> 14.0s: Low-angle macro sweep past gold thermal foil bays & scan platform
+            const u = S.easeInOutCubic(S.invlerp(T_ORBIT_A, T_ORBIT_B, localT));
+            camera.position.set(
+              S.lerp(-2.55, -1.15, u),
+              S.lerp(-0.95, 1.15, u),
+              S.lerp(3.55, 4.35, u)
+            );
+            camera.lookAt(-0.12, 0.14, 0.72);
+          } else {
+            // 14.0 -> 17.0s: Hero 3/4 pull-back revealing full dish, booms & Golden Record
+            const u = S.easeInOutCubic(S.invlerp(T_ORBIT_B, T_NEBULA_IN, localT));
+            camera.position.set(
+              S.lerp(2.25, 3.65, u),
+              S.lerp(1.55, 1.05, u),
+              S.lerp(4.45, 5.45, u)
+            );
+            camera.lookAt(0.18, 0.16, 0.25);
+          }
+
+          starfield.rotation.y = localT * 0.008;
+        } else if (localT < T_DRIFT_IN) {
+          // 17.0 -> 21.3s: Clean real_milky_way.mp4 nebula clip (3D meshes hidden)
+          voyager.visible = false;
+          starfield.visible = false;
+          updateGoldenDust(localT, 0.0);
+        } else {
+          // 21.3 -> 27.475s: Dissolve to lone silhouetted unpowered Voyager drifting through silent starlight
+          const dissolve = S.smoothstep(T_DRIFT_IN, T_DRIFT_IN + 0.65, localT);
+          voyager.visible = true;
+          starfield.visible = true;
+          updateGoldenDust(localT, 0.18 * dissolve);
+
+          // Power down RTG thermal glow & record emissive to zero -> pure silhouette
+          if (recordFaceMat) recordFaceMat.emissiveIntensity = 0.04;
+          if (rtgGlowMesh) rtgGlowMesh.material.opacity = 0.0;
+          for (const item of rtgEmissiveMats) item.mat.emissiveIntensity = 0.0;
+
+          // Ghostly distant starlight silhouette lighting
+          ambLight.intensity = 0.14 * dissolve;
+          keyLight.color.setHex(0x93C5FD);
+          keyLight.intensity = 0.34 * dissolve;
+          keyLight.position.set(-2.0, 2.0, -7.0);
+          rimLight.color.setHex(0xFBBF24);
+          rimLight.intensity = 1.65 * dissolve;
+          coolRimLight.intensity = 1.95 * dissolve;
+          recordSpot.intensity = 0.0;
+
+          const driftU = S.invlerp(T_DRIFT_IN, SHOT_DUR, localT);
+          voyager.position.set(
+            S.lerp(0.45, -1.35, driftU),
+            S.lerp(0.10, -0.18, driftU),
+            S.lerp(0.0, -3.4, driftU)
+          );
+          voyager.rotation.set(
+            0.22 + driftU * 0.05,
+            2.35 + driftU * 0.14,
+            -0.12
+          );
+
+          if (localT < T_DRIFT_B) {
+            // 21.3 -> 24.4s: Wide silhouetted profile drifting across silent starlight
+            const u = S.invlerp(T_DRIFT_IN, T_DRIFT_B, localT);
+            camera.position.set(
+              S.lerp(3.9, 4.7, u),
+              S.lerp(1.1, 0.75, u),
+              S.lerp(6.4, 7.6, u)
+            );
+            camera.lookAt(voyager.position.x, voyager.position.y + 0.1, voyager.position.z);
+          } else {
+            // 24.4 -> 27.475s: Clean cut to receding deep-space wide silhouette
+            const u = S.invlerp(T_DRIFT_B, SHOT_DUR, localT);
+            camera.position.set(
+              S.lerp(-2.2, -3.1, u),
+              S.lerp(2.2, 2.6, u),
+              S.lerp(7.2, 9.6, u)
+            );
+            camera.lookAt(voyager.position.x, voyager.position.y, voyager.position.z);
+          }
+
+          starfield.rotation.y = 0.35 + localT * 0.004;
+        }
+
+        renderer.render(scene, camera);
+
+        // 3. HUD & Kinetic Captions Layer (#hud, y=965)
+        const callout = buildHUDCallout(localT, absT);
+        S.drawHUD(hudCtx, absT, S.BEATS, callout, {
+          accent: ACCENT,
+          capY: 965,
+          customDraw(ctx) {
+            if (localT >= T_ORBIT_IN && localT < T_NEBULA_IN) {
+              drawCapsuleTelemetryHUD(ctx, localT, absT);
+            }
+          },
+        });
+      },
+    };
+
+    window.film.init();
+  </script>
+</body>
+</html>

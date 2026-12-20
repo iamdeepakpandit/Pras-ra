@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #050814; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createHeroAstronaut3D, createSpaceWaterProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 15.166;
+    const {
+      clamp, lerp, easeOutCubic, easeOutBack, isTalking,
+      drawGlassCard, drawAlertPill, drawVignette, drawCaption
+    } = window.SpaceWater;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera, rim } = setupSceneLighting(0x050814);
+
+    const space = createSpaceWaterProps3D();
+    space.fanGroup.visible = false;
+    space.towelGroup.visible = false;
+    scene.add(space.group);
+
+    const astro = createHeroAstronaut3D('buster');
+    scene.add(astro.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const p = easeOutCubic(clamp(t / 5.1));
+
+        space.earth.rotation.y = absT * 0.07;
+        space.starGroup.rotation.z = absT * 0.015;
+        rim.color.setHex(p > 0.5 ? 0xEF4444 : 0x38BDF8);
+
+        // Animated scrolling ISS Treadmill deck framed cleanly below Cardio Tracker UI card!
+        space.treadmillGroup.visible = true;
+        space.treadmillGroup.position.set(0, -0.45, 0);
+        space.beltSlats.forEach((slat, idx) => {
+          const offset = ((t * 2.2 + idx * 0.31) % 1.86) - 0.93;
+          slat.position.x = -offset;
+        });
+
+        // Energetic 3D jogging Buster whose face turns red & fills with an expanding cyan sweat sponge halo!
+        astro.root.position.set(0, -0.26, 0);
+        astro.root.rotation.set(0, lerp(-0.55, 0.25, p), 0);
+        astro.pose({
+          t: absT, talk, blink: (t % 2.4) > 2.28,
+          mood: p > 0.45 ? 'pain' : 'shock',
+          jogSpeed: 0.95,
+          sweatLevel: clamp(p * 1.15),
+          flush: p,
+          zeroG: false
+        });
+
+        // Floating glowing sweat pearls bubbling off Buster's cheeks/neck!
+        space.dropsGroup.visible = true;
+        space.droplets.forEach((d, idx) => {
+          const cyc = (t * 0.8 + idx * 0.18) % 1.0;
+          const ang = idx * 0.75 + t * 2.0;
+          const r = 0.35 + cyc * 0.55;
+          d.position.set(Math.cos(ang) * r, 1.25 + Math.sin(t * 4 + idx) * 0.25 + cyc * 0.4, Math.sin(ang) * r * 0.6);
+          d.scale.setScalar(0.55 + p * 0.55);
+        });
+
+        camera.fov = 40;
+        camera.updateProjectionMatrix();
+        camera.position.set(lerp(0.85, -0.35, p), lerp(1.50, 1.65, p), lerp(4.25, 3.85, p));
+        camera.lookAt(0, 1.15, 0);
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+        drawVignette(ctx2d, 0.24);
+
+        // Top Cardio Tracker Glass UI Card
+        drawGlassCard(ctx2d, 130, 190, 820, 280, 'rgba(56, 189, 248, 0.40)', easeOutBack(clamp(t / 0.25 + 0.25)));
+        ctx2d.save();
+        ctx2d.textAlign = 'center';
+        ctx2d.fillStyle = '#94A3B8'; ctx2d.font = "800 24px 'Jost', sans-serif";
+        ctx2d.fillText('CARDIO TRACKER · FOREHEAD SWEAT', 540, 240);
+        const filled = Math.floor(p * 18);
+        const sx = 205, sy = 275;
+        for (let i = 0; i < 18; i++) {
+          const col = i % 9, row = Math.floor(i / 9);
+          ctx2d.fillStyle = i <= filled ? (i > 12 ? '#EF4444' : '#38BDF8') : '#1E293B';
+          ctx2d.beginPath(); ctx2d.roundRect(sx + col * 76, sy + row * 54, 62, 40, 10); ctx2d.fill();
+        }
+        ctx2d.fillStyle = '#F8FAFC'; ctx2d.font = "800 31px 'Jost', sans-serif";
+        ctx2d.fillText(p > 0.48 ? 'STATUS: WARM SPACE SPONGE' : 'COOLING DRIP: 0.00 ML', 540, 430);
+        ctx2d.restore();
+
+        if (t > 2.75) {
+          drawAlertPill(ctx2d, 540, 1320, 'COOLING FAILED · SOUP FACE', '#EF4444', '#FFFFFF', easeOutBack(clamp((t - 2.75) / 0.28)));
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

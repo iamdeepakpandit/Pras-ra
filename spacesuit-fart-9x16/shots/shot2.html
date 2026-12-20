@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #0B1028; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createAstronautBuster3D, createSpaceProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 6.158;
+    const { clamp, lerp, easeOutCubic, easeOutBack, isTalking, drawPillBadge, drawStinkMeter, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x0D1A2B);
+
+    const space = createSpaceProps3D();
+    space.issGroup.visible = false;
+    space.moleculesGroup.visible = false;
+    space.filterGroup.visible = false;
+    space.burritoGroup.visible = false;
+    scene.add(space.group);
+
+    const buster = createAstronautBuster3D();
+    scene.add(buster.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+
+        space.earth.rotation.y = (SHOT_START + t) * 0.06;
+
+        if (t < 2.15) {
+          // POV 1: Side 3/4 view showing stink trapped like a sealed balloon bouncing up his torso!
+          const p = easeOutCubic(t / 2.15);
+          scene.background = new THREE.Color(0x0F1C2E);
+          buster.root.position.set(0, 0, 0);
+          buster.root.rotation.set(0, -0.55, 0);
+          buster.pose({ t, talk, blink: false, mood: 'panic', bellyClutch: true, stinkFog: 0.40 });
+
+          space.gasGroup.visible = true;
+          space.gasPuffs.forEach((pf, idx) => {
+            const y = 0.85 + ((t * 1.1 + idx * 0.16) % 1.05) * 0.95;
+            pf.position.set(Math.sin(idx * 2 + t * 5) * 0.25, y, -0.15 + Math.cos(idx) * 0.22);
+            pf.scale.setScalar(0.45);
+          });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(1.2, 0.7, p), 1.55, 2.95);
+          camera.lookAt(0, 1.38, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+          drawPillBadge(ctx2d, 540, 290, 'SEALED BALLOON!', easeOutBack(clamp(t / 0.28)), '#58F76F', '#58F76F');
+        } else {
+          // POV 2: Front helmet zoom — cooling fan blasts stink right across Buster's nose!
+          const lt = t - 2.15;
+          const p = easeOutCubic(lt / 3.52);
+          scene.background = new THREE.Color(0x10281F);
+
+          buster.root.position.set(0, 0, 0);
+          buster.root.rotation.set(0, Math.sin(t * 9) * 0.08, 0);
+          buster.pose({ t, talk, blink: false, mood: 'gross', pinchNose: true, stinkFog: 0.55 + p * 0.45 });
+
+          space.gasGroup.visible = true;
+          space.gasPuffs.forEach((pf, idx) => {
+            const ang = idx * 0.78 + t * 4.2;
+            pf.position.set(Math.cos(ang) * 0.35, 1.80 + Math.sin(t * 5 + idx) * 0.25, 0.20 + Math.sin(ang) * 0.22);
+            pf.scale.setScalar(0.55);
+          });
+
+          camera.fov = 34;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 1.88, lerp(2.10, 1.65, p));
+          camera.lookAt(0, 1.78, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.26);
+          drawStinkMeter(ctx2d, 540, 310, 0.35 + p * 0.64, 'HELMET STINK LEVEL', p > 0.5);
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <title>Shot 1: Black Hole Approach</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #000000;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="f_1" class="hidden-img" src="../assets/falling_frames/frame_0001.jpg" alt="1" />
+  <img id="f_2" class="hidden-img" src="../assets/falling_frames/frame_0002.jpg" alt="2" />
+  <img id="f_3" class="hidden-img" src="../assets/falling_frames/frame_0003.jpg" alt="3" />
+  <img id="f_4" class="hidden-img" src="../assets/falling_frames/frame_0004.jpg" alt="4" />
+  <img id="f_5" class="hidden-img" src="../assets/falling_frames/frame_0005.jpg" alt="5" />
+  <img id="f_6" class="hidden-img" src="../assets/falling_frames/frame_0006.jpg" alt="6" />
+  <img id="f_7" class="hidden-img" src="../assets/falling_frames/frame_0007.jpg" alt="7" />
+  <img id="f_8" class="hidden-img" src="../assets/falling_frames/frame_0008.jpg" alt="8" />
+  <img id="f_9" class="hidden-img" src="../assets/falling_frames/frame_0009.jpg" alt="9" />
+  <img id="f_10" class="hidden-img" src="../assets/falling_frames/frame_0010.jpg" alt="10" />
+  <img id="f_11" class="hidden-img" src="../assets/falling_frames/frame_0011.jpg" alt="11" />
+  <img id="f_12" class="hidden-img" src="../assets/falling_frames/frame_0012.jpg" alt="12" />
+  <img id="f_13" class="hidden-img" src="../assets/falling_frames/frame_0013.jpg" alt="13" />
+  <img id="f_14" class="hidden-img" src="../assets/falling_frames/frame_0014.jpg" alt="14" />
+  <img id="f_15" class="hidden-img" src="../assets/falling_frames/frame_0015.jpg" alt="15" />
+  <img id="f_16" class="hidden-img" src="../assets/falling_frames/frame_0016.jpg" alt="16" />
+  <img id="f_17" class="hidden-img" src="../assets/falling_frames/frame_0017.jpg" alt="17" />
+  <img id="f_18" class="hidden-img" src="../assets/falling_frames/frame_0018.jpg" alt="18" />
+  <img id="f_19" class="hidden-img" src="../assets/falling_frames/frame_0019.jpg" alt="19" />
+  <img id="f_20" class="hidden-img" src="../assets/falling_frames/frame_0020.jpg" alt="20" />
+  <img id="f_21" class="hidden-img" src="../assets/falling_frames/frame_0021.jpg" alt="21" />
+  <img id="f_22" class="hidden-img" src="../assets/falling_frames/frame_0022.jpg" alt="22" />
+  <img id="f_23" class="hidden-img" src="../assets/falling_frames/frame_0023.jpg" alt="23" />
+  <img id="f_24" class="hidden-img" src="../assets/falling_frames/frame_0024.jpg" alt="24" />
+  <img id="f_25" class="hidden-img" src="../assets/falling_frames/frame_0025.jpg" alt="25" />
+  <img id="f_26" class="hidden-img" src="../assets/falling_frames/frame_0026.jpg" alt="26" />
+  <img id="f_27" class="hidden-img" src="../assets/falling_frames/frame_0027.jpg" alt="27" />
+  <img id="f_28" class="hidden-img" src="../assets/falling_frames/frame_0028.jpg" alt="28" />
+  <img id="f_29" class="hidden-img" src="../assets/falling_frames/frame_0029.jpg" alt="29" />
+  <img id="f_30" class="hidden-img" src="../assets/falling_frames/frame_0030.jpg" alt="30" />
+  <img id="f_31" class="hidden-img" src="../assets/falling_frames/frame_0031.jpg" alt="31" />
+  <img id="f_32" class="hidden-img" src="../assets/falling_frames/frame_0032.jpg" alt="32" />
+  <img id="f_33" class="hidden-img" src="../assets/falling_frames/frame_0033.jpg" alt="33" />
+  <img id="f_34" class="hidden-img" src="../assets/falling_frames/frame_0034.jpg" alt="34" />
+  <img id="f_35" class="hidden-img" src="../assets/falling_frames/frame_0035.jpg" alt="35" />
+  <img id="f_36" class="hidden-img" src="../assets/falling_frames/frame_0036.jpg" alt="36" />
+  <img id="f_37" class="hidden-img" src="../assets/falling_frames/frame_0037.jpg" alt="37" />
+  <img id="f_38" class="hidden-img" src="../assets/falling_frames/frame_0038.jpg" alt="38" />
+  <img id="f_39" class="hidden-img" src="../assets/falling_frames/frame_0039.jpg" alt="39" />
+  <img id="f_40" class="hidden-img" src="../assets/falling_frames/frame_0040.jpg" alt="40" />
+  <img id="f_41" class="hidden-img" src="../assets/falling_frames/frame_0041.jpg" alt="41" />
+  <img id="f_42" class="hidden-img" src="../assets/falling_frames/frame_0042.jpg" alt="42" />
+  <img id="f_43" class="hidden-img" src="../assets/falling_frames/frame_0043.jpg" alt="43" />
+  <img id="f_44" class="hidden-img" src="../assets/falling_frames/frame_0044.jpg" alt="44" />
+  <img id="f_45" class="hidden-img" src="../assets/falling_frames/frame_0045.jpg" alt="45" />
+  <img id="f_46" class="hidden-img" src="../assets/falling_frames/frame_0046.jpg" alt="46" />
+  <img id="f_47" class="hidden-img" src="../assets/falling_frames/frame_0047.jpg" alt="47" />
+  <img id="f_48" class="hidden-img" src="../assets/falling_frames/frame_0048.jpg" alt="48" />
+  <img id="f_49" class="hidden-img" src="../assets/falling_frames/frame_0049.jpg" alt="49" />
+  <img id="f_50" class="hidden-img" src="../assets/falling_frames/frame_0050.jpg" alt="50" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 9.00;
+    const START_F = 1;
+    const END_F = 50;
+    const TOTAL_F = END_F - START_F + 1;
+    const ZOOM_MODE = "fit";
+
+    function drawCartoonHUD(text, subtext, x, y, accentColor) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      const pillW = 720, pillH = 130;
+      ctx.fillStyle = 'rgba(10, 15, 30, 0.88)';
+      ctx.strokeStyle = accentColor || '#f59e0b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 40px "Arial Black", sans-serif';
+      ctx.fillText(text, 0, subtext ? -6 : 14);
+
+      if (subtext) {
+        ctx.fillStyle = accentColor || '#f59e0b';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText(subtext, 0, 38);
+      }
+
+      ctx.restore();
+    }
+
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+
+        // Determine current frame index smoothly
+        const progress = Math.min(0.999, Math.max(0, t / DURATION));
+        const frameOffset = Math.floor(progress * TOTAL_F);
+        const curFrameNum = START_F + frameOffset;
+
+        const imgEl = document.getElementById('f_' + curFrameNum);
+        if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+          ctx.save();
+          if (ZOOM_MODE === "crop") {
+            // Center crop zoom (focusing closely on the falling astronaut)
+            const srcAspect = 1280 / 720;
+            const destAspect = W / H;
+            // Crop central 500x720 window
+            const cropW = 600;
+            const cropH = 720;
+            const cropX = (1280 - cropW) / 2;
+            const cropY = 0;
+            ctx.drawImage(imgEl, cropX, cropY, cropW, cropH, 0, 0, W, H);
+          } else {
+            // Full width fit: 1080 width x 608 height, centered at y = 656
+            const fitW = 1080;
+            const fitH = 608;
+            const fitY = 656;
+            ctx.drawImage(imgEl, 0, fitY, fitW, fitH);
+
+            // Add deep space starfield top and bottom for vertical immersion
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            // Stars top
+            for (let i = 0; i < 40; i++) {
+              const sx = (i * 97) % W;
+              const sy = (i * 43) % fitY;
+              ctx.fillRect(sx, sy, 2, 2);
+            }
+            // Stars bottom
+            for (let i = 0; i < 40; i++) {
+              const sx = (i * 83) % W;
+              const sy = fitY + fitH + ((i * 53) % (H - fitY - fitH));
+              ctx.fillRect(sx, sy, 2, 2);
+            }
+          }
+          ctx.restore();
+        }
+
+        // Custom shot overlays & telemetry HUD
+        
+        // Subtle accretion glow
+        ctx.save();
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
+        ctx.beginPath();
+        ctx.arc(W / 2, 960, 480, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+
+        // Master Top Banner
+        drawCartoonHUD("FALLING INTO A BLACK HOLE", "GRAVITATIONAL LENSING & WARPED LIGHT", W / 2, 220, "#f59e0b");
+      }
+    };
+  </script>
+</body>
+</html>

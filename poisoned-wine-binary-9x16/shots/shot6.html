@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #101432; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createGuard3D, createWineCellar3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 43.434;
+    const { clamp, lerp, easeInOut, easeOutCubic, easeOutBack, drawPillBadge, drawWhiteWash, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera, hemi, key } = setupSceneLighting(0x101432);
+
+    const cellar = createWineCellar3D();
+    cellar.heroBarrel.visible = false;
+    scene.add(cellar.group);
+
+    const guards = [];
+    for (let i = 0; i < 6; i++) {
+      const g = createGuard3D();
+      g.root.position.set(-1.5 + i * 0.60, 0, -0.35);
+      scene.add(g.root);
+      guards.push(g);
+    }
+
+    const nightBg = new THREE.Color(0x101432);
+    const dawnBg = new THREE.Color(0xE89B4E);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+
+        if (t < 2.50) {
+          // POV 1: Midnight synchronized guard drink!
+          scene.background = nightBg;
+          cellar.hourglass.visible = false;
+          cellar.goblets.forEach(gb => gb.gob.visible = false);
+          guards.forEach((g, idx) => {
+            g.root.visible = true;
+            g.pose({ t, drink: t > 0.55 && t < 1.95, blink: false });
+          });
+
+          const p = easeInOut(t / 2.50);
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-0.4, 0.4, p), 1.92, lerp(3.45, 2.95, p));
+          camera.lookAt(0, 1.38, -0.35);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.30);
+          drawPillBadge(ctx2d, 540, 320, 'MIDNIGHT · BOTTOM UP!', easeOutBack(clamp(t / 0.35)));
+        } else {
+          // POV 2: Close-up 3D golden sand hourglass draining fast -> warm golden sunrise!
+          const lt = t - 2.50;
+          const sandP = clamp(lt / 2.25);
+          const dawnP = easeInOut(clamp((lt - 1.55) / 1.05));
+
+          scene.background = nightBg.clone().lerp(dawnBg, dawnP);
+          key.color.setHex(dawnP > 0.3 ? 0xFFD280 : 0xA8C8FF);
+          hemi.intensity = lerp(0.8, 1.5, dawnP);
+
+          guards.forEach(g => g.root.visible = false);
+          cellar.goblets.forEach(gb => gb.gob.visible = false);
+          cellar.hourglass.visible = true;
+
+          // Animate sand draining from top cone into bottom cone
+          const topScale = Math.max(0.05, 1 - sandP);
+          cellar.sandTop.scale.set(topScale, topScale, topScale);
+          const botScale = 0.25 + sandP * 0.85;
+          cellar.sandBot.scale.set(botScale, botScale, botScale);
+          cellar.sandBot.position.y = 0.08 + botScale * 0.14;
+
+          camera.fov = 34;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-0.25, 0.25, clamp(lt / 4.5)), 1.75, lerp(2.65, 2.25, clamp(lt / 4.5)));
+          camera.lookAt(0, 1.58, 1.35);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, lerp(0.32, 0.14, dawnP));
+          if (dawnP > 0.2) drawWhiteWash(ctx2d, Math.sin(dawnP * Math.PI) * 0.35, '255, 224, 140');
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

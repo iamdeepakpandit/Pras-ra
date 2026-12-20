@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <title>Shot 5: Escape to Earth</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #020308;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_5.png" alt="BG" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 9.00;
+    const bgImg = document.getElementById('bgImg');
+
+    function drawLunarLander(x, y, scale, angle, thrusterOn = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      // Thruster flame exhaust
+      if (thrusterOn) {
+        ctx.save();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(-16, 85);
+        ctx.lineTo(0, 85 + 75 * (0.8 + 0.3 * Math.random()));
+        ctx.lineTo(16, 85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Landing Gear Legs (Gold foil / struts)
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 6;
+      // Left leg
+      ctx.beginPath();
+      ctx.moveTo(-45, 50);
+      ctx.lineTo(-95, 120);
+      ctx.lineTo(-120, 125);
+      ctx.stroke();
+      // Right leg
+      ctx.beginPath();
+      ctx.moveTo(45, 50);
+      ctx.lineTo(95, 120);
+      ctx.lineTo(120, 125);
+      ctx.stroke();
+      // Footpads
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.ellipse(-120, 125, 16, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(120, 125, 16, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Descent Stage Base (Gold Mylar wrapped octagonal base)
+      ctx.fillStyle = '#ca8a04';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-60, 20);
+      ctx.lineTo(60, 20);
+      ctx.lineTo(50, 85);
+      ctx.lineTo(-50, 85);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Ascent Stage (Upper crew cabin - white & black alloy)
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-50, 20);
+      ctx.lineTo(-45, -55);
+      ctx.lineTo(-25, -85);
+      ctx.lineTo(25, -85);
+      ctx.lineTo(45, -55);
+      ctx.lineTo(50, 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Triangular Viewport Windows (dark with blue glow)
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.moveTo(-35, -35);
+      ctx.lineTo(-12, -35);
+      ctx.lineTo(-24, -60);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(12, -35);
+      ctx.lineTo(35, -35);
+      ctx.lineTo(24, -60);
+      ctx.closePath();
+      ctx.fill();
+
+      // Antenna on top
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, -85);
+      ctx.lineTo(0, -125);
+      ctx.lineTo(20, -135);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawCartoonHUD(text, subtext, x, y, accentColor) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      const pillW = 740, pillH = 130;
+      ctx.fillStyle = 'rgba(10, 15, 30, 0.90)';
+      ctx.strokeStyle = accentColor || '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 38px "Arial Black", sans-serif';
+      ctx.fillText(text, 0, subtext ? -6 : 14);
+
+      if (subtext) {
+        ctx.fillStyle = accentColor || '#38bdf8';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText(subtext, 0, 38);
+      }
+
+      ctx.restore();
+    }
+
+    
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+
+        // Ascent Stage blasting off into sunlight towards Earth!
+        const progress = Math.min(1.0, t / DURATION);
+        const landerX = W / 2 + Math.sin(t * 2) * 20;
+        const landerY = 1450 - progress * 950;
+        const scale = 1.0 - progress * 0.4;
+
+        drawLunarLander(landerX, landerY, scale, 0, true);
+
+        // Rocket exhaust plume
+        ctx.save();
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.4)';
+        ctx.beginPath();
+        ctx.moveTo(landerX - 25 * scale, landerY + 85 * scale);
+        ctx.lineTo(landerX, landerY + 220 * scale);
+        ctx.lineTo(landerX + 25 * scale, landerY + 85 * scale);
+        ctx.fill();
+        ctx.restore();
+
+        // Resolution HUD
+        ctx.save();
+        const rBoxY = 1520;
+        ctx.fillStyle = 'rgba(10, 15, 30, 0.92)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - 320, rBoxY, 640, 170, 24);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.textAlign = 'center';
+        ctx.font = '900 34px sans-serif';
+        ctx.fillText("SURVIVED BEFORE SUNSET", W / 2, rBoxY + 50);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText("RETURNING TO WARMTH OF EARTH", W / 2, rBoxY + 95);
+        ctx.fillStyle = '#22c55e';
+        ctx.font = 'bold 22px monospace';
+        ctx.fillText("MISSION STATUS: ESCAPED DEATH TRAP", W / 2, rBoxY + 135);
+        ctx.restore();
+
+        // Top Banner
+        drawCartoonHUD("SURVIVE BEFORE SUNSET! 🌑", "WHY THE MOON IS A FROZEN DEATH TRAP", W / 2, 220, '#38bdf8');
+      }
+    };
+
+  </script>
+</body>
+</html>

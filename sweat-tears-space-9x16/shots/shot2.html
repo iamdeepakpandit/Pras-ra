@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #050814; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createHeroAstronaut3D, createSpaceWaterProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 7.174;
+    const {
+      clamp, lerp, easeOutCubic, easeOutBack, isTalking,
+      drawSpaceBg, drawGlassCard, drawAlertPill, drawEyeTearDome, drawVignette, drawCaption
+    } = window.SpaceWater;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x050814);
+
+    const space = createSpaceWaterProps3D();
+    space.treadmillGroup.visible = false;
+    space.fanGroup.visible = false;
+    space.towelGroup.visible = false;
+    scene.add(space.group);
+
+    const astro = createHeroAstronaut3D('buster');
+    scene.add(astro.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+
+        space.earth.rotation.y = absT * 0.07;
+        space.starGroup.rotation.z = absT * 0.015;
+
+        if (t < 3.85) {
+          // POV 1: Geometric close-up cutaway with animated inward yellow Surface-Tension Force Arrows!
+          const p = easeOutCubic(t / 3.85);
+          drawSpaceBg(ctx2d, absT, '#0EA5E9');
+          drawAlertPill(ctx2d, 540, 235, 'SURFACE TENSION · SKIN GLUE', '#0284C7', '#FFFFFF', easeOutBack(clamp(t / 0.25 + 0.25)));
+
+          drawEyeTearDome(ctx2d, 540, 660, lerp(1.18, 1.32, p), 0.88 + Math.sin(t * 4) * 0.08, absT * 0.9, true);
+
+          ctx2d.save();
+          ctx2d.fillStyle = '#FACC15';
+          ctx2d.font = "800 28px 'Jost', sans-serif";
+          ctx2d.textAlign = 'center';
+          ctx2d.fillText('→ WATER BONDS TIGHTER TO SKIN THAN AIR ←', 540, 1020);
+          ctx2d.restore();
+        } else {
+          // POV 2: Cut directly to 3D Hero Astronaut squinting in pain as liquid jelly coats his face + 1-star rating card!
+          const lt = t - 3.85;
+          const p = easeOutCubic(lt / 4.14);
+
+          astro.root.position.set(0, -0.35, 0);
+          astro.root.rotation.set(0, Math.sin(lt * 6) * 0.14, 0);
+          astro.pose({
+            t: absT, talk, blink: true, mood: 'pain',
+            tearLevel: 1.0, sweatLevel: 0.45, wipeArm: true, zeroG: true
+          });
+
+          space.dropsGroup.visible = true;
+          space.droplets.forEach((d, idx) => {
+            const ang = idx * 0.7 + lt * 1.4;
+            d.position.set(Math.cos(ang) * 0.75, 1.85 + Math.sin(lt * 2 + idx) * 0.35, 0.35);
+            d.scale.setScalar(0.8);
+          });
+
+          camera.fov = 36;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(0.25, -0.15, p), 1.75, lerp(2.25, 1.95, p));
+          camera.lookAt(0, 1.55, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+
+          drawAlertPill(ctx2d, 540, 235, 'CONGRATS · YOU BLINKED', '#F59E0B', '#090D16', easeOutBack(clamp(lt / 0.25)));
+
+          // Mars Food Delivery style 1-star review glass card sliding up cleanly!
+          const cardS = easeOutBack(clamp((lt - 0.35) / 0.30));
+          drawGlassCard(ctx2d, 130, 1020, 820, 275, 'rgba(248, 250, 252, 0.35)', cardS);
+          if (cardS > 0.5) {
+            ctx2d.save();
+            ctx2d.textAlign = 'left';
+            ctx2d.fillStyle = '#F43F5E'; ctx2d.font = "800 25px 'Jost', sans-serif";
+            ctx2d.fillText('RATE THIS SENSATION', 175, 1075);
+            for (let i = 0; i < 5; i++) {
+              ctx2d.fillStyle = i === 0 ? '#FBBF24' : '#334155';
+              ctx2d.font = "900 52px 'Jost', sans-serif";
+              ctx2d.fillText('★', 175 + i * 74, 1145);
+            }
+            ctx2d.fillStyle = '#F8FAFC'; ctx2d.font = "800 35px 'Jost', sans-serif";
+            ctx2d.fillText('"Warm, spicy eye jelly. 1 star."', 175, 1218);
+            ctx2d.restore();
+          }
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

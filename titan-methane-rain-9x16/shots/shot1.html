@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #02040a; }
+    canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+    #hud { z-index: 2; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="bg" width="1080" height="1920"></canvas>
+  <canvas id="hud" width="1080" height="1920"></canvas>
+  <script type="module">
+    import * as S from './shared.js';
+    const W = S.W, H = S.H;
+    const bg = document.getElementById('bg').getContext('2d');
+    const hud = document.getElementById('hud').getContext('2d');
+
+    let vidRain = null, vidSat = null, imgDrop = null, _initP = null;
+
+    function loadImg(src) {
+      return new Promise((res) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = src;
+      });
+    }
+    function loadVid(src) {
+      return new Promise((res) => {
+        const v = document.createElement('video');
+        v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = src;
+        let done = false;
+        const ok = () => { if (!done) { done = true; res(v); } };
+        v.addEventListener('loadeddata', ok, { once: true });
+        v.addEventListener('error', () => ok(), { once: true });
+        setTimeout(ok, 2500);
+      });
+    }
+
+    async function init() {
+      if (_initP) return _initP;
+      _initP = (async () => {
+        [vidRain, vidSat, imgDrop] = await Promise.all([
+          loadVid('../assets/clips/real_earth_rain.mp4'),
+          loadVid('../assets/clips/real_saturn_titan.mp4'),
+          loadImg('../assets/images/titan_drop.jpg'),
+        ]);
+      })();
+      return _initP;
+    }
+
+    const s01Start = S.BEATS.shots.s01.start;
+
+    function drawSlowRain(ctx, t, alpha) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < 38; i++) {
+        const x = S.hash(i * 17.3) * W;
+        const spd = 120 + S.hash(i * 9.1) * 140;
+        const y = ((S.hash(i * 31.7) * H) + t * spd) % (H + 140) - 70;
+        const r = 4 + S.hash(i * 5.7) * 8;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.2);
+        g.addColorStop(0, 'rgba(253, 210, 120, 0.92)');
+        g.addColorStop(0.55, 'rgba(245, 158, 11, 0.45)');
+        g.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 0.72, r * 1.35, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    window.film = {
+      width: W, height: H,
+      async frame(localT) {
+        await init();
+        const t = Math.max(0, localT);
+        const absT = s01Start + t;
+
+        bg.fillStyle = '#02040a';
+        bg.fillRect(0, 0, W, H);
+
+        // 0.0 -> 2.6s: Real Earth rainstorm POV
+        if (t < 2.8) {
+          const a = 1.0 - S.smoothstep(2.05, 2.75, t);
+          if (vidRain && vidRain.videoWidth) {
+            await S.seekVideoSafe(vidRain, t * 0.55);
+            S.drawCover(bg, vidRain, vidRain.videoWidth, vidRain.videoHeight, 1.02 + t * 0.025, 0, 0, a);
+          }
+          bg.fillStyle = `rgba(10, 30, 56, ${0.28 * a})`;
+          bg.fillRect(0, 0, W, H);
+        }
+
+        // 2.05 -> 5.8s: Pattern break into real Cassini Saturn-Titan orbital footage
+        if (t >= 2.05 && t < 6.1) {
+          const aIn = S.smoothstep(2.05, 2.65, t);
+          const aOut = 1.0 - S.smoothstep(4.85, 5.95, t);
+          const a = Math.min(aIn, aOut);
+          if (vidSat && vidSat.videoWidth) {
+            await S.seekVideoSafe(vidSat, (t - 2.0) * 0.9);
+            S.drawCover(bg, vidSat, vidSat.videoWidth, vidSat.videoHeight, 1.04 + (t - 2.0) * 0.02, 0, 0, a);
+          }
+        }
+
+        // 4.85 -> 9.6s: Macro Titan slow-mo golden methane drop plate + live animated droplets
+        if (t >= 4.85) {
+          const a = S.smoothstep(4.85, 5.85, t);
+          if (imgDrop && imgDrop.width) {
+            S.drawCover(bg, imgDrop, imgDrop.width, imgDrop.height, 1.0 + (t - 4.85) * 0.018, 0, 0, a);
+          }
+          drawSlowRain(bg, t, a * 0.65);
+        }
+
+        // Flash impact at pattern break (2.15s)
+        if (t >= 2.08 && t <= 2.50) {
+          const fl = (1.0 - Math.abs(t - 2.18) / 0.25);
+          if (fl > 0) {
+            bg.fillStyle = `rgba(255, 200, 110, ${S.clamp(fl) * 0.45})`;
+            bg.fillRect(0, 0, W, H);
+          }
+        }
+
+        const isTitan = t >= 2.15;
+        const callout = isTitan ? {
+          kicker: 'CASSINI-HUYGENS // SATURN SYSTEM',
+          title: 'TITAN: -179°C',
+          tag: 'REAL LIQUID RAIN',
+          accent: '#F59E0B',
+          alpha: S.smoothstep(2.15, 2.55, t),
+          y: 255,
+        } : {
+          kicker: 'EARTH // 1.0 G RAINFALL',
+          title: 'ORDINARY WATER',
+          tag: '32 KM/H FALL SPEED',
+          accent: '#38BDF8',
+          alpha: 1.0 - S.smoothstep(1.85, 2.25, t),
+          y: 255,
+        };
+
+        S.drawHUD(hud, absT, callout);
+      }
+    };
+  </script>
+</body>
+</html>

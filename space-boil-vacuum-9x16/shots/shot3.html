@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #02040a; }
+    canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+    #hud { z-index: 2; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="bg" width="1080" height="1920"></canvas>
+  <canvas id="hud" width="1080" height="1920"></canvas>
+  <script type="module">
+    import * as S from './shared.js';
+    const W = S.W, H = S.H;
+    const bg = document.getElementById('bg').getContext('2d');
+    const hud = document.getElementById('hud').getContext('2d');
+
+    let vidVac = null, imgIce = null, _initP = null;
+    function loadImg(src) {
+      return new Promise((res) => {
+        const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src;
+      });
+    }
+    function loadVid(src) {
+      return new Promise((res) => {
+        const v = document.createElement('video');
+        v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = src;
+        let done = false;
+        const ok = () => { if (!done) { done = true; res(v); } };
+        v.addEventListener('loadeddata', ok, { once: true });
+        v.addEventListener('error', () => ok(), { once: true });
+        setTimeout(ok, 2500);
+      });
+    }
+    async function init() {
+      if (_initP) return _initP;
+      _initP = (async () => {
+        [vidVac, imgIce] = await Promise.all([
+          loadVid('../assets/clips/real_vacuum_chamber.mp4'),
+          loadImg('../assets/images/astronaut_ice.jpg'),
+        ]);
+      })();
+      return _initP;
+    }
+
+    const s03Start = S.BEATS.shots.s03.start;
+    const s03Dur = S.BEATS.shots.s03.end - s03Start;
+
+    window.film = {
+      width: W, height: H,
+      async frame(localT) {
+        await init();
+        const t = Math.max(0, localT);
+        const absT = s03Start + t;
+
+        bg.fillStyle = '#02040a';
+        bg.fillRect(0, 0, W, H);
+
+        // 0.0 -> 9.2s: Real NASA archival spacesuit vacuum chamber footage
+        if (t < 9.6) {
+          const a = 1.0 - S.smoothstep(8.6, 9.5, t);
+          if (vidVac && vidVac.videoWidth) {
+            await S.seekVideoSafe(vidVac, t * 0.65);
+            S.drawCover(bg, vidVac, vidVac.videoWidth, vidVac.videoHeight, 1.04 + t * 0.015, 0, 0, a);
+          }
+          bg.fillStyle = `rgba(24, 16, 6, ${0.22 * a})`;
+          bg.fillRect(0, 0, W, H);
+        }
+
+        // 8.6 -> end: Chekhov's Gun payoff — 0:01 helmet turns glowing amber-crimson instead of ice!
+        if (t >= 8.6 && imgIce && imgIce.width) {
+          const a = S.smoothstep(8.6, 9.4, t);
+          S.drawCover(bg, imgIce, imgIce.width, imgIce.height, 1.08 + (t - 8.6) * 0.02, 0, 0, a);
+          bg.save();
+          bg.globalCompositeOperation = 'color';
+          bg.fillStyle = `rgba(239, 68, 68, ${0.52 * a})`;
+          bg.fillRect(0, 0, W, H);
+          bg.restore();
+        }
+
+        const isPayoff = t >= 8.8;
+        const callout = isPayoff ? {
+          kicker: 'THE REAL VERDICT',
+          title: 'SPACE MAKES YOU BOIL',
+          tag: 'PRESSURE = ZERO',
+          accent: '#EF4444',
+          alpha: S.smoothstep(8.8, 9.3, t),
+          y: 255,
+        } : {
+          kicker: '1965 NASA VACUUM INCIDENT',
+          title: 'HE SURVIVED TO TELL IT',
+          tag: '15 SECONDS TO BLACKOUT',
+          accent: '#F59E0B',
+          alpha: 1.0,
+          y: 255,
+        };
+
+        S.drawHUD(hud, absT, callout);
+
+        if (t >= s03Dur - 0.65) {
+          const fade = S.smoothstep(s03Dur - 0.65, s03Dur, t);
+          hud.fillStyle = `rgba(0,0,0,${fade})`;
+          hud.fillRect(0, 0, W, H);
+        }
+      }
+    };
+  </script>
+</body>
+</html>

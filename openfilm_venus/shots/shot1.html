@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <title>Shot 1: Approaching Venus</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #02040a;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_1.png" alt="BG" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 9.00;
+    const bgImg = document.getElementById('bgImg');
+
+    // Vector drawing helper functions for cartoon characters
+    function drawCartoonRocket(x, y, scale, angle, flamePulse) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      // Rocket flame
+      if (flamePulse > 0) {
+        ctx.save();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(-25, 120);
+        ctx.lineTo(0, 120 + 80 * flamePulse);
+        ctx.lineTo(25, 120);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(-15, 120);
+        ctx.lineTo(0, 120 + 45 * flamePulse);
+        ctx.lineTo(15, 120);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Fins (red)
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(-45, 60);
+      ctx.lineTo(-85, 125);
+      ctx.lineTo(-45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(45, 60);
+      ctx.lineTo(85, 125);
+      ctx.lineTo(45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main Rocket Body (chubby white retro cartoon fuselage)
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(70, -60, 70, 80, 50, 120);
+      ctx.lineTo(-50, 120);
+      ctx.bezierCurveTo(-70, 80, -70, -60, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Red nose cone
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(40, -90, 45, -70, 48, -55);
+      ctx.lineTo(-48, -55);
+      ctx.bezierCurveTo(-45, -70, -40, -90, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Large Circular Porthole Window
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, 0, 40, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute Cartoon Astronaut Leo waving inside
+      ctx.fillStyle = '#ffffff'; // astronaut helmet
+      ctx.beginPath();
+      ctx.arc(0, 5, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Visor
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(0, 5, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Visor reflection
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.beginPath();
+      ctx.ellipse(-6, 0, 6, 12, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    
+    window.film = {
+      frame(t) {
+        ctx.fillStyle = '#030712';
+        ctx.fillRect(0, 0, W, H);
+
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          // Slow parallax push
+          const prog = Math.min(1.0, Math.max(0.0, t / DURATION));
+          const zoom = 1.0 + prog * 0.05;
+          ctx.save();
+          ctx.translate(W/2, H/2);
+          ctx.scale(zoom, zoom);
+          ctx.translate(-W/2, -H/2);
+          ctx.drawImage(bgImg, 0, 0, W, H);
+          ctx.restore();
+        }
+
+        // Cartoon Rocket cruising diagonally towards Venus
+        const prog = t / DURATION;
+        const rocketX = 220 + prog * 420;
+        const rocketY = 1350 - prog * 500;
+        const bob = Math.sin(t * 3.5) * 14;
+        const flame = 0.8 + 0.3 * Math.sin(t * 22);
+
+        // Rocket flight angle (-45 degrees)
+        drawCartoonRocket(rocketX, rocketY + bob, 1.35, 0.45, flame);
+
+        // Cute Title badge
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(140, 220, 800, 140, 28);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '900 48px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("WHAT IF YOU LANDED", W / 2, 280);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '900 56px -apple-system, sans-serif';
+        ctx.fillText("ON VENUS?", W / 2, 340);
+        ctx.restore();
+      }
+    };
+
+  </script>
+</body>
+</html>

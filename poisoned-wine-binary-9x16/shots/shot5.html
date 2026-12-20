@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #1B1C38; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createAriaAlchemist3D, createWineCellar3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 29.536;
+    const { clamp, lerp, easeInOut, easeOutCubic, easeOutBack, isTalking, drawPillBadge, drawBinaryBar, drawSparkle, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x1B1C38);
+
+    const cellar = createWineCellar3D();
+    scene.add(cellar.group);
+
+    const aria = createAriaAlchemist3D();
+    scene.add(aria.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 3.2) > 3.05;
+
+        if (t < 3.95) {
+          // POV 1: Aria writing secret binary chalk codes onto the wine barrels!
+          cellar.heroBarrel.visible = true;
+          aria.root.visible = true;
+          const p = easeInOut(t / 3.95);
+          aria.root.position.set(lerp(-0.85, -0.55, p), 0, 0.25);
+          aria.root.rotation.set(0, 0.65, 0);
+          aria.pose({ t, talk, blink, holdChalk: true, pour: true });
+
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(0.85, 0.35, p), 1.92, lerp(3.55, 3.10, p));
+          camera.lookAt(-0.15, 1.52, -0.25);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+
+          const bits = t < 1.7 ? '0000000001' : (t < 2.8 ? '0000000010' : '0101001010');
+          drawPillBadge(ctx2d, 540, 210, 'BARREL CODE: ' + bits, easeOutBack(clamp(t / 0.35)), '#42FF85', '#FFFFFF');
+          drawBinaryBar(ctx2d, 540, 345, bits, -1, easeOutBack(clamp((t - 0.5) / 0.4)));
+        } else if (t < 6.45) {
+          // POV 2: Tracking pan across all 10 numbered silver goblets on the tasting table!
+          cellar.heroBarrel.visible = false;
+          aria.root.visible = false;
+          const lt = t - 3.95;
+          const p = easeInOut(lt / 2.50);
+
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-1.45, 1.45, p), 1.72, 2.85);
+          camera.lookAt(lerp(-0.9, 0.9, p), 1.24, 1.35);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+          drawPillBadge(ctx2d, 540, 320, '10 NUMBERED GOBLETS', easeOutBack(clamp(lt / 0.35)));
+        } else {
+          // POV 3: Aria pouring drops into Slot #4 & Slot #7 goblets matching binary 1s!
+          cellar.heroBarrel.visible = false;
+          aria.root.visible = true;
+          const lt = t - 6.45;
+          const slot4 = lt < 2.75;
+          const slot7 = lt >= 2.75 && lt < 5.15;
+          const targetIdx = slot4 ? 3 : (slot7 ? 6 : 8);
+          const gx = -1.62 + targetIdx * 0.36;
+
+          aria.root.position.set(gx - 0.45, 0, 0.35);
+          aria.root.rotation.set(0, 0.35, 0);
+          aria.pose({ t, talk, blink, holdVial: true, pour: true });
+
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(gx + 0.35, 2.05, 3.45);
+          camera.lookAt(gx - 0.1, 1.52, 0.85);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+
+          const bits = '0101001010';
+          drawBinaryBar(ctx2d, 540, 235, bits, targetIdx, 1.0);
+          drawSparkle(ctx2d, 540, 1080, 36 * (0.6 + 0.4 * Math.sin(t * 10)), 0.9, '#42FF85');
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

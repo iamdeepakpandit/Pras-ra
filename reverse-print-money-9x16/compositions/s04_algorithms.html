@@ -1,0 +1,140 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #000000;
+      font-family: "Inter", sans-serif;
+    }
+    .s04-vid {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      object-fit: cover;
+    }
+    .s04-crt-frame {
+      position: absolute;
+      left: 60px;
+      right: 60px;
+      top: 410px;
+      height: 780px;
+      border-radius: 56px;
+      overflow: hidden;
+      border: 6px solid #1b1d22;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9), inset 0 0 60px rgba(0, 0, 0, 0.65);
+    }
+    .s04-crt-frame video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .s04-hud-pill {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 1140px;
+      padding: 16px 34px;
+      border-radius: 999px;
+      background: rgba(10, 12, 16, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+    }
+    .s04-crt-caption {
+      position: absolute;
+      left: 84px;
+      right: 84px;
+      top: 760px;
+      text-align: center;
+      font-size: 42px;
+      font-weight: 600;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.95);
+    }
+    .s04-racks-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 640px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      z-index: 30;
+    }
+    .s04-racks-kicker {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.25em;
+      color: #4ade80;
+      margin-bottom: 10px;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.9);
+    }
+    .s04-racks-word {
+      font-family: "Archivo Black", sans-serif;
+      font-size: 186px;
+      letter-spacing: -0.03em;
+      color: transparent;
+      -webkit-text-stroke: 4px #ffffff;
+      filter: drop-shadow(0 12px 32px rgba(0, 0, 0, 0.95));
+    }
+  </style>
+
+  <div id="root" data-composition-id="s04" data-width="1080" data-height="1920">
+    <!-- 6.673 - 7.207 (local 0 - 0.534) -->
+    <video id="s04-matrix" class="clip s04-vid" src="assets/clips/matrix_code.mp4" data-start="0" data-duration="0.534" muted playsinline></video>
+    <!-- 7.207 - 7.975 (local 0.534 - 1.302) -->
+    <video id="s04-cam" class="clip s04-vid" src="assets/clips/sec_cam.mp4" data-start="0.534" data-duration="0.768" muted playsinline></video>
+    <!-- 7.975 - 8.876 (local 1.302 - 2.203) -->
+    <video id="s04-chase" class="clip s04-vid" src="assets/clips/chase_bw.mp4" data-start="1.302" data-duration="0.901" muted playsinline></video>
+    <!-- 8.876 - 10.244 (local 2.203 - 3.571) CRT keyboard -->
+    <video id="s04-kb" class="clip s04-vid" src="assets/clips/keyboard_crt.mp4" data-start="2.203" data-duration="1.368" muted playsinline></video>
+    <!-- 10.244 - 11.678 (local 3.571 - 5.005) NBA rapid cuts -->
+    <video id="s04-b1" class="clip s04-vid" src="assets/clips/basketball_1.mp4" data-start="3.571" data-duration="0.500" muted playsinline></video>
+    <video id="s04-b2" class="clip s04-vid" src="assets/clips/basketball_2.mp4" data-start="4.071" data-duration="0.500" muted playsinline></video>
+    <video id="s04-b3" class="clip s04-vid" src="assets/clips/basketball_3.mp4" data-start="4.571" data-duration="0.434" muted playsinline></video>
+    <!-- 11.678 - 12.479 (local 5.005 - 5.806) Snowboard -->
+    <video id="s04-snow" class="clip s04-vid" src="assets/clips/snowboard.mp4" data-start="5.005" data-duration="0.801" muted playsinline></video>
+    <!-- 12.479 - 13.447 (local 5.806 - 6.774) Cash counter + fan -->
+    <video id="s04-cash1" class="clip s04-vid" src="assets/clips/cash_counter.mp4" data-start="5.806" data-duration="0.500" muted playsinline></video>
+    <video id="s04-cash2" class="clip s04-vid" src="assets/clips/cash_fan.mp4" data-start="6.306" data-duration="0.468" muted playsinline></video>
+
+    <!-- Crisp 9:16 Overlays -->
+    <div id="s04-lbl-alg" class="clip" data-start="0" data-duration="1.302">
+      <div id="s04-lbl-alg-inner" class="s04-hud-pill">They beg algorithms.</div>
+    </div>
+    <div id="s04-lbl-chase" class="clip" data-start="1.302" data-duration="0.901">
+      <div id="s04-lbl-chase-inner" class="s04-hud-pill">They chase...</div>
+    </div>
+    <div id="s04-lbl-replies" class="clip" data-start="2.203" data-duration="1.368">
+      <div id="s04-lbl-replies-inner" class="s04-crt-caption">replies that never come.</div>
+    </div>
+    <div id="s04-lbl-win" class="clip" data-start="3.571" data-duration="2.235">
+      <div id="s04-lbl-win-inner" class="s04-hud-pill">The ones who win don't rent.</div>
+    </div>
+    <div id="s04-lbl-racks" class="clip" data-start="5.806" data-duration="0.968">
+      <div id="s04-racks-inner" class="s04-racks-wrap">
+        <div class="s04-racks-kicker">THEY PRINT.</div>
+        <div class="s04-racks-word">RACKS</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s04-lbl-alg-inner", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.14 }, 0);
+    tl.fromTo("#s04-lbl-chase-inner", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.12 }, 1.302);
+    tl.fromTo("#s04-lbl-replies-inner", { scale: 0.94, opacity: 0 }, { scale: 1.04, opacity: 1, duration: 0.25 }, 2.25);
+    tl.fromTo("#s04-lbl-win-inner", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.14 }, 3.571);
+    tl.fromTo("#s04-racks-inner", { scale: 1.15, opacity: 0 }, { scale: 1.0, opacity: 1, duration: 0.16, ease: "power4.out" }, 6.18);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["s04"] = tl;
+  </script>
+</template>

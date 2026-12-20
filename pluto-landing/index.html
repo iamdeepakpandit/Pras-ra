@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pluto Landing — Hybrid 3D Realistic</title>
+<style>
+  @font-face { font-family: 'Jost'; src: url(fonts/Jost.ttf) format('truetype'); font-weight: 100 900; font-display: block; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; background: #04060e; overflow: hidden; font-family: 'Jost', sans-serif; }
+  #wrap { position: relative; width: 100vw; height: 100vh; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="gl"></canvas>
+  <canvas id="ui"></canvas>
+</div>
+<script type="module">
+import * as THREE from './vendor/three.module.js';
+import { buildExplorerAstronaut } from './astronaut.js';
+
+const W = 2160, H = 3840, DUR = 51.0;
+const QS = new URLSearchParams(location.search), FROM = +(QS.get('from') || 0), TO = +(QS.get('to') || DUR);
+window.DUR = TO - FROM;
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+// Exact 57s Voiceover & Subtitle timing matching existing mix.wav
+const SUBS = [
+  [0.3, 4.9, "This is the saddest world in the solar system. And you're about to land on it."],
+  [6.1, 12.5, "That's Pluto. Discovered in 1930. But in 2006, it was kicked out of the planet club."],
+  [13.7, 18.8, "Getting here takes almost 10 years. And the Sun? Just a tiny distant star."],
+  [20.2, 29.9, "Touchdown! Minus 230 degrees. With 6% gravity, a tiny jump feels like flying."],
+  [31.1, 38.8, "A giant heart-shaped glacier made of frozen nitrogen. Bigger than Texas!"],
+  [40.0, 47.9, "It snows nitrogen and methane here. Even the mountains are rock-hard ice."],
+  [49.1, 56.4, "Pluto isn't alone. Its giant moon Charon hangs in the same spot in its sky."]
+];
+window.SUBS = SUBS;
+window.EV = [];
+
+// ============================================================================
+// THREE.JS REALISTIC 3D SCENE
+// ============================================================================
+const glCanvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(44, W / H, 0.05, 300);
+
+const SUN_DIR = new THREE.Vector3(0.68, 0.42, 0.60).normalize();
+scene.add(new THREE.AmbientLight('#26324c', 0.65));
+const keyLight = new THREE.DirectionalLight('#fff2da', 3.2);
+keyLight.position.copy(SUN_DIR).multiplyScalar(25);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight('#78a6ff', 1.35);
+rimLight.position.set(-10, -4, -8);
+scene.add(rimLight);
+
+// Deep Cosmic Starfield
+const starGeo = new THREE.BufferGeometry();
+const starN = 3200, starPos = new Float32Array(starN * 3), starCol = new Float32Array(starN * 3);
+const r0 = rng(1930);
+for (let i = 0; i < starN; i++) {
+  const th = r0() * Math.PI * 2, ph = Math.acos(2 * r0() - 1), rad = 95 + r0() * 65;
+  starPos[i * 3] = rad * Math.sin(ph) * Math.cos(th);
+  starPos[i * 3 + 1] = rad * Math.cos(ph);
+  starPos[i * 3 + 2] = rad * Math.sin(ph) * Math.sin(th);
+  const b = 0.55 + r0() * 0.45;
+  starCol[i * 3] = b; starCol[i * 3 + 1] = b * 0.96; starCol[i * 3 + 2] = b;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 0.30, vertexColors: true, transparent: true, opacity: 0.9 })));
+
+// Photorealistic Pluto GLSL Shader (Cthulhu Macula, FBM craters, Tombaugh Regio Heart, Blue Haze Rim)
+const plutoMat = new THREE.ShaderMaterial({
+  uniforms: { uSunDir: { value: SUN_DIR }, uHeartGlow: { value: 0.0 } },
+  vertexShader: `
+    varying vec3 vL, vWN, vWP;
+    void main() {
+      vL = normalize(position);
+      vWN = normalize(mat3(modelMatrix) * normal);
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWP = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uSunDir;
+    uniform float uHeartGlow;
+    varying vec3 vL, vWN, vWP;
+
+    float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+    float noise(vec3 x) {
+      vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+      return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+    }
+    float fbm(vec3 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.05; a *= 0.5; }
+      return v;
+    }
+
+    void main() {
+      float n1 = fbm(vL * 3.8);
+      float n2 = fbm(vL * 12.0);
+      vec3 tanCol = vec3(0.76, 0.64, 0.52);
+      vec3 darkCol = vec3(0.32, 0.18, 0.14); // Cthulhu Macula tholins
+      vec3 iceCol = vec3(0.95, 0.91, 0.85);  // Tombaugh Regio nitrogen glacier
+
+      vec3 surf = mix(darkCol, tanCol, smoothstep(0.32, 0.68, n1));
+      surf += (n2 - 0.5) * 0.12;
+
+      // Heart-shaped Tombaugh Regio on front (+Z) face
+      vec2 hp = vec2(vL.x * 2.1, (vL.y + 0.08) * 2.3);
+      if (vL.z > 0.25) {
+        float yShift = hp.y - sqrt(abs(hp.x)) * 0.55;
+        float heartDist = length(vec2(hp.x, yShift));
+        float heartMask = smoothstep(0.54, 0.34, heartDist + (n2 - 0.5) * 0.10);
+        surf = mix(surf, iceCol, heartMask * 0.92);
+        surf += vec3(0.45, 0.78, 1.0) * heartMask * uHeartGlow * 0.18;
+      }
+
+      vec3 N = normalize(vWN);
+      vec3 V = normalize(cameraPosition - vWP);
+      float wrap = smoothstep(-0.15, 0.85, dot(N, uSunDir));
+      float rim = pow(1.0 - max(dot(N, V), 0.0), 3.4);
+      vec3 lit = surf * (0.04 + 1.05 * wrap) + vec3(0.55, 0.78, 1.0) * rim * 0.38;
+      gl_FragColor = vec4(lit, 1.0);
+    }
+  `
+});
+const plutoMesh = new THREE.Mesh(new THREE.SphereGeometry(2.6, 96, 72), plutoMat);
+scene.add(plutoMesh);
+
+// Charon GLSL Shader (cratered charcoal grey + dark reddish Mordor Macula polar cap)
+const charonMat = new THREE.ShaderMaterial({
+  uniforms: { uSunDir: { value: SUN_DIR } },
+  vertexShader: `varying vec3 vL, vWN, vWP; void main(){ vL=normalize(position); vWN=normalize(mat3(modelMatrix)*normal); vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+  fragmentShader: `
+    uniform vec3 uSunDir; varying vec3 vL, vWN, vWP;
+    float hash(vec3 p){ p=fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+    float noise(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f);
+      return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+    void main(){
+      float n = noise(vL * 5.0) + 0.5 * noise(vL * 14.0);
+      vec3 col = mix(vec3(0.32, 0.34, 0.38), vec3(0.58, 0.60, 0.64), smoothstep(0.4, 1.1, n));
+      float cap = smoothstep(0.55, 0.85, vL.y);
+      col = mix(col, vec3(0.38, 0.22, 0.18), cap * 0.8);
+      vec3 N = normalize(vWN), V = normalize(cameraPosition - vWP);
+      float wrap = smoothstep(-0.15, 0.85, dot(N, uSunDir));
+      float rim = pow(1.0 - max(dot(N, V), 0.0), 3.4);
+      gl_FragColor = vec4(col * (0.04 + 1.05 * wrap) + vec3(0.6, 0.72, 0.9) * rim * 0.28, 1.0);
+    }
+  `
+});
+const charonMesh = new THREE.Mesh(new THREE.SphereGeometry(2.1, 64, 48), charonMat);
+scene.add(charonMesh);
+
+// 3D Realistic Lander / Spacecraft (replacing 2D cartoon rocket)
+const shipGroup = new THREE.Group();
+const goldFoil = new THREE.MeshStandardMaterial({ color: '#e6b245', metalness: 0.88, roughness: 0.24 });
+const hullWhite = new THREE.MeshStandardMaterial({ color: '#dde2ea', metalness: 0.3, roughness: 0.4 });
+const darkSteel = new THREE.MeshStandardMaterial({ color: '#222732', metalness: 0.75, roughness: 0.35 });
+const engineGlow = new THREE.MeshBasicMaterial({ color: '#64d8ff' });
+
+shipGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.65, 16), goldFoil));
+const crewPod = new THREE.Mesh(new THREE.ConeGeometry(0.30, 0.48, 16), hullWhite);
+crewPod.position.y = 0.56;
+shipGroup.add(crewPod);
+const dish = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.14, 24, 1, true), hullWhite);
+dish.rotation.x = Math.PI; dish.position.set(0, 0.82, 0);
+shipGroup.add(dish);
+const plume = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.85, 16), engineGlow);
+plume.rotation.x = Math.PI; plume.position.y = -0.72;
+shipGroup.add(plume);
+for (let i = 0; i < 4; i++) {
+  const a = (i * Math.PI) / 2 + Math.PI / 4;
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 8), darkSteel);
+  leg.position.set(Math.cos(a) * 0.42, -0.35, Math.sin(a) * 0.42);
+  leg.rotation.z = -Math.cos(a) * 0.45; leg.rotation.x = Math.sin(a) * 0.45;
+  shipGroup.add(leg);
+}
+scene.add(shipGroup);
+
+// 3D Planetary Lineup (Scene 2: Mercury -> Neptune -> Pluto)
+const lineupGroup = new THREE.Group();
+const planetSpecs = [
+  { r: 0.16, c: '#9e978e', x: -3.2 },
+  { r: 0.26, c: '#e2bb7b', x: -2.5 },
+  { r: 0.28, c: '#3b82f6', x: -1.7 },
+  { r: 0.20, c: '#d45a3c', x: -0.9 },
+  { r: 0.62, c: '#d8b48a', x:  0.1 },
+  { r: 0.52, c: '#e5ca98', x:  1.4, ring: true },
+  { r: 0.34, c: '#7dd3fc', x:  2.4 },
+  { r: 0.33, c: '#3858c8', x:  3.3 }
+];
+for (const ps of planetSpecs) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(ps.r, 24, 18), new THREE.MeshStandardMaterial({ color: ps.c, roughness: 0.72 }));
+  m.position.set(ps.x, 0.2, -1.5);
+  lineupGroup.add(m);
+  if (ps.ring) {
+    const rm = new THREE.Mesh(new THREE.RingGeometry(0.68, 1.05, 32), new THREE.MeshStandardMaterial({ color: '#ebd4a6', side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+    rm.rotation.set(1.2, 0.2, 0); rm.position.copy(m.position);
+    lineupGroup.add(rm);
+  }
+}
+scene.add(lineupGroup);
+
+// 3D Displaced Pluto Icy Terrain & Jagged Water-Ice Mountains (Scenes 4, 6, 7)
+const terrainGroup = new THREE.Group();
+const tGeo = new THREE.PlaneGeometry(40, 40, 110, 110);
+tGeo.rotateX(-Math.PI / 2);
+const tp = tGeo.attributes.position;
+for (let i = 0; i < tp.count; i++) {
+  const x = tp.getX(i), z = tp.getZ(i);
+  const h = Math.sin(x * 0.45) * Math.cos(z * 0.45) * 0.28 + Math.sin(x * 1.4 + z) * 0.08;
+  tp.setY(i, h - 0.5);
+}
+tGeo.computeVertexNormals();
+terrainGroup.add(new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({ color: '#9ca8ba', roughness: 0.86, metalness: 0.08 })));
+
+// Jagged water-ice mountain peaks in background (position-based displacement keeps seams welded)
+const icePeakMat = new THREE.MeshStandardMaterial({ color: '#6b82a3', roughness: 0.78, metalness: 0.12 });
+for (const [mx, mz, mr, mh] of [[-5.5, -10, 2.5, 4.8], [-1.8, -11.5, 2.9, 5.6], [2.4, -10.5, 2.7, 5.0], [5.8, -9.5, 2.3, 4.2]]) {
+  const pkGeo = new THREE.ConeGeometry(mr, mh, 14, 5);
+  const pp = pkGeo.attributes.position;
+  for (let i = 0; i < pp.count; i++) {
+    const px = pp.getX(i), py = pp.getY(i), pz = pp.getZ(i);
+    if (py < mh * 0.45) {
+      const disp = Math.sin(px * 1.9 + py * 1.1) * 0.24;
+      pp.setX(i, px + disp);
+      pp.setZ(i, pz + Math.cos(pz * 1.7 + py) * 0.24);
+    }
+  }
+  pkGeo.computeVertexNormals();
+  const pk = new THREE.Mesh(pkGeo, icePeakMat);
+  pk.position.set(mx, mh * 0.36 - 0.5, mz);
+  terrainGroup.add(pk);
+}
+scene.add(terrainGroup);
+
+// High-Detail 3D Explorer Astronaut (matching user's reference sheet + face)
+const { group: astroGroup, limbs: astroLimbs } = buildExplorerAstronaut({
+  faceUrl: './assets/astro_face.jpg',
+  visorTint: 0.22
+});
+scene.add(astroGroup);
+
+function poseAstro(mode, t) {
+  astroLimbs.LArm.sh.rotation.set(0, 0, -0.14);
+  astroLimbs.RArm.sh.rotation.set(0, 0, 0.14);
+  astroLimbs.LArm.el.rotation.set(-0.2, 0, 0);
+  astroLimbs.RArm.el.rotation.set(-0.2, 0, 0);
+  astroLimbs.LLeg.hip.rotation.set(0, 0, -0.05);
+  astroLimbs.RLeg.hip.rotation.set(0, 0, 0.05);
+  astroLimbs.LLeg.kn.rotation.set(0.05, 0, 0);
+  astroLimbs.RLeg.kn.rotation.set(0.05, 0, 0);
+
+  if (mode === 'jump') {
+    const j = Math.abs(Math.sin((t - 20.5) * 0.72));
+    astroLimbs.LArm.sh.rotation.set(-0.6 - j * 1.4, 0, -0.35 - j * 0.45);
+    astroLimbs.RArm.sh.rotation.set(-0.6 - j * 1.4, 0, 0.35 + j * 0.45);
+    astroLimbs.LLeg.hip.rotation.set(-0.25 * j, 0, -0.12);
+    astroLimbs.RLeg.hip.rotation.set(0.18 * j, 0, 0.12);
+    astroLimbs.LLeg.kn.rotation.set(0.45 * j, 0, 0);
+  } else if (mode === 'point_up') {
+    astroLimbs.RArm.sh.rotation.set(-2.1, 0, 0.35);
+    astroLimbs.RArm.el.rotation.set(-0.35, 0, 0);
+  }
+}
+
+// ============================================================================
+// 2D HUD OVERLAY (Flat-Space-Explainer NEXT STOP, FOV Scale Ribbon, Subtitles)
+// ============================================================================
+const uiCanvas = document.getElementById('ui');
+const ctx = uiCanvas.getContext('2d');
+uiCanvas.width = W; uiCanvas.height = H;
+
+function drawSnow(t, alpha) {
+  if (alpha <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = alpha;
+  const r = rng(404);
+  for (let i = 0; i < 120; i++) {
+    const x = ((r() * W + t * (40 + r() * 60)) % W);
+    const y = ((r() * H + t * (160 + r() * 140)) % H);
+    const rad = 3 + r() * 5;
+    ctx.fillStyle = i % 3 === 0 ? '#bae6fd' : '#f1f5f9';
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawNextStop(x, y, label, sightFrom = null) {
+  ctx.save();
+  if (sightFrom) {
+    ctx.strokeStyle = '#FFC84A'; ctx.lineWidth = 6; ctx.setLineDash([6, 18]);
+    ctx.beginPath(); ctx.moveTo(sightFrom[0], sightFrom[1]); ctx.lineTo(x, y); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.strokeStyle = '#FFC84A'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(x, y, 64, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([6, 12]);
+  ctx.beginPath(); ctx.arc(x, y, 86, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#FFC84A'; ctx.font = '700 26px "Jost", sans-serif';
+  ctx.fillText('NEXT STOP', x + 104, y - 10);
+  ctx.fillStyle = '#FFF4E2'; ctx.font = '600 42px "Jost", sans-serif';
+  ctx.fillText(label, x + 104, y + 36);
+  ctx.restore();
+}
+
+function drawScaleRibbon(fov, unit, progress) {
+  const rx = W - 620, ry = 310;
+  ctx.save();
+  ctx.fillStyle = 'rgba(10, 14, 24, 0.78)';
+  ctx.beginPath(); ctx.roundRect(rx - 28, ry - 64, 570, 168, 22); ctx.fill();
+  ctx.fillStyle = '#9298D4'; ctx.font = '600 24px "Jost", sans-serif';
+  ctx.fillText('FIELD OF VIEW', rx, ry - 26);
+  ctx.fillStyle = '#FFF4E2'; ctx.font = '700 48px "Jost", sans-serif';
+  ctx.fillText(`${fov} ${unit}`, rx, ry + 32);
+  ctx.fillStyle = '#30367C'; ctx.fillRect(rx, ry + 62, 514, 10);
+  ctx.fillStyle = '#FFC84A'; ctx.fillRect(rx, ry + 62, 514 * clamp(progress, 0.08, 1), 10);
+  ctx.restore();
+}
+
+function drawBanner(title, sub) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '800 96px "Jost", sans-serif';
+  ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 24;
+  ctx.fillText(title, W * 0.5, 580);
+  if (sub) {
+    ctx.fillStyle = '#FFC84A'; ctx.font = '600 44px "Jost", sans-serif';
+    ctx.fillText(sub, W * 0.5, 655);
+  }
+  ctx.restore();
+}
+
+function drawSubtitles(t) {
+  let active = null;
+  for (const s of SUBS) { if (t >= s[0] && t <= s[1] + 0.15) { active = s; break; } }
+  if (!active) return;
+
+  const words = active[2].split(' ');
+  const prog = clamp((t - active[0]) / (active[1] - active[0]), 0, 0.999);
+  const chunkSize = 6, total = Math.ceil(words.length / chunkSize);
+  const idx = Math.min(total - 1, Math.floor(prog * total));
+  const chunk = words.slice(idx * chunkSize, (idx + 1) * chunkSize);
+
+  ctx.save();
+  ctx.font = '700 72px "Jost", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const maxW = W * 0.82, lines = [];
+  let cur = '';
+  for (const w of chunk) {
+    const test = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+    else cur = test;
+  }
+  if (cur) lines.push(cur);
+
+  const baseY = H * 0.80;
+  ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 22;
+  ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(4,6,14,0.94)';
+  lines.forEach((l, i) => {
+    const y = baseY + i * 88;
+    ctx.strokeText(l, W * 0.5, y);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(l, W * 0.5, y);
+  });
+  ctx.restore();
+}
+
+window.render = function(tLocal) {
+  const t = FROM + tLocal;
+  ctx.clearRect(0, 0, W, H);
+
+  plutoMesh.visible = false;
+  charonMesh.visible = false;
+  shipGroup.visible = false;
+  lineupGroup.visible = false;
+  terrainGroup.visible = false;
+  astroGroup.visible = false;
+  plutoMat.uniforms.uHeartGlow.value = 0.0;
+  renderer.setClearColor('#04060e', 1);
+
+  if (t < 5.10) {
+    // Scene 1: Hook — 3D Pluto & Approaching Spacecraft
+    plutoMesh.visible = true; shipGroup.visible = true;
+    plutoMesh.position.set(0, 0.3, 0);
+    plutoMesh.rotation.y = -0.4 + t * 0.11;
+    const p = smoothstep(0, 5.10, t);
+    shipGroup.position.set(lerp(2.2, 0.65, p), lerp(-2.2, -0.45, p), lerp(3.8, 3.2, p));
+    shipGroup.rotation.set(0.1, 0.3, 0.48);
+    plume.visible = t > 3.8;
+    camera.position.set(0, 0, lerp(11.0, 7.6, p));
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+
+    drawBanner('THE LONELIEST WORLD', 'IN OUR SOLAR SYSTEM');
+    drawNextStop(W * 0.46, H * 0.48, 'PLUTO', [W * 0.65, H * 0.62]);
+    drawScaleRibbon('12,400', 'km', 0.25);
+
+  } else if (t < 13.65) {
+    // Scene 2: Demoted in 2006 — 3D Solar System Lineup
+    lineupGroup.visible = true;
+    plutoMesh.visible = true;
+    plutoMesh.scale.setScalar(0.11);
+    plutoMesh.position.set(0, -1.6, 1.5);
+    camera.position.set(0, 0.6, 8.6);
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+
+    drawBanner('PLUTO • 1930–2006', 'KICKED OUT OF THE PLANET CLUB');
+    drawNextStop(W * 0.50, H * 0.66, 'DWARF PLANET');
+    drawScaleRibbon('5.9B', 'km', 0.10);
+
+  } else if (t < 20.15) {
+    // Scene 3: 10-Year Journey & Tiny Distant Sun
+    plutoMesh.scale.setScalar(1.0);
+    astroGroup.visible = true; shipGroup.visible = true;
+    astroGroup.position.set(0.45, -0.65, 2.2);
+    astroGroup.rotation.set(0.05, -0.35, 0);
+    poseAstro('point_up', t);
+    shipGroup.position.set(-1.3, -1.4, 0.5);
+    shipGroup.rotation.set(0.15, 0.4, -0.3);
+    plume.visible = true;
+    camera.position.set(0, 0.2, 4.4);
+    camera.lookAt(0, 0.1, 0);
+    renderer.render(scene, camera);
+
+    ctx.save();
+    ctx.fillStyle = '#FFF7D6';
+    ctx.shadowColor = '#FFC84A'; ctx.shadowBlur = 24;
+    ctx.beginPath(); ctx.arc(W * 0.25, H * 0.34, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    drawBanner('10-YEAR JOURNEY', 'SUN IS JUST A DISTANT STAR');
+    drawNextStop(W * 0.25, H * 0.34, 'DISTANT SUN');
+    drawScaleRibbon('4.7B', 'km', 0.18);
+
+  } else if (t < 29.10) {
+    // Scene 4: Touchdown! -230°C & 6% Gravity Jump
+    terrainGroup.visible = true; astroGroup.visible = true; shipGroup.visible = true;
+    const jH = Math.abs(Math.sin((t - 20.3) * 0.92)) * 1.55;
+    astroGroup.position.set(0, 0.45 + jH, 1.8);
+    astroGroup.rotation.set(0, 0.25, 0);
+    poseAstro('jump', t);
+    shipGroup.position.set(-1.6, 0.5, -2.5);
+    shipGroup.rotation.set(0, 0.2, 0);
+    plume.visible = false;
+    camera.position.set(0.3, 1.25, 5.4);
+    camera.lookAt(0, 0.6, 0);
+    renderer.render(scene, camera);
+
+    drawBanner('−230°C  •  6% GRAVITY', 'ONE TINY HOP SENDS YOU FLYING');
+    drawScaleRibbon('12', 'm', 0.92);
+
+  } else if (t < 36.00) {
+    // Scene 5: Tombaugh Regio Heart Glacier
+    plutoMesh.visible = true;
+    plutoMesh.scale.setScalar(1.0);
+    plutoMesh.position.set(0, 0.1, 0);
+    plutoMesh.rotation.y = lerp(-0.18, 0.12, smoothstep(29.10, 36.00, t));
+    plutoMat.uniforms.uHeartGlow.value = 1.0;
+    camera.position.set(0, 0.1, lerp(6.8, 5.2, smoothstep(29.10, 36.00, t)));
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+
+    drawBanner('TOMBAUGH REGIO', 'NITROGEN GLACIER WIDER THAN TEXAS');
+    drawNextStop(W * 0.62, H * 0.55, 'HEART GLACIER', [W * 0.48, H * 0.52]);
+    drawScaleRibbon('1,600', 'km', 0.45);
+
+  } else if (t < 43.35) {
+    // Scene 6: Nitrogen Snow & Water-Ice Mountains
+    terrainGroup.visible = true; astroGroup.visible = true;
+    astroGroup.position.set(-0.7, 0.45, 2.0);
+    astroGroup.rotation.set(0, Math.PI * 0.88, 0);
+    poseAstro('stand', t);
+    camera.position.set(0, 1.2, 5.2);
+    camera.lookAt(0, 0.9, -4);
+    renderer.render(scene, camera);
+
+    drawSnow(t, 0.9);
+    drawBanner('NITROGEN & METHANE SNOW', 'MOUNTAINS OF ROCK-HARD ICE');
+    drawScaleRibbon('3.5', 'km', 0.72);
+
+  } else {
+    // Scene 7: Charon Hanging Motionless in Pluto's Sky
+    terrainGroup.visible = true; astroGroup.visible = true; charonMesh.visible = true;
+    astroGroup.position.set(0.35, 0.45, 2.1);
+    astroGroup.rotation.set(0, Math.PI * 0.92, 0);
+    poseAstro('point_up', t);
+    charonMesh.position.set(-0.4, 2.5, -7.2);
+    charonMesh.rotation.y = 0.4;
+    camera.position.set(0, 1.15, 5.2);
+    camera.lookAt(0, 1.0, -3);
+    renderer.render(scene, camera);
+
+    drawBanner('NEVER ALONE', 'CHARON HANGS FROZEN IN THE SKY');
+    drawNextStop(W * 0.46, H * 0.38, 'CHARON');
+    drawScaleRibbon('19,600', 'km', 0.34);
+  }
+};
+
+let texDone = false, fontsDone = false;
+THREE.DefaultLoadingManager.onLoad = () => { texDone = true; if (fontsDone) window.READY = true; };
+document.fonts.ready.then(() => { fontsDone = true; if (texDone) window.READY = true; });
+setTimeout(() => { window.READY = true; }, 800);
+</script>
+</body>
+</html>

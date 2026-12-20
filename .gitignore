@@ -7,6 +7,8 @@ package-lock.json
 *.mov
 *.avi
 *.mkv
+*.webm
+*.exe
 1.final content/*.mp4
 final content/*.mp4
 openfilm_*/*.mp4
@@ -14,6 +16,8 @@ openfilm_*/*.mp4
 # Temporary & build caches
 .film/
 .hyperframes/
+**/cache/
+cache/
 __pycache__/
 *.pyc
 

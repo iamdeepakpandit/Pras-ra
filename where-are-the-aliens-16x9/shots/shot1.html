@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-deepfield" src="../assets/images/scene_deep_field.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s01.start;
+const SHOT_DUR = D.BEATS.shots.s01.end - SHOT_START;
+const L1_START = D.BEATS.lines[1].start - SHOT_START;
+const imgDeep = document.getElementById('img-deepfield');
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    const zoomOut = D.lerp(2.15, 1.0, D.easeOutCubic(D.invlerp(0.0, L1_START * 0.85, t)));
+    const pushIn = D.lerp(1.0, 1.06, D.smoothstep(L1_START, SHOT_DUR, t));
+
+    D.drawCosmicNoirBg(ctx, absT, {
+      driftX: -t * 11,
+      driftY: -t * 3.8,
+      zoom: zoomOut * pushIn,
+      nebula: D.smoothstep(0.5, 3.8, t),
+      grid: 0.025 * D.smoothstep(2.0, 4.8, t),
+      bokeh: D.smoothstep(0.8, 4.2, t) * 1.15
+    });
+
+    // Real-life JWST/Hubble Deep-Field Galaxies Cutaway fading in smoothly from dark space
+    const dfAlpha = D.smoothstep(0.2, 2.6, t) * (0.60 - 0.22 * D.smoothstep(L1_START, L1_START + 2.5, t));
+    D.drawRealSceneBg(ctx, imgDeep, t, {
+      alpha: dfAlpha,
+      scale: D.lerp(1.16, 1.02, D.easeOutCubic(D.invlerp(0.0, SHOT_DUR, t))),
+      panX: D.lerp(24, -18, D.invlerp(0, SHOT_DUR, t)),
+      tint: 'rgba(4, 8, 18, 0.36)'
+    });
+
+    // Centerpiece sweeping Milky Way spiral galaxy
+    const mwAlpha = D.smoothstep(0.15, 2.2, t);
+    const mwScale = D.lerp(0.55, 1.06, D.easeOutCubic(D.invlerp(0.0, L1_START * 0.9, t))) * pushIn;
+    if (mwAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = mwAlpha * (1.0 - 0.26 * D.smoothstep(L1_START, L1_START + 2.5, t));
+      D.drawSpiralGalaxy(ctx, 1150, 495, 445 * mwScale, 0.45, -0.25, t * 0.048, absT, {
+        arms: 4, starCount: 460, coreScale: 1.18
+      });
+      ctx.restore();
+    }
+
+    const statP = D.easeOutCubic(D.invlerp(1.4, 2.6, t));
+    const statFade = 1.0 - D.smoothstep(L1_START - 0.6, L1_START + 0.3, t);
+    if (statP > 0.01 && statFade > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = statP * statFade;
+      ctx.translate(105 + D.lerp(-36, 0, statP), 265);
+
+      D.roundRectPath(ctx, 0, 0, 520, 325, 10);
+      ctx.fillStyle = 'rgba(8, 13, 25, 0.86)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#F59E0B';
+      ctx.font = '700 16px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('OBSERVATIONAL SURVEY // MILKY WAY + DEEP FIELD', 28, 42);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.beginPath(); ctx.moveTo(28, 60); ctx.lineTo(492, 60); ctx.stroke();
+
+      const starNum = Math.round(D.lerp(1, 400, D.easeOutCubic(D.invlerp(1.6, 4.0, t))));
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 54px Jost, sans-serif';
+      ctx.fillText(`${starNum} BILLION+`, 28, 128);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 18px Jost, sans-serif';
+      ctx.fillText('STARS IN OUR GALAXY ALONE', 28, 162);
+
+      const galP = D.easeOutCubic(D.invlerp(3.6, 5.6, t));
+      if (galP > 0.01) {
+        ctx.globalAlpha *= galP;
+        const galNum = D.lerp(0.1, 2.0, galP).toFixed(1);
+        ctx.fillStyle = '#38BDF8';
+        ctx.font = '800 54px Jost, sans-serif';
+        ctx.fillText(`${galNum} TRILLION+`, 28, 245);
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '600 18px Jost, sans-serif';
+        ctx.fillText('GALAXIES SPINNING IN THE DARK', 28, 279);
+      }
+      ctx.restore();
+    }
+
+    const hookP = D.easeOutCubic(D.invlerp(L1_START + 0.1, L1_START + 1.3, t));
+    if (hookP > 0.01) {
+      ctx.save();
+      const rx = 1020, ry = 535;
+      const retR = D.lerp(115, 42, hookP);
+      ctx.strokeStyle = `rgba(245, 158, 11, ${hookP * 0.85})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(rx, ry, retR, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(rx - retR - 14, ry); ctx.lineTo(rx - retR + 8, ry);
+      ctx.moveTo(rx + retR - 8, ry); ctx.lineTo(rx + retR + 14, ry);
+      ctx.moveTo(rx, ry - retR - 14); ctx.lineTo(rx, ry - retR + 8);
+      ctx.moveTo(rx, ry + retR - 8); ctx.lineTo(rx, ry + retR + 14);
+      ctx.stroke();
+
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = '700 15px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('SOL // ORION SPUR (EARTH)', rx + retR + 18, ry + 5);
+
+      ctx.globalAlpha = hookP;
+      ctx.translate(110, D.lerp(425, 395, hookP));
+      ctx.fillStyle = '#F59E0B';
+      ctx.font = '700 20px monospace';
+      ctx.fillText('UNRESOLVED QUESTION // 01', 0, -56);
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+      ctx.shadowBlur = 24;
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 84px Jost, sans-serif';
+      ctx.fillText('WHERE IS', 0, 12);
+      ctx.fillStyle = '#FBBF24';
+      ctx.fillText('EVERYBODY?', 0, 102);
+
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#F59E0B';
+      ctx.fillRect(0, 134, 480 * D.easeOutExpo(D.invlerp(L1_START + 0.5, L1_START + 2.0, t)), 4);
+      D.drawAnamorphicFlare(ctx, 240, 136, 280 * hookP, '251, 191, 36', 0.45 * hookP);
+      ctx.restore();
+    }
+
+    D.drawCinemaFrameOverlay(ctx, absT, 'CASE FILE 00 // THE SILENT COSMOS');
+    D.drawDocCaption(ctx, absT);
+
+    // Smooth cinematic fade-in from pitch black (0.0s -> 1.8s)
+    const fadeInBlack = 1.0 - D.smoothstep(0.0, 1.8, t);
+    if (fadeInBlack > 0.005) {
+      ctx.fillStyle = `rgba(2, 4, 8, ${fadeInBlack})`;
+      ctx.fillRect(0, 0, D.W, D.H);
+    }
+  }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <title>Shot 4: Looming Shadow</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #02040a;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="art" class="hidden-img" src="../assets/images/shot_4_art.png" alt="Art" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 6.00;
+    const art = document.getElementById('art');
+
+    // Deterministic particle system
+    const particles = [];
+    for (let i = 0; i < 45; i++) {
+      particles.push({
+        x: ((i * 137.5) % W),
+        y: ((i * 223.7) % H),
+        r: 1.5 + (i % 5) * 1.0,
+        speed: 18 + (i % 7) * 9,
+        alpha: 0.25 + (i % 6) * 0.12
+      });
+    }
+
+    
+    window.film = {
+      frame(t) {
+        ctx.fillStyle = '#02040a';
+        ctx.fillRect(0, 0, W, H);
+
+        if (art.complete && art.naturalWidth > 0) {
+          const scale = H / art.naturalHeight;
+          const scaledW = art.naturalWidth * scale;
+
+          const prog = Math.min(1.0, Math.max(0.0, t / DURATION));
+          // Pan from Aarav (left) towards the giant shadow (right)
+          const ease = prog < 0.5 ? 2 * prog * prog : -1 + (4 - 2 * prog) * prog;
+          const camX = (scaledW * 0.38) + ease * (scaledW * 0.18) - (W / 2);
+
+          ctx.save();
+          ctx.drawImage(art, -camX, 0, scaledW, H);
+          ctx.restore();
+
+          // Spooky cyan glowing eyes on the shadow wall
+          const eyeScreenX = (scaledW * 0.72) - camX;
+          const eyeScreenY = 780 + Math.sin(t * 3) * 6;
+          const eyePulse = 0.65 + 0.35 * Math.sin(t * 4);
+
+          ctx.save();
+          ctx.shadowColor = '#38bdf8';
+          ctx.shadowBlur = 24 * eyePulse;
+          ctx.fillStyle = `rgba(224, 242, 254, ${eyePulse})`;
+          ctx.beginPath();
+          ctx.arc(eyeScreenX - 25, eyeScreenY, 9, 0, Math.PI * 2);
+          ctx.arc(eyeScreenX + 25, eyeScreenY, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Warm kitchen doorway light spill on right
+          const warmGrad = ctx.createRadialGradient(W - 80, 1100, 50, W - 80, 1100, 480);
+          const warmPulse = 0.3 + 0.08 * Math.sin(t * 5.5);
+          warmGrad.addColorStop(0, `rgba(251, 191, 36, ${warmPulse * 1.4})`);
+          warmGrad.addColorStop(0.6, `rgba(245, 158, 11, ${warmPulse * 0.5})`);
+          warmGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = warmGrad;
+          ctx.fillRect(W - 400, 700, 400, 900);
+
+          // Vignette
+          const vig = ctx.createRadialGradient(W/2, H/2, 420, W/2, H/2, 950);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, 'rgba(2, 6, 23, 0.75)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+    };
+
+  </script>
+</body>
+</html>

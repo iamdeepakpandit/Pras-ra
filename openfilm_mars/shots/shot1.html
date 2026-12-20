@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <title>Shot 1: Mars Space Approach</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #02040a;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_1.png" alt="BG" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 9.00;
+    const bgImg = document.getElementById('bgImg');
+
+    function drawCartoonRocket(x, y, scale, angle, flamePulse) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      // Rocket flame
+      if (flamePulse > 0) {
+        ctx.save();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(-25, 120);
+        ctx.lineTo(0, 120 + 85 * flamePulse);
+        ctx.lineTo(25, 120);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(-15, 120);
+        ctx.lineTo(0, 120 + 50 * flamePulse);
+        ctx.lineTo(15, 120);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Fins (red)
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(-45, 60);
+      ctx.lineTo(-85, 125);
+      ctx.lineTo(-45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(45, 60);
+      ctx.lineTo(85, 125);
+      ctx.lineTo(45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main Rocket Body (chubby white retro cartoon fuselage)
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(70, -60, 70, 80, 50, 120);
+      ctx.lineTo(-50, 120);
+      ctx.bezierCurveTo(-70, 80, -70, -60, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Red nose cone
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(40, -90, 45, -70, 48, -55);
+      ctx.lineTo(-48, -55);
+      ctx.bezierCurveTo(-45, -70, -40, -90, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Circular Porthole Window with Leo inside
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(0, 10, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      // Leo the Astronaut face in porthole
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(0, 12, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Leo's cute cartoon eyes
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-8, 10, 4, 0, Math.PI * 2);
+      ctx.arc(8, 10, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Window glass highlight glare
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(-10, -6, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawCartoonAstronaut(x, y, scale, angle, pose = 'stand') {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      // Backpack
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4;
+      ctx.fillRect(-45, -30, 90, 80);
+      ctx.strokeRect(-45, -30, 90, 80);
+
+      // Body (White EVA suit)
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(-35, -20, 70, 75, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Orange NASA chest stripe
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(-35, 0, 70, 12);
+
+      // Legs
+      if (pose === 'jump') {
+        // Splayed legs for high leap
+        ctx.fillStyle = '#f8fafc';
+        ctx.lineWidth = 4;
+        ctx.fillRect(-32, 50, 24, 45);
+        ctx.strokeRect(-32, 50, 24, 45);
+        ctx.fillRect(8, 50, 24, 45);
+        ctx.strokeRect(8, 50, 24, 45);
+
+        // Boots
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(-36, 90, 32, 18);
+        ctx.strokeRect(-36, 90, 32, 18);
+        ctx.fillRect(4, 90, 32, 18);
+        ctx.strokeRect(4, 90, 32, 18);
+      } else {
+        // Standing legs
+        ctx.fillStyle = '#f8fafc';
+        ctx.lineWidth = 4;
+        ctx.fillRect(-28, 50, 22, 55);
+        ctx.strokeRect(-28, 50, 22, 55);
+        ctx.fillRect(6, 50, 22, 55);
+        ctx.strokeRect(6, 50, 22, 55);
+
+        // Boots
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(-32, 100, 30, 20);
+        ctx.strokeRect(-32, 100, 30, 20);
+        ctx.fillRect(2, 100, 30, 20);
+        ctx.strokeRect(2, 100, 30, 20);
+      }
+
+      // Arms
+      if (pose === 'jump') {
+        // Arms raised in excitement
+        ctx.fillStyle = '#f8fafc';
+        ctx.save();
+        ctx.translate(-30, -5);
+        ctx.rotate(-Math.PI / 4);
+        ctx.fillRect(-15, 0, 20, 45);
+        ctx.strokeRect(-15, 0, 20, 45);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(30, -5);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-5, 0, 20, 45);
+        ctx.strokeRect(-5, 0, 20, 45);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-45, -10, 16, 50);
+        ctx.strokeRect(-45, -10, 16, 50);
+        ctx.fillRect(29, -10, 16, 50);
+        ctx.strokeRect(29, -10, 16, 50);
+      }
+
+      // Helmet (Large round bubble helmet)
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, -50, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Gold reflective visor
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath();
+      ctx.ellipse(0, -48, 26, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Glare highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+      ctx.beginPath();
+      ctx.ellipse(-8, -52, 10, 5, -Math.PI / 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawCartoonHUD(text, subtext, x, y, accentColor) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      const pillW = 720, pillH = 130;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.strokeStyle = accentColor || '#f97316';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 40px "Arial Black", sans-serif';
+      ctx.fillText(text, 0, subtext ? -6 : 14);
+
+      if (subtext) {
+        ctx.fillStyle = accentColor || '#f97316';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText(subtext, 0, 38);
+      }
+
+      ctx.restore();
+    }
+
+    
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+
+        // Animated orbital path dotted line
+        ctx.save();
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.4)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([16, 16]);
+        ctx.beginPath();
+        ctx.ellipse(W / 2, 850, 480, 240, -Math.PI / 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Rocket curving along entry orbit
+        const progress = Math.min(1.0, t / DURATION);
+        const startX = -100, startY = 1550;
+        const endX = 850, endY = 520;
+        const cpX = 300, cpY = 850;
+
+        const curX = (1 - progress) * (1 - progress) * startX + 2 * (1 - progress) * progress * cpX + progress * progress * endX;
+        const curY = (1 - progress) * (1 - progress) * startY + 2 * (1 - progress) * progress * cpY + progress * progress * endY;
+
+        const dx = 2 * (1 - progress) * (cpX - startX) + 2 * progress * (endX - cpX);
+        const dy = 2 * (1 - progress) * (cpY - startY) + 2 * progress * (endY - cpY);
+        const angle = Math.atan2(dy, dx) + Math.PI / 2;
+
+        const flamePulse = 0.8 + 0.3 * Math.sin(t * 18);
+        drawCartoonRocket(curX, curY, 0.95, angle, flamePulse);
+
+        // Infographic Banner
+        drawCartoonHUD("WHAT IF YOU LANDED ON MARS?", "THE RUST-RED DESERT PLANET", W / 2, 220, '#ef4444');
+      }
+    };
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 800; }
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #000000; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const S = window.SCALE;
+const SH = S.BEATS.shots.s07;
+
+const imgObsUniv = new Image();
+imgObsUniv.src = '../assets/images/anim_observable_universe.jpg';
+const imgHstWeb = new Image();
+imgHstWeb.src = '../assets/sprites/hst_cosmic_web.jpg';
+
+window.film = {
+  ready: false,
+  async init() {
+    await Promise.all([imgObsUniv, imgHstWeb].map(im => new Promise(res => {
+      if (im.complete) return res();
+      im.onload = res; im.onerror = res;
+    })));
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SH.start + t;
+    const dur = SH.end - SH.start;
+
+    // Lines in s07:
+    // 17: 113.41 -> 119.50 "And all of that sits inside the observable universe, about 93 billion light-years wide."
+    // 18: 119.85 -> 122.22 "Which is only the part we can see."
+
+    const bloomIn = S.easeOutCubic(S.invlerp(0.0, 2.2, t));
+    const zoomOut = S.easeInOutCubic(S.invlerp(2.4, dur, t));
+
+    S.drawCleanBlackBg(ctx, absT, {
+      zoom: 1.0 - zoomOut * 0.25,
+      stars: 0.75
+    });
+
+    // Exact match handoff from shot6 morph sphere (scaleSphere 0.62 -> smoothly expands outward to 0.92!)
+    const scaleSphere = S.lerp(0.62, 0.92, bloomIn) * S.lerp(1.0, 0.90, zoomOut);
+    const sphereAlpha = S.lerp(0.72, 1.0, S.invlerp(0.0, 0.85, t));
+    const cx = S.W * 0.5;
+    const cy = S.H * 0.50;
+    if (imgObsUniv.complete && imgObsUniv.naturalWidth) {
+      ctx.save();
+      ctx.globalAlpha = sphereAlpha;
+      const dw = S.W * scaleSphere;
+      const dh = S.H * scaleSphere;
+      ctx.drawImage(imgObsUniv, cx - dw * 0.5, cy - dh * 0.5, dw, dh);
+      ctx.restore();
+    }
+
+    // Ethereal expanding light pulse wave radiating gracefully outward across the reveal!
+    if (t < 2.6) {
+      const waveP = S.easeOutExpo(t / 2.6);
+      const waveR = S.lerp(253, 520, waveP);
+      ctx.save();
+      ctx.globalAlpha = (1.0 - waveP) * 0.45;
+      ctx.strokeStyle = '#67E8F9';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, cy, waveR, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle cosmological horizon shimmer ring & distance bracket
+    const ringR = 408 * scaleSphere;
+    const ringA = S.lerp(0.85, 0.65, bloomIn);
+    ctx.save();
+    ctx.globalAlpha = ringA;
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath(); ctx.arc(cx, cy, ringR, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Diameter scale ticks across the sphere on second beat ("93 billion light-years wide")
+    const tickA = S.smoothstep(2.0, 3.0, t) * (1.0 - S.smoothstep(dur - 0.8, dur, t));
+    ctx.globalAlpha = tickA;
+    ctx.strokeStyle = '#67E8F9';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - ringR, cy - ringR - 22); ctx.lineTo(cx - ringR, cy - ringR - 36);
+    ctx.lineTo(cx + ringR, cy - ringR - 36); ctx.lineTo(cx + ringR, cy - ringR - 22);
+    ctx.stroke();
+
+    ctx.font = '700 18px Jost, sans-serif';
+    ctx.fillStyle = '#E0F2FE';
+    ctx.textAlign = 'center';
+    ctx.fillText('◀  93 BILLION LIGHT-YEARS  ▶', cx, cy - ringR - 46);
+    ctx.restore();
+
+    // Giant screenshot number cleanly at upper-left
+    const stA = S.smoothstep(0.6, 1.4, t);
+    S.drawScaleStamp(ctx, 110, 185, '93 BILLION LY', 'THE OBSERVABLE UNIVERSE', 'EVERYTHING LIGHT HAS REACHED SINCE THE BIG BANG', '#67E8F9', stA, 'left');
+
+    // Bottom-right real Hubble Web PiP reminding viewer what fills the sphere
+    const pipA = S.smoothstep(1.2, 2.2, t) * (1.0 - S.smoothstep(dur - 1.2, dur - 0.2, t));
+    S.drawRealClipCard(ctx, 1410, 560, 400, 225, imgHstWeb,
+      'HUBBLE COSMIC WEB · PACKED INSIDE', '#67E8F9', pipA,
+      { cols: 6, rows: 5, frames: 30, zoom: 1.04 }, (t / dur) % 1.0);
+
+    S.drawFilmGrain(ctx, absT, 0.016);
+    S.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

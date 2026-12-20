@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=3840, height=2160">
+  <title>Clip 1E: The Decommissioned Facility (4K)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 3840px; height: 2160px; overflow: hidden; background: #010306; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; position: relative; }
+    canvas { position: absolute; top: 0; left: 0; width: 3840px; height: 2160px; z-index: 1; }
+    .subtitle-overlay { position: absolute; bottom: 160px; left: 0; right: 0; display: flex; justify-content: center; z-index: 20; pointer-events: none; }
+    .subtitle-box { background: rgba(2, 6, 14, 0.88); border-left: 8px solid #ea580c; padding: 32px 76px; border-radius: 8px; backdrop-filter: blur(20px); box-shadow: 0 32px 80px rgba(0,0,0,0.95); max-width: 2880px; }
+    .subtitle-text { color: #f8fafc; font-size: 52px; font-weight: 500; letter-spacing: 1.2px; line-height: 1.45; text-align: center; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="img5" class="hidden-img" src="../assets/images/panel_5.png" alt="Panel 5" />
+  <img id="img6" class="hidden-img" src="../assets/images/panel_6.png" alt="Panel 6" />
+  <img id="img7" class="hidden-img" src="../assets/images/panel_7.png" alt="Panel 7" />
+  <img id="img8" class="hidden-img" src="../assets/images/panel_8.png" alt="Panel 8" />
+  <canvas id="c" width="3840" height="2160"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div id="subText" class="subtitle-text">Before we get to what happened next, you need to understand how this building worked...</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 3840, H = 2160;
+    const DURATION = 15.0;
+    const img5 = document.getElementById('img5');
+    const img6 = document.getElementById('img6');
+    const img7 = document.getElementById('img7');
+    const img8 = document.getElementById('img8');
+    const subText = document.getElementById('subText');
+
+    window.film = {
+      frame(t) {
+        ctx.fillStyle = '#010306';
+        ctx.fillRect(0, 0, W, H);
+
+        if (t < 5.0) {
+          subText.textContent = "Before we get to what happened next, you need to understand how this building worked. In the autumn of 2023, I took a temporary night-shift security contract at a decommissioned medical records and logistics facility outside town.";
+        } else if (t < 9.0) {
+          subText.textContent = "Four floors of concrete corridors, rows of steel filing cabinets...";
+        } else if (t < 12.0) {
+          subText.textContent = "...sit at the front desk from 10:00 PM to 6:00 AM...";
+        } else {
+          subText.textContent = "...check the perimeter doors every two hours, and keep vandals out.";
+        }
+
+        let activeImg = img5;
+        let pStart = 0.0, pDur = 5.0;
+        let moveType = 'drone_pan';
+
+        if (t < 5.0) {
+          activeImg = img5; pStart = 0.0; pDur = 5.0; moveType = 'drone_pan';
+        } else if (t < 9.0) {
+          activeImg = img6; pStart = 5.0; pDur = 4.0; moveType = 'tracking_push';
+        } else if (t < 12.0) {
+          activeImg = img7; pStart = 9.0; pDur = 3.0; moveType = 'desk_pan';
+        } else {
+          activeImg = img8; pStart = 12.0; pDur = 3.0; moveType = 'bay_tilt';
+        }
+
+        const localProg = (t - pStart) / pDur;
+        ctx.save();
+
+        let scale = 1.0;
+        let panX = 0, panY = 0;
+
+        if (moveType === 'drone_pan') {
+          scale = 1.05;
+          panX = (localProg - 0.5) * 80;
+        } else if (moveType === 'tracking_push') {
+          scale = 1.0 + localProg * 0.08;
+        } else if (moveType === 'desk_pan') {
+          scale = 1.04;
+          panX = (0.5 - localProg) * 50;
+        } else if (moveType === 'bay_tilt') {
+          scale = 1.06;
+          panY = (localProg - 0.5) * 70;
+        }
+
+        ctx.translate(W / 2 + panX, H / 2 + panY);
+        ctx.scale(scale, scale);
+        ctx.translate(-W / 2, -H / 2);
+
+        if (activeImg && activeImg.complete) {
+          ctx.drawImage(activeImg, 0, 0, W, H);
+        }
+        ctx.restore();
+
+        // 4K Crossfade dissolve
+        const cutPoints = [5.0, 9.0, 12.0];
+        for (const cp of cutPoints) {
+          if (t >= cp && t <= cp + 0.35) {
+            const alpha = 1.0 - (t - cp) / 0.35;
+            ctx.fillStyle = 'rgba(0, 0, 0, ' + (alpha * 0.85) + ')';
+            ctx.fillRect(0, 0, W, H);
+          }
+        }
+
+        // 4K Vignette
+        const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.65);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(0.7, 'rgba(1, 6, 12, 0.45)');
+        vig.addColorStop(1, 'rgba(0, 2, 5, 0.88)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        // 4K grain
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        for (let i = 0; i < 240; i++) {
+          const gx = (Math.sin(t * 35 + i * 29) * 0.5 + 0.5) * W;
+          const gy = (Math.cos(t * 25 + i * 41) * 0.5 + 0.5) * H;
+          ctx.fillRect(gx, gy, 3, 3);
+        }
+      }
+    };
+  </script>
+</body>
+</html>

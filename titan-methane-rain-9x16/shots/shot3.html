@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #02040a; }
+    canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+    #hud { z-index: 2; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="bg" width="1080" height="1920"></canvas>
+  <canvas id="hud" width="1080" height="1920"></canvas>
+  <script type="module">
+    import * as S from './shared.js';
+    const W = S.W, H = S.H;
+    const bg = document.getElementById('bg').getContext('2d');
+    const hud = document.getElementById('hud').getContext('2d');
+
+    let imgDrop = null, _initP = null;
+    function loadImg(src) {
+      return new Promise((res) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = src;
+      });
+    }
+    async function init() {
+      if (_initP) return _initP;
+      _initP = (async () => {
+        imgDrop = await loadImg('../assets/images/titan_drop.jpg');
+      })();
+      return _initP;
+    }
+
+    const s03Start = S.BEATS.shots.s03.start;
+    const s03Dur = S.BEATS.shots.s03.end - s03Start;
+
+    function drawCombustionTrap(ctx, localT, alpha) {
+      if (alpha <= 0.01) return;
+      const u = S.clamp((localT - 5.2) / 5.5);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Dark explosive hazard atmosphere
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.52, 40, W * 0.5, H * 0.52, 720);
+      bg.addColorStop(0, u > 0.45 ? 'rgba(220, 38, 38, 0.36)' : 'rgba(18, 28, 48, 0.72)');
+      bg.addColorStop(1, '#02040a');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Left node: O2 Suit Leak vs Right node: CH4 Fuel Sky
+      const cx = W * 0.5, cy = H * 0.53;
+      const sparkU = S.smoothstep(0.38, 0.58, u);
+
+      // Suit O2 tank / leak stream
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(80, cy - 105, 380, 210, 22);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#38BDF8';
+      ctx.textAlign = 'center';
+      ctx.font = '900 36px Jost, sans-serif';
+      ctx.fillText('SUIT O₂ LEAK', 270, cy - 10);
+      ctx.font = '700 22px Jost, sans-serif';
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillText('PURE OXIDIZER', 270, cy + 36);
+
+      // Titan CH4 Fuel Sky
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+      ctx.strokeStyle = '#F59E0B';
+      ctx.beginPath();
+      ctx.roundRect(W - 460, cy - 105, 380, 210, 22);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#F59E0B';
+      ctx.font = '900 36px Jost, sans-serif';
+      ctx.fillText('CH₄ FUEL SKY', W - 270, cy - 10);
+      ctx.font = '700 22px Jost, sans-serif';
+      ctx.fillStyle = '#FEF08A';
+      ctx.fillText('0% OXYGEN', W - 270, cy + 36);
+
+      // Center spark burst when leak meets methane sky
+      if (sparkU > 0.02) {
+        const sr = 40 + sparkU * 230;
+        const fg = ctx.createRadialGradient(cx, cy, 4, cx, cy, sr);
+        fg.addColorStop(0, '#FFFFFF');
+        fg.addColorStop(0.28, '#FACC15');
+        fg.addColorStop(0.62, 'rgba(239, 68, 68, 0.85)');
+        fg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, sr, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 40px Jost, sans-serif';
+        ctx.fillText('⚡ IGNITION', cx, cy + 205);
+      }
+
+      ctx.restore();
+    }
+
+    window.film = {
+      width: W, height: H,
+      async frame(localT) {
+        await init();
+        const t = Math.max(0, localT);
+        const absT = s03Start + t;
+
+        bg.fillStyle = '#02040a';
+        bg.fillRect(0, 0, W, H);
+
+        // 0.0 -> 5.6s: Chekhov's Gun payoff — frozen granite-hard ice boulders & drop impact
+        if (t < 6.0) {
+          const a = 1.0 - S.smoothstep(5.0, 5.9, t);
+          if (imgDrop && imgDrop.width) {
+            S.drawCover(bg, imgDrop, imgDrop.width, imgDrop.height, 1.08 + t * 0.025, 0, 140, a);
+          }
+        }
+
+        // 5.0 -> 11.4s: Oxygen leak vs Methane fuel sky combustion trap
+        if (t >= 5.0 && t < 11.6) {
+          const aIn = S.smoothstep(5.0, 5.7, t);
+          const aOut = 1.0 - S.smoothstep(10.8, 11.55, t);
+          drawCombustionTrap(bg, t, Math.min(aIn, aOut));
+        }
+
+        // 10.8 -> end: Quiet return to macro slow drop splashing beside shoreline ice
+        if (t >= 10.8 && imgDrop && imgDrop.width) {
+          const a = S.smoothstep(10.8, 11.4, t);
+          S.drawCover(bg, imgDrop, imgDrop.width, imgDrop.height, 1.12 + (t - 10.8) * 0.02, 0, 0, a);
+        }
+
+        const isFire = t >= 5.2;
+        const callout = isFire ? {
+          kicker: 'INVERTED COMBUSTION TRAP',
+          title: 'YOU ARE THE MATCH',
+          tag: 'ZERO OXYGEN IN SKY',
+          accent: '#EF4444',
+          alpha: S.smoothstep(5.2, 5.6, t),
+          y: 255,
+        } : {
+          kicker: 'SURFACE GEOLOGY // -179°C',
+          title: 'ROCK-HARD ICE',
+          tag: 'HARDER THAN GRANITE',
+          accent: '#38BDF8',
+          alpha: 1.0,
+          y: 255,
+        };
+
+        S.drawHUD(hud, absT, callout);
+
+        // Clean 0.65s fade to black at end
+        if (t >= s03Dur - 0.65) {
+          const fade = S.smoothstep(s03Dur - 0.65, s03Dur, t);
+          hud.fillStyle = `rgba(0,0,0,${fade})`;
+          hud.fillRect(0, 0, W, H);
+        }
+      }
+    };
+  </script>
+</body>
+</html>

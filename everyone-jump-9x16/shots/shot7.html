@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050A1F; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+  <script src="../assets/shared.js"></script>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const C = document.getElementById('c');
+    const ctx = C.getContext('2d');
+    const SHOT_START = 42.409;
+    const {
+      W, H, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawEarth, drawCoffeeCup, drawGlassCard,
+      drawAlertPill, drawStarFlare, drawVignette, drawCaption
+    } = window.JumpFX;
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawSpaceBg(ctx, absT, 'chill');
+
+        const camScale = lerp(1.00, 1.06, easeInOut(clamp(t / 5.295)));
+        ctx.save();
+        ctx.translate(W * 0.5, 810);
+        ctx.scale(camScale, camScale);
+        ctx.translate(-W * 0.5, -810);
+
+        // Top Victory Scoreboard Card
+        const sbS = easeOutBack(clamp((t - 0.10) / 0.42));
+        drawGlassCard(ctx, 130, 140, 820, 200, '#10B981', sbS);
+        ctx.save();
+        ctx.translate(W * 0.5, 240);
+        ctx.scale(sbS, sbS);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#6EE7B7';
+        ctx.font = '800 22px Jost, sans-serif';
+        ctx.fillText('FINAL SCOREBOARD', 0, -54);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 48px Jost, sans-serif';
+        ctx.fillText('GRAVITY: 1   ·   HUMANS: 0', 0, -2);
+        ctx.fillStyle = '#FDE68A';
+        ctx.font = '800 24px Jost, sans-serif';
+        ctx.fillText('COFFEE SPILLED: 0.00 MILLILITERS', 0, 52);
+        ctx.restore();
+
+        // Hero chill Earth wearing Deal-With-It sunglasses!
+        const earthY = 785 + Math.sin(t * 1.4) * 12;
+        drawEarth(ctx, 430, earthY, 265, absT, 'cool', 1);
+
+        // Earth holding a crisp un-spilled morning coffee mug beside it
+        const mugPop = easeOutBack(clamp((t - 0.65) / 0.55));
+        if (mugPop > 0) {
+          drawCoffeeCup(ctx, 810, earthY + 55, 1.65 * clamp(mugPop, 0, 1.05), absT);
+        }
+
+        // Glinting celebration star flares
+        const f1 = Math.max(0, Math.sin(t * 4.5));
+        const f2 = Math.max(0, Math.sin(t * 4.2 + 2.0));
+        drawStarFlare(ctx, 535, earthY - 75, 64 * f1, '#FFFFFF', 0.85);
+        drawStarFlare(ctx, 845, earthY - 50, 54 * f2, '#FDE68A', 0.85);
+
+        ctx.restore();
+
+        // Closing pill right above caption safe area
+        drawAlertPill(ctx, W * 0.5, 1235, 'BETTER LUCK NEXT TIME, HUMANITY', '#0EA5E9', '#FFFFFF', easeOutBack(clamp((t - 1.2) / 0.45)));
+
+        drawVignette(ctx, 0.22);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

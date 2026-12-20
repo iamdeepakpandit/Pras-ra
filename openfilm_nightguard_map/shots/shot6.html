@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 6: Camera 4 POV (The Reveal) (character_evolution)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #0c0a09;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .hud-meta {
+      position: absolute;
+      top: 40px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: rgba(234, 88, 12, 0.85);
+      border-bottom: 1px solid rgba(234, 88, 12, 0.3);
+      padding-bottom: 12px;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 60px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(12, 10, 9, 0.92);
+      border-left: 4px solid #ea580c;
+      padding: 16px 38px;
+      border-radius: 4px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 36px rgba(0,0,0,0.9);
+      max-width: 1450px;
+    }
+    .subtitle-text {
+      color: #f8fafc;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-meta">
+    <span>THE NIGHT GUARD ARCHIVES // SHOT_06</span>
+    <span>STYLE: CHARACTER_EVOLUTION // CARTOGRAPHIC BLUEPRINT</span>
+  </div>
+
+  <canvas id="c" width="1920" height="1080"></canvas>
+
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">Because I’m looking at Camera 4 right now... and there is a woman standing two inches on the other side of that glass, staring directly at your face.</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    // Hard cut to black at t > 10.7s
+    if (t > 10.7) {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
+
+    // High-contrast archival ink & CCTV texture
+    ctx.fillStyle = '#0c0a09';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+
+    // Ancient Spectral Entity Glyph morphing into terrifying woman silhouette
+    const morphP = Math.min(t / 4.0, 1.0);
+
+    // Glass dividing pane in center
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(0, -380); ctx.lineTo(0, 380); ctx.stroke();
+
+    // Narrator on left (in ink)
+    ctx.fillStyle = '#475569';
+    ctx.beginPath(); ctx.arc(-140, -40, 50, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-180, 20, 80, 180);
+
+    // THE HORROR: Pale Entity pressed against the other side of glass (right side)
+    ctx.save();
+    ctx.fillStyle = '#f8fafc';
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = 25;
+    ctx.beginPath(); ctx.arc(60, -40, 48, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Dark unblinking hollow eye sockets
+    ctx.fillStyle = '#000000';
+    ctx.beginPath(); ctx.arc(48, -45, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(72, -45, 9, 0, Math.PI * 2); ctx.fill();
+
+    // Entity body silhouette
+    ctx.fillStyle = '#1c1917';
+    ctx.fillRect(25, 10, 80, 220);
+    ctx.restore();
+
+    ctx.restore();
+
+    // CCTV Telemetry HUD
+    ctx.fillStyle = '#ea580c';
+    ctx.font = '700 24px "Courier New", monospace';
+    ctx.fillText('CAM 04 - EAST WING // OPTICAL TARGET ACQUIRED', 100, 100);
+    const secs = (14 + Math.floor(t)).toString().padStart(2, '0');
+    ctx.fillText(`2023-10-18 03:14:${secs} AM // PROXIMITY: 2 INCHES`, 100, 140);
+  }
+};
+
+
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = (now - st) / 1000;
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

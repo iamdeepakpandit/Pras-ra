@@ -1,0 +1,239 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #f2f3e8;
+      font-family: "Inter", sans-serif;
+    }
+    .s05-paper-grain {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.014) 0px,
+        rgba(0, 0, 0, 0.014) 2px,
+        transparent 2px,
+        transparent 5px
+      );
+      pointer-events: none;
+    }
+    .s05-page-stage {
+      position: absolute;
+      inset: 0;
+      padding: 200px 68px 260px 68px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      transform-origin: 50% 62%;
+    }
+    .s05-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      background: #cbe8d0;
+      color: #165c32;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 34px;
+    }
+    .s05-hero {
+      font-family: "Playfair Display", serif;
+      font-size: 110px;
+      font-weight: 700;
+      line-height: 0.96;
+      letter-spacing: -0.03em;
+      color: #141715;
+    }
+    .s05-hero-em {
+      color: var(--accentGreen, #196f3d);
+      font-style: italic;
+      display: block;
+    }
+    .s05-sub {
+      margin-top: 28px;
+      font-size: 30px;
+      line-height: 1.38;
+      color: #3f4440;
+      font-weight: 400;
+      max-width: 880px;
+    }
+    .s05-sub strong {
+      color: #141715;
+      font-weight: 700;
+    }
+    .s05-wash-card {
+      margin-top: 30px;
+      align-self: center;
+      width: 310px;
+      border-radius: 12px;
+      overflow: hidden;
+      mix-blend-mode: multiply;
+      opacity: 0.94;
+    }
+    .s05-wash-card img {
+      width: 100%;
+      display: block;
+    }
+    .s05-form-wrap {
+      margin-top: 26px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .s05-input-row {
+      width: 100%;
+      height: 104px;
+      background: #ffffff;
+      border: 2px solid #cbd2c9;
+      border-radius: 10px;
+      display: flex;
+      align-items: stretch;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+    }
+    .s05-url-field {
+      flex: 1;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 32px;
+      color: #111827;
+    }
+    .s05-caret {
+      display: inline-block;
+      width: 3px;
+      height: 36px;
+      background: #141715;
+      margin-left: 4px;
+    }
+    .s05-cta-btn {
+      padding: 0 34px;
+      background: var(--accentGreen, #196f3d);
+      color: #ffffff;
+      font-family: "Inter", sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .s05-channels-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      letter-spacing: 0.12em;
+      color: #6b7268;
+    }
+    .s05-ch-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Inter", sans-serif;
+      font-weight: 800;
+      font-size: 22px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    }
+    .s05-zoom-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(0, 0, 0, 0.42) 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s05" data-width="1080" data-height="1920">
+    <div class="s05-paper-grain" data-layout-ignore="true"></div>
+
+    <div id="s05-stage" class="s05-page-stage" data-layout-allow-overflow="true">
+      <div class="s05-badge">• Backed By YC • General Catalyst • Capital One Ventures</div>
+
+      <h1 class="s05-hero">
+        <span id="s05-h1">Paste your</span>
+        <span id="s05-h2" class="s05-hero-em">website.</span>
+        <span id="s05-h3">Print money.</span>
+      </h1>
+
+      <p id="s05-sub" class="s05-sub">
+        We find companies that need your product and hit them across
+        <strong>email, LinkedIn, and phone</strong>
+      </p>
+
+      <div id="s05-wash" class="s05-wash-card">
+        <img src="assets/plates/washington.png" alt="Washington" />
+      </div>
+
+      <div id="s05-form" class="s05-form-wrap">
+        <div class="s05-input-row">
+          <div class="s05-url-field">
+            <span id="s05-url-text"></span><span id="s05-caret" class="s05-caret"></span>
+          </div>
+          <div id="s05-btn" class="s05-cta-btn">Print Money →</div>
+        </div>
+        <div class="s05-channels-row">
+          <span>3 CHANNELS</span>
+          <div class="s05-ch-icon" style="background:#ffffff; color:#ea4335;">M</div>
+          <div class="s05-ch-icon" style="background:#0a66c2; color:#ffffff;">in</div>
+          <div class="s05-ch-icon" style="background:#111111; color:#22c55e;">✆</div>
+          <span>ZERO SETUP</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="s05-vig" class="s05-zoom-vignette" data-layout-ignore="true"></div>
+  </div>
+
+  <script>
+    const urlStr = "https://ramp.com";
+    const urlEl = document.getElementById("s05-url-text");
+    const tl = gsap.timeline({ paused: true });
+    // Quick word reveal matching f404..f412
+    tl.fromTo("#s05-h1", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.12 }, 0);
+    tl.fromTo("#s05-h2", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.12 }, 0.12);
+    tl.fromTo("#s05-h3", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.12 }, 0.24);
+    tl.fromTo("#s05-sub", { opacity: 0 }, { opacity: 1, duration: 0.16 }, 0.36);
+    tl.fromTo("#s05-form", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.18 }, 0.45);
+    tl.fromTo("#s05-wash", { opacity: 0, scale: 0.96 }, { opacity: 0.94, scale: 1, duration: 0.2 }, 0.1);
+
+    // Punch-in cleanly without clipping edges at 14.381s global = 0.934s local
+    tl.to("#s05-stage", { scale: 1.03, y: -380, duration: 0.22, ease: "power3.inOut" }, 0.934);
+    tl.to("#s05-vig", { opacity: 1, duration: 0.22 }, 0.934);
+    tl.to("#s05-stage", { scale: 1.06, y: -395, duration: 1.74, ease: "none" }, 1.16);
+
+    // Type https://ramp.com
+    const typeState = { n: 0 };
+    tl.fromTo(
+      typeState,
+      { n: 0 },
+      {
+        n: urlStr.length,
+        duration: 1.1,
+        ease: "none",
+        onUpdate: () => {
+          urlEl.textContent = urlStr.slice(0, Math.round(typeState.n));
+        },
+      },
+      1.05,
+    );
+    // Button click pulse
+    tl.to("#s05-btn", { scale: 0.95, duration: 0.08 }, 2.35);
+    tl.to("#s05-btn", { scale: 1.0, duration: 0.1 }, 2.43);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["s05"] = tl;
+  </script>
+</template>

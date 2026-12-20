@@ -1,0 +1,115 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>*{margin:0;padding:0}body{background:#050a14;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=1080,H=1920,cx=W/2,cy=H/2;
+const DUR=12;
+// Star field
+const stars=Array.from({length:300},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.8+0.3,twinkle:Math.random()*Math.PI*2}));
+// Jupiter's moons orbit data for context
+const EUROPA_COLOR_OUTER='#c8daf5', EUROPA_COLOR_MID='#8ab4d8', EUROPA_COLOR_CRACK='#38bdf8';
+
+window.film={frame(t){
+  ctx.clearRect(0,0,W,H);
+  const scale=1+t/DUR*0.06;
+  ctx.save(); ctx.translate(cx,cy); ctx.scale(scale,scale); ctx.translate(-cx,-cy);
+
+  // Deep space bg gradient
+  const bg=ctx.createRadialGradient(cx,cy*0.6,0,cx,cy,H*0.7);
+  bg.addColorStop(0,'#0a1628'); bg.addColorStop(1,'#050a14');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  // Stars
+  stars.forEach(s=>{
+    const tw=0.5+0.5*Math.sin(s.twinkle+t*2);
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r*tw,0,Math.PI*2);
+    ctx.fillStyle=`rgba(200,218,245,${0.4+0.6*tw})`; ctx.fill();
+  });
+
+  // Jupiter silhouette in background (distant)
+  const jup=ctx.createRadialGradient(W*0.1,H*0.12,20,W*0.1,H*0.12,180);
+  jup.addColorStop(0,'#c8a46e'); jup.addColorStop(0.5,'#b8864a'); jup.addColorStop(1,'rgba(60,30,10,0)');
+  ctx.fillStyle=jup; ctx.beginPath(); ctx.arc(W*0.1,H*0.12,180,0,Math.PI*2); ctx.fill();
+  // Jupiter bands
+  for(let b=0;b<5;b++){
+    ctx.beginPath(); ctx.arc(W*0.1,H*0.12,180,Math.PI*(0.2+b*0.12),Math.PI*(0.08+b*0.12));
+    ctx.strokeStyle='rgba(100,60,20,0.3)'; ctx.lineWidth=12+b*5; ctx.stroke();
+  }
+  ctx.font='bold 18px sans-serif'; ctx.fillStyle='rgba(200,160,80,0.6)';
+  ctx.textAlign='center'; ctx.fillText('JUPITER — 628,300 km',W*0.1,H*0.12+200);
+
+  // Europa planet
+  const ep=t/DUR; const ecy=cy-100+ep*20;
+  const euroGrad=ctx.createRadialGradient(cx-60,ecy-80,20,cx,ecy,320);
+  euroGrad.addColorStop(0,'#ddeeff'); euroGrad.addColorStop(0.4,'#b8d4f0'); euroGrad.addColorStop(0.75,'#7aaecc'); euroGrad.addColorStop(1,'#1e3a5f');
+  ctx.beginPath(); ctx.arc(cx,ecy,320,0,Math.PI*2); ctx.fillStyle=euroGrad; ctx.fill();
+
+  // Ice crack network (Skill 1 — dynamic overlay)
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,ecy,320,0,Math.PI*2); ctx.clip();
+  const cracks=[[cx-80,ecy-200,cx+120,ecy+100],[cx+60,ecy-180,cx-200,ecy+200],
+    [cx-200,ecy+50,cx+250,ecy-80],[cx+100,ecy+150,cx-150,ecy-100]];
+  cracks.forEach((c,i)=>{
+    const prog=Math.min(1,(t-i*0.5)/3);
+    ctx.beginPath(); ctx.moveTo(c[0],c[1]);
+    ctx.lineTo(c[0]+(c[2]-c[0])*prog, c[1]+(c[3]-c[1])*prog);
+    ctx.strokeStyle=`rgba(56,189,248,${0.6+Math.sin(t*3+i)*0.3})`;
+    ctx.lineWidth=2+i%2*2; ctx.shadowBlur=12; ctx.shadowColor='#38bdf8'; ctx.stroke();
+    ctx.shadowBlur=0;
+  });
+  ctx.restore();
+
+  // Atmosphere glow
+  const atmGlow=ctx.createRadialGradient(cx,ecy,300,cx,ecy,360);
+  atmGlow.addColorStop(0,'rgba(56,189,248,0.0)'); atmGlow.addColorStop(0.6,'rgba(56,189,248,0.08)'); atmGlow.addColorStop(1,'rgba(56,189,248,0)');
+  ctx.fillStyle=atmGlow; ctx.beginPath(); ctx.arc(cx,ecy,360,0,Math.PI*2); ctx.fill();
+
+  // Spacecraft approaching (Skill 1 — approach scene)
+  const shipY=H*0.1 + (cy-320-H*0.1) * Math.min(1,(t/DUR)*1.4);
+  const shipScale=0.5+Math.min(1,(t/DUR)*1.4)*0.5;
+  ctx.save(); ctx.translate(cx, shipY); ctx.scale(shipScale,shipScale);
+  // Body
+  ctx.fillStyle='#e2e8f0'; ctx.beginPath();
+  ctx.roundRect(-20,-50,40,80,8); ctx.fill();
+  ctx.fillStyle='#f97316';
+  ctx.fillRect(-20,-20,40,12);
+  // Engine glow
+  const eng=ctx.createRadialGradient(0,40,0,0,40,30);
+  eng.addColorStop(0,'rgba(56,189,248,0.9)'); eng.addColorStop(1,'rgba(56,189,248,0)');
+  ctx.fillStyle=eng; ctx.beginPath(); ctx.arc(0,40,30+Math.sin(t*8)*5,0,Math.PI*2); ctx.fill();
+  // Solar panels
+  ctx.fillStyle='#1e40af'; ctx.fillRect(-80,-15,55,20); ctx.fillRect(25,-15,55,20);
+  ctx.fillStyle='rgba(255,255,255,0.2)';
+  for(let p=0;p<5;p++){ctx.fillRect(-80+p*11,-15,2,20); ctx.fillRect(25+p*11,-15,2,20);}
+  ctx.restore();
+
+  // HUD overlay (Skill 1)
+  const hudY=Math.min(1,t/0.8);
+  ctx.save(); ctx.globalAlpha=hudY;
+  // Top title bar
+  ctx.fillStyle='rgba(5,10,20,0.85)'; ctx.fillRect(40,60,W-80,90);
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1.5; ctx.strokeRect(40,60,W-80,90);
+  ctx.shadowBlur=15; ctx.shadowColor='#38bdf8';
+  ctx.fillStyle='#38bdf8'; ctx.font='900 38px "Arial Black", sans-serif'; ctx.textAlign='center';
+  ctx.fillText('LANDING ON EUROPA', cx, 118);
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#7dd3fc'; ctx.font='bold 22px sans-serif';
+  ctx.fillText("JUPITER'S ICY OCEAN MOON", cx, 142);
+
+  // Data HUD bottom
+  ctx.fillStyle='rgba(5,10,20,0.85)'; ctx.fillRect(40,H-200,W-80,150);
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1; ctx.strokeRect(40,H-200,W-80,150);
+  const vel=Math.floor(t/DUR*21000);
+  const dist=Math.floor(2400-t/DUR*2400);
+  ctx.fillStyle='#38bdf8'; ctx.font='bold 20px sans-serif'; ctx.textAlign='left';
+  ctx.fillText(`⬇ APPROACH VELOCITY: ${vel.toLocaleString()} km/h`, 70, H-158);
+  ctx.fillText(`📡 DISTANCE TO SURFACE: ${dist.toLocaleString()} km`, 70, H-120);
+  ctx.fillStyle='#f59e0b';
+  ctx.fillText(`🌊 SUB-ICE OCEAN DEPTH: ~100 km`, 70, H-82);
+  ctx.restore();
+
+  ctx.restore();
+}};
+</script></body></html>
+

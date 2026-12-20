@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-arrhenius" src="../assets/images/arrhenius.jpg" style="display:none" />
+<img id="img-hoyle" src="../assets/images/hoyle.jpg" style="display:none" />
+<img id="img-wick" src="../assets/images/wickramasinghe.jpg" style="display:none" />
+<img id="img-crick" src="../assets/images/crick.jpg" style="display:none" />
+<img id="spr-bennu-spin" src="../assets/sprites/bennu_spin.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s03.start;
+const SHOT_DUR = D.BEATS.shots.s03.end - SHOT_START;
+const L5_START = D.BEATS.lines[5].start - SHOT_START;
+const L6_START = D.BEATS.lines[6].start - SHOT_START;
+const L7_START = D.BEATS.lines[7].start - SHOT_START;
+const L8_START = D.BEATS.lines[8].start - SHOT_START;
+
+const imgArrh = document.getElementById('img-arrhenius');
+const imgHoyle = document.getElementById('img-hoyle');
+const imgWick = document.getElementById('img-wick');
+const imgCrick = document.getElementById('img-crick');
+const sprBennuSpin = document.getElementById('spr-bennu-spin');
+
+function drawScientistCard(x, y, w, h, rot, imgEl, name, sub, stamp, reveal, focus, biasY) {
+  if (reveal <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = reveal * D.lerp(0.55, 1.0, focus);
+  const slideY = D.lerp(56, 0, D.easeOutCubic(reveal));
+  const scale = D.lerp(0.95, 1.02, focus);
+  ctx.translate(x + w * 0.5, y + h * 0.5 + slideY);
+  ctx.scale(scale, scale);
+  ctx.translate(-(x + w * 0.5), -(y + h * 0.5));
+
+  D.drawArchivalDossier(ctx, x, y, w, h, rot, {
+    headerTag: 'PANSPERMIA ARCHIVE',
+    stamp: stamp,
+    stampColor: '#B91C1C'
+  });
+
+  // Portrait mounted cleanly
+  D.drawArchivalPhoto(ctx, imgEl, x + w * 0.5, y + 235, 132, biasY, {
+    sepia: stamp === '1903',
+    ringColor: focus > 0.8 ? '#F59E0B' : '#94A3B8'
+  });
+
+  // Clean bold portrait name tag inside lower paper margin (2-line safe for long names)
+  ctx.fillStyle = '#0F172A';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (name.length > 20) {
+    const parts = name.split(' ');
+    ctx.font = '800 24px Jost, sans-serif';
+    ctx.fillText(parts[0], x + w * 0.5, y + 398);
+    ctx.fillText(parts.slice(1).join(' '), x + w * 0.5, y + 426);
+    if (sub) {
+      ctx.fillStyle = '#B45309';
+      ctx.font = '700 14px monospace';
+      ctx.fillText(sub, x + w * 0.5, y + 462);
+    }
+  } else {
+    ctx.font = '800 28px Jost, sans-serif';
+    ctx.fillText(name, x + w * 0.5, y + 412);
+    if (sub) {
+      ctx.fillStyle = '#B45309';
+      ctx.font = '700 15px monospace';
+      ctx.fillText(sub, x + w * 0.5, y + 448);
+    }
+  }
+  ctx.restore();
+}
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    D.drawCosmicNoirBg(ctx, absT, { driftX: -t * 7.5, driftY: -t * 1.8, nebula: 0.9, grid: 0.032, bokeh: 0.95 });
+
+    // Subtle real Bennu rotation plate drifting behind during final skepticism line L8
+    const bBgA = D.smoothstep(L8_START - 0.5, SHOT_DUR, t) * 0.42;
+    if (bBgA > 0.01) {
+      D.drawVideoSprite(ctx, sprBennuSpin, 8, 6, 48, D.invlerp(L8_START - 0.5, SHOT_DUR, t),
+        0, 0, D.W, D.H, { alpha: bBgA, tint: 'rgba(2, 6, 16, 0.58)' });
+    }
+
+    const p1 = D.easeOutCubic(D.invlerp(L5_START, L5_START + 0.8, t));
+    const p2 = D.easeOutCubic(D.invlerp(L6_START - 0.1, L6_START + 0.75, t));
+    const p2b = D.easeOutCubic(D.invlerp(L6_START + 1.5, L6_START + 2.3, t));
+    const p3 = D.easeOutCubic(D.invlerp(L7_START - 0.1, L7_START + 0.75, t));
+
+    const f1 = t < L6_START ? 1.0 : 0.42;
+    const f2 = (t >= L6_START - 0.1 && t < L7_START) ? 1.0 : (t >= L7_START ? 0.42 : 0.0);
+    const f3 = t >= L7_START - 0.1 ? (t < L8_START ? 1.0 : 0.72) : 0.0;
+
+    // Warm spotlight behind currently mentioned scientist
+    const spotX = t < L6_START ? 310 : (t < L7_START ? 960 : 1610);
+    const spotG = ctx.createRadialGradient(spotX, 460, 40, spotX, 460, 560);
+    spotG.addColorStop(0, 'rgba(245, 158, 11, 0.16)');
+    spotG.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    ctx.fillStyle = spotG;
+    ctx.fillRect(0, 0, D.W, D.H);
+
+    // Subtle cosmic thread linking scientists across 4 evenly spaced columns
+    if (p2 > 0.2) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.moveTo(430, 420);
+      ctx.lineTo(D.lerp(430, 810, p2), 420);
+      if (p2b > 0.1) ctx.lineTo(D.lerp(810, 1180, p2b), 420);
+      if (p3 > 0.1) ctx.lineTo(D.lerp(1180, 1590, p3), 420);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // 4 clean archival scientist portraits (zero overlap, 1920px wide stage)
+    drawScientistCard(105,  220, 385, 505, -1.6, imgArrh,  'SVANTE ARRHENIUS',      'NOBEL CHEMIST · SWEDEN', '1903', p1,  f1, -0.08);
+    drawScientistCard(545,  200, 385, 505,  1.1, imgHoyle, 'FRED HOYLE',            'ASTROPHYSICIST · UK',    '1974', p2,  f2, -0.10);
+    drawScientistCard(985,  230, 385, 505, -0.9, imgWick,  'CHANDRA WICKRAMASINGHE','ASTROBIOLOGIST',         '1974', p2b, f2, -0.08);
+    drawScientistCard(1425, 210, 385, 505,  1.5, imgCrick, 'FRANCIS CRICK',         'DNA CO-DISCOVERER',      '1973', p3,  f3, -0.06);
+
+    // Glowing DNA Helix blueprint emblem above Crick when DNA line plays
+    if (p3 > 0.05) {
+      D.drawMoleculeNodes(ctx, 1618, 130, 56, [
+        { code: 'D', color: '#38BDF8', glow: 'rgba(56,189,248,0.55)', radius: 14 },
+        { code: 'N', color: '#34D399', glow: 'rgba(52,211,153,0.55)', radius: 14 },
+        { code: 'A', color: '#FBBF24', glow: 'rgba(251,191,36,0.55)', radius: 14 },
+      ], absT * 1.4, { alpha: p3 * 0.9 });
+    }
+
+    // Active short speaker badge at bottom matching exact VO timing (short captions rule!)
+    let activeTitle = '', activeSub = '';
+    if (t < L6_START) {
+      activeTitle = 'SVANTE ARRHENIUS'; activeSub = 'PROPOSED PANSPERMIA · 1903';
+    } else if (t < L6_START + 1.8) {
+      activeTitle = 'FRED HOYLE'; activeSub = 'COMETARY PANSPERMIA';
+    } else if (t < L7_START) {
+      activeTitle = 'CHANDRA WICKRAMASINGHE'; activeSub = 'INTERSTELLAR DUST BIOLOGY';
+    } else if (t < L8_START) {
+      activeTitle = 'FRANCIS CRICK'; activeSub = 'DIRECTED PANSPERMIA · DNA';
+    }
+    const badgeA = activeTitle ? 1.0 : 0.0;
+    D.drawShortBadge(ctx, activeTitle, activeSub, D.W * 0.5, 865, badgeA, { accent: '#F59E0B' });
+
+    D.drawDocCaption(ctx, absT);
+    D.drawFilmGrain(ctx, absT, 0.022);
+  }
+};
+</script>
+</body>
+</html>

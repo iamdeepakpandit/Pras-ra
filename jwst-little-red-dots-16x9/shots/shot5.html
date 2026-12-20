@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1920px; height: 1080px; overflow: hidden; background: #02040a; }
+    canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+    #hud { z-index: 2; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="bg" width="1920" height="1080"></canvas>
+  <canvas id="hud" width="1920" height="1080"></canvas>
+  <script type="module">
+    import * as S from './shared.js';
+    const W = S.W, H = S.H;
+    const bg = document.getElementById('bg').getContext('2d');
+    const hud = document.getElementById('hud').getContext('2d');
+
+    let vidMw = null, vidBh = null, imgDeep = null, _initP = null;
+    async function init() {
+      if (_initP) return _initP;
+      _initP = (async () => {
+        [vidMw, vidBh, imgDeep] = await Promise.all([
+          S.loadVid('../assets/clips/real_milky_way.mp4'),
+          S.loadVid('../assets/clips/real_bh_swirl.mp4'),
+          S.loadImg('../assets/images/jwst_deep_field.jpg'),
+        ]);
+      })();
+      return _initP;
+    }
+
+    const s05Start = S.BEATS.shots.s05.start;
+    const s05Dur = S.BEATS.shots.s05.end - s05Start;
+
+    window.film = {
+      width: W, height: H,
+      async frame(localT) {
+        await init();
+        const t = Math.max(0, localT);
+        const absT = s05Start + t;
+        bg.fillStyle = '#02040a';
+        bg.fillRect(0, 0, W, H);
+
+        // 0.0 -> 5.8s: Sweeping real Milky Way core clip
+        if (t < 6.2) {
+          const a = 1.0 - S.smoothstep(5.1, 6.1, t);
+          if (vidMw && vidMw.videoWidth) {
+            await S.seekVideoSafe(vidMw, t * 0.72);
+            S.drawCover(bg, vidMw, vidMw.videoWidth, vidMw.videoHeight, 1.04 + t * 0.016, 0, 0, a);
+          }
+        }
+        // 5.1 -> 10.6s: NASA Swirling Black Hole (Sagittarius A*)
+        if (t >= 5.1 && t < 11.0) {
+          const a = Math.min(S.smoothstep(5.1, 6.0, t), 1.0 - S.smoothstep(9.8, 10.8, t));
+          if (vidBh && vidBh.videoWidth) {
+            await S.seekVideoSafe(vidBh, (t - 5.1) * 0.58);
+            S.drawCover(bg, vidBh, vidBh.videoWidth, vidBh.videoHeight, 1.06 + (t - 5.1) * 0.014, 0, 0, a);
+          }
+        }
+        // 9.8 -> end: Chekhov's Gun Payoff — single crimson pixel in JWST Deep Field
+        if (t >= 9.8 && imgDeep && imgDeep.width) {
+          const a = S.smoothstep(9.8, 10.7, t);
+          S.drawCover(bg, imgDeep, imgDeep.width, imgDeep.height, 1.10 + (t - 9.8) * 0.024, 0, 0, a);
+          bg.save(); bg.globalAlpha = a;
+          bg.strokeStyle = '#EF4444'; bg.lineWidth = 3;
+          bg.beginPath(); bg.arc(318, 204, 24 + Math.sin(t * 4) * 4, 0, Math.PI * 2); bg.stroke();
+          bg.restore();
+        }
+
+        const isPayoff = t >= 10.0;
+        const callout = isPayoff ? {
+          kicker: 'CHEKHOV’S PIXEL // REWRITING TIME',
+          title: 'GROWING FASTER THAN IMAGINED',
+          tag: 'JWST DISCOVERY',
+          accent: '#EF4444',
+          alpha: S.smoothstep(10.0, 10.5, t),
+          align: 'left',
+        } : {
+          kicker: 'SAGITTARIUS A* // MILKY WAY',
+          title: 'VIOLENT COSMIC CHILDHOOD',
+          tag: 'INSIDE EVERY GALAXY',
+          accent: '#38BDF8',
+          alpha: 1.0,
+          align: 'left',
+        };
+        S.drawHUD(hud, absT, callout);
+
+        if (t >= s05Dur - 0.90) {
+          const fade = S.smoothstep(s05Dur - 0.90, s05Dur, t);
+          hud.fillStyle = `rgba(0,0,0,${fade})`;
+          hud.fillRect(0, 0, W, H);
+        }
+      }
+    };
+  </script>
+</body>
+</html>

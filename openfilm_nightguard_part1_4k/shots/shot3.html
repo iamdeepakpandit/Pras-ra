@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=3840, height=2160">
+  <title>Clip 1C: Chair Scrape in the Control Room (4K)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 3840px; height: 2160px; overflow: hidden; background: #010306; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; position: relative; }
+    canvas { position: absolute; top: 0; left: 0; width: 3840px; height: 2160px; z-index: 1; }
+    .subtitle-overlay { position: absolute; bottom: 160px; left: 0; right: 0; display: flex; justify-content: center; z-index: 20; pointer-events: none; }
+    .subtitle-box { background: rgba(2, 6, 14, 0.88); border-left: 8px solid #ea580c; padding: 32px 76px; border-radius: 8px; backdrop-filter: blur(20px); box-shadow: 0 32px 80px rgba(0,0,0,0.95); max-width: 2880px; }
+    .subtitle-text { color: #f8fafc; font-size: 52px; font-weight: 500; letter-spacing: 1.2px; line-height: 1.45; text-align: center; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/panel_3.png" alt="Panel 3" />
+  <canvas id="c" width="3840" height="2160"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">Over the radio, I heard Marcus’s chair scrape backward in the control room. When he spoke again, his voice was shaking.</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 3840, H = 2160;
+    const DURATION = 12.0;
+    const bgImg = document.getElementById('bgImg');
+
+    window.film = {
+      frame(t) {
+        ctx.fillStyle = '#010306';
+        ctx.fillRect(0, 0, W, H);
+
+        const progress = Math.max(0, Math.min(1, t / DURATION));
+        ctx.save();
+
+        let joltX = 0, joltY = 0;
+        if (t >= 0.1 && t <= 1.4) {
+          const j_t = t - 0.1;
+          joltX = (Math.sin(j_t * 28) + Math.cos(j_t * 36)) * 8.0 * Math.exp(-j_t * 2);
+          joltY = (Math.cos(j_t * 32)) * 6.0 * Math.exp(-j_t * 2);
+        }
+
+        const scale = 1.0 + progress * 0.07;
+        ctx.translate(W / 2 + joltX, H / 2 + joltY);
+        ctx.scale(scale, scale);
+        ctx.translate(-W / 2, -H / 2);
+
+        if (bgImg && bgImg.complete) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+        ctx.restore();
+
+        // 4K CRT glare
+        const glow = ctx.createRadialGradient(W * 0.45, H * 0.4, 160, W * 0.45, H * 0.4, 1200);
+        glow.addColorStop(0, 'rgba(34, 197, 94, 0.09)');
+        glow.addColorStop(0.5, 'rgba(6, 182, 212, 0.06)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        // 4K Vignette
+        const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.65);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(0.7, 'rgba(1, 6, 12, 0.45)');
+        vig.addColorStop(1, 'rgba(0, 2, 5, 0.88)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        // 4K grain
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        for (let i = 0; i < 240; i++) {
+          const gx = (Math.sin(t * 40 + i * 23) * 0.5 + 0.5) * W;
+          const gy = (Math.cos(t * 35 + i * 19) * 0.5 + 0.5) * H;
+          ctx.fillRect(gx, gy, 3, 3);
+        }
+      }
+    };
+  </script>
+</body>
+</html>

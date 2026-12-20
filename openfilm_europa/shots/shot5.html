@@ -1,0 +1,118 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>*{margin:0;padding:0}body{background:#050a14;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=1080,H=1920,cx=W/2,cy=H/2;
+const DUR=14;
+
+window.film={frame(t){
+  ctx.clearRect(0,0,W,H);
+  const scale=1+t/DUR*0.06; ctx.save(); ctx.translate(cx,cy); ctx.scale(scale,scale); ctx.translate(-cx,-cy);
+
+  // Ice surface with habitat (Skill 6 — procedural habitat)
+  ctx.fillStyle='#0a1428'; ctx.fillRect(0,0,W,H);
+  // Starfield
+  for(let s=0;s<200;s++){
+    const sx=(s*137.5)%W, sy=(s*73.1)%H*0.6;
+    ctx.beginPath(); ctx.arc(sx,sy,0.5+Math.random(),0,Math.PI*2);
+    ctx.fillStyle='rgba(200,218,245,0.5)'; ctx.fill();
+  }
+
+  // Surface
+  const surfY=H*0.6;
+  const surfGrad=ctx.createLinearGradient(0,surfY,0,H);
+  surfGrad.addColorStop(0,'#1a4a7a'); surfGrad.addColorStop(1,'#0a1a30');
+  ctx.fillStyle=surfGrad; ctx.fillRect(0,surfY,W,H-surfY);
+
+  // Ice ridge silhouettes
+  for(let r=0;r<4;r++){
+    ctx.beginPath(); ctx.moveTo(-50,surfY+30*r);
+    for(let x=0;x<=W+50;x+=50){ctx.lineTo(x,surfY+30*r+Math.sin(x*0.015+r*2)*25-r*20);}
+    ctx.lineTo(W+50,H); ctx.lineTo(-50,H); ctx.closePath();
+    ctx.fillStyle=`rgba(${25+r*8},${60+r*15},${100+r*10},0.7)`; ctx.fill();
+  }
+
+  // === HABITAT COMPLEX (Skill 6) ===
+  const revealProg=Math.min(1,t/6);
+  ctx.save(); ctx.globalAlpha=revealProg;
+
+  // Main geodesic dome
+  const domeCX=cx, domeCY=surfY-80;
+  const domeR=160;
+  const domeGrad=ctx.createRadialGradient(domeCX-40,domeCY-40,20,domeCX,domeCY,domeR);
+  domeGrad.addColorStop(0,'rgba(103,232,249,0.25)'); domeGrad.addColorStop(0.7,'rgba(14,165,233,0.1)'); domeGrad.addColorStop(1,'rgba(5,10,20,0.05)');
+  ctx.beginPath(); ctx.arc(domeCX,domeCY,domeR,Math.PI,0); ctx.closePath();
+  ctx.fillStyle=domeGrad; ctx.fill();
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1.5; ctx.shadowBlur=8; ctx.shadowColor='#38bdf8'; ctx.stroke(); ctx.shadowBlur=0;
+  // Dome geodesic lines
+  for(let g=1;g<5;g++){
+    ctx.beginPath(); ctx.arc(domeCX,domeCY,domeR*(g/5),Math.PI,0);
+    ctx.strokeStyle='rgba(56,189,248,0.2)'; ctx.lineWidth=1; ctx.stroke();
+  }
+  for(let g=0;g<8;g++){
+    const ang=Math.PI+g*(Math.PI/8);
+    ctx.beginPath(); ctx.moveTo(domeCX,domeCY); ctx.lineTo(domeCX+Math.cos(ang)*domeR, domeCY+Math.sin(ang)*domeR);
+    ctx.strokeStyle='rgba(56,189,248,0.15)'; ctx.lineWidth=1; ctx.stroke();
+  }
+  // Interior green (hydroponic glow)
+  const greenGlow=ctx.createRadialGradient(domeCX,domeCY+20,0,domeCX,domeCY,domeR*0.8);
+  greenGlow.addColorStop(0,'rgba(21,128,61,0.2)'); greenGlow.addColorStop(1,'rgba(21,128,61,0)');
+  ctx.save(); ctx.beginPath(); ctx.arc(domeCX,domeCY,domeR,Math.PI,0); ctx.clip();
+  ctx.fillStyle=greenGlow; ctx.fillRect(domeCX-domeR,domeCY-domeR,domeR*2,domeR*2); ctx.restore();
+
+  // Solar panel arrays (left)
+  for(let p=0;p<6;p++){
+    const px=cx-320+p*25, py=surfY-50;
+    ctx.fillStyle='#1e3a8a'; ctx.fillRect(px,py-60,20,50);
+    ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=0.5;
+    for(let sp=0;sp<5;sp++){ctx.beginPath(); ctx.moveTo(px,py-60+sp*10); ctx.lineTo(px+20,py-60+sp*10); ctx.stroke();}
+    ctx.fillStyle='rgba(255,255,255,0.15)'; ctx.fillRect(px+2,py-55,4,40);
+  }
+
+  // Tunnel connector (right)
+  ctx.fillStyle='#334155'; ctx.beginPath();
+  ctx.roundRect(cx+domeR-10,surfY-30,180,20,4); ctx.fill();
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=0.8; ctx.stroke();
+
+  // Small secondary dome (right)
+  ctx.beginPath(); ctx.arc(cx+domeR+180,surfY-50,70,Math.PI,0);
+  ctx.fillStyle='rgba(56,189,248,0.1)'; ctx.fill();
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1; ctx.stroke();
+
+  ctx.restore();
+
+  // HUD
+  const hudA=Math.min(1,t/0.8); ctx.save(); ctx.globalAlpha=hudA;
+  ctx.fillStyle='rgba(5,10,20,0.85)'; ctx.fillRect(40,60,W-80,90);
+  ctx.strokeStyle='#22c55e'; ctx.lineWidth=2; ctx.strokeRect(40,60,W-80,90);
+  ctx.shadowBlur=15; ctx.shadowColor='#22c55e';
+  ctx.fillStyle='#22c55e'; ctx.font='900 34px "Arial Black", sans-serif'; ctx.textAlign='center';
+  ctx.fillText('EUROPA BASE CAMP', cx, 110);
+  ctx.shadowBlur=0; ctx.fillStyle='#86efac'; ctx.font='bold 20px sans-serif';
+  ctx.fillText('HUMANITY\'S FIRST OCEAN-WORLD OUTPOST', cx, 140);
+
+  // Stats
+  ctx.fillStyle='rgba(5,10,20,0.85)'; ctx.fillRect(40,H-260,W-80,210);
+  ctx.strokeStyle='#22c55e'; ctx.lineWidth=1; ctx.strokeRect(40,H-260,W-80,210);
+  ctx.textAlign='left'; ctx.font='bold 20px sans-serif';
+  ctx.fillStyle='#22c55e'; ctx.fillText(`🏠 HABITAT CAPACITY: 12 crew`, 70, H-220);
+  ctx.fillStyle='#38bdf8'; ctx.fillText(`⚡ SOLAR OUTPUT: ${Math.floor(t/DUR*4200)} kW`, 70, H-183);
+  ctx.fillStyle='#a78bfa'; ctx.fillText(`🌿 HYDROPONICS: ${Math.floor(revealProg*100)}% OPERATIONAL`, 70, H-146);
+  ctx.fillStyle='#f59e0b'; ctx.fillText(`🛡 RADIATION SHIELDING: ACTIVE`, 70, H-109);
+  // Kinetic finale text
+  if(t>9){
+    const kScale=Math.min(1,(t-9)/2);
+    ctx.save(); ctx.globalAlpha=kScale; ctx.textAlign='center';
+    ctx.shadowBlur=30; ctx.shadowColor='#22c55e';
+    ctx.fillStyle='#22c55e'; ctx.font='900 52px "Arial Black", sans-serif';
+    ctx.fillText('LIFE FINDS A WAY', cx, H/2+80);
+    ctx.shadowBlur=0; ctx.fillStyle='#7dd3fc'; ctx.font='bold 24px sans-serif';
+    ctx.fillText('Europa, 2047', cx, H/2+130);
+    ctx.restore();
+  }
+  ctx.restore(); ctx.restore();
+}};
+</script></body></html>
+

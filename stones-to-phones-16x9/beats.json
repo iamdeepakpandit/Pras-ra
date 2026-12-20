@@ -1,0 +1,368 @@
+{
+  "voice": "en-US-EmmaMultilingualNeural",
+  "total_duration": 139.543,
+  "shots": {
+    "s01": {
+      "start": 0.0,
+      "end": 18.707
+    },
+    "s02": {
+      "start": 18.707,
+      "end": 50.964
+    },
+    "s03": {
+      "start": 50.964,
+      "end": 81.606
+    },
+    "s04": {
+      "start": 81.606,
+      "end": 119.136
+    },
+    "s05": {
+      "start": 119.136,
+      "end": 139.543
+    }
+  },
+  "lines": [
+    {
+      "idx": 0,
+      "shot": "s01",
+      "text": "Pick up your phone, and you're literally holding three million years of stubborn human curiosity.",
+      "caption": "Pick up your phone, and you're literally holding 3 million years of stubborn curiosity.",
+      "start": 0.22,
+      "end": 4.722,
+      "duration": 4.502
+    },
+    {
+      "idx": 1,
+      "shot": "s01",
+      "text": "Strip away the glass, the aluminum, and the battery, and the brain in your pocket is built from the exact same stuff our ancestors kicked across the dirt: stone, metal, and plain beach sand.",
+      "caption": "The brain in your pocket is built from stone, metal, and plain beach sand.",
+      "start": 4.942,
+      "end": 14.081,
+      "duration": 9.139
+    },
+    {
+      "idx": 2,
+      "shot": "s01",
+      "text": "How we actually taught rocks to think isn't random\u2014it's one continuous chain reaction.",
+      "caption": "How we taught rocks to think isn't random\u2014it's one continuous chain reaction.",
+      "start": 14.321,
+      "end": 18.537,
+      "duration": 4.216
+    },
+    {
+      "idx": 3,
+      "shot": "s02",
+      "text": "It kicked off when we slammed one rock into another for a sharp edge, and figured out fire to survive the dark.",
+      "caption": "It kicked off when we slammed rock into rock and figured out fire to survive the dark.",
+      "start": 18.857,
+      "end": 24.276,
+      "duration": 5.419
+    },
+    {
+      "idx": 4,
+      "shot": "s02",
+      "text": "Fire unlocked farming, villages blew up into cities, and writing meant knowledge could finally outlive one lifetime.",
+      "caption": "Fire unlocked farming, cities, and writing\u2014letting knowledge outlive one lifetime.",
+      "start": 24.456,
+      "end": 30.27,
+      "duration": 5.814
+    },
+    {
+      "idx": 5,
+      "shot": "s02",
+      "text": "Once furnaces burned hot enough, we started melting solid rock into copper, bronze, and iron.",
+      "caption": "Furnaces burned hot enough to melt solid rock into copper, bronze, and iron.",
+      "start": 30.45,
+      "end": 35.034,
+      "duration": 4.583
+    },
+    {
+      "idx": 6,
+      "shot": "s02",
+      "text": "Then came a total plot twist: melting sand into clear glass.",
+      "caption": "Then came a total plot twist: melting sand into clear glass.",
+      "start": 35.274,
+      "end": 38.841,
+      "duration": 3.567
+    },
+    {
+      "idx": 7,
+      "shot": "s02",
+      "text": "Grind that glass into curved lenses, and suddenly we've got telescopes mapping stars and microscopes revealing invisible worlds.",
+      "caption": "Curved lenses gave us telescopes for stars and microscopes for invisible worlds.",
+      "start": 39.021,
+      "end": 45.316,
+      "duration": 6.295
+    },
+    {
+      "idx": 8,
+      "shot": "s02",
+      "text": "Without even realizing it, humans had just built the exact optics needed for modern computers centuries later.",
+      "caption": "We had just built the exact optics needed for computers centuries later.",
+      "start": 45.496,
+      "end": 50.774,
+      "duration": 5.278
+    },
+    {
+      "idx": 9,
+      "shot": "s03",
+      "text": "Fast forward past the printing press and steam engines\u2014we finally trapped electricity, bottling it in batteries, firing signals across continents, and lighting up the whole planet.",
+      "caption": "We trapped electricity\u2014in batteries, across continents, lighting up the whole planet.",
+      "start": 51.114,
+      "end": 60.574,
+      "duration": 9.46
+    },
+    {
+      "idx": 10,
+      "shot": "s03",
+      "text": "Then engineers had a wild idea: use glass vacuum tubes as tiny on-off switches for electricity, turning currents into ones and zeros.",
+      "caption": "Glass vacuum tubes became on-off switches turning electricity into ones and zeros.",
+      "start": 60.774,
+      "end": 68.398,
+      "duration": 7.625
+    },
+    {
+      "idx": 11,
+      "shot": "s03",
+      "text": "Stack enough switches together, and a machine does math. The catch? Early computers took up entire rooms and kept burning out.",
+      "caption": "Stack enough switches and a machine does math\u2014but early rooms kept burning out.",
+      "start": 68.638,
+      "end": 75.45,
+      "duration": 6.811
+    },
+    {
+      "idx": 12,
+      "shot": "s03",
+      "text": "Everything changed with the transistor\u2014a tiny solid-state switch carved out of ultra-pure sand called silicon.",
+      "caption": "Everything changed with the transistor\u2014carved out of ultra-pure sand called silicon.",
+      "start": 75.65,
+      "end": 81.416,
+      "duration": 5.767
+    },
+    {
+      "idx": 13,
+      "shot": "s04",
+      "text": "To cram way more switches onto silicon, engineers flipped those old microscope lenses backward\u2014shrinking light down instead of zooming in.",
+      "caption": "Engineers flipped microscope lenses backward\u2014shrinking light down instead of zooming in.",
+      "start": 81.756,
+      "end": 88.648,
+      "duration": 6.892
+    },
+    {
+      "idx": 14,
+      "shot": "s04",
+      "text": "With photolithography, they literally started printing circuits onto silicon using beams of light.",
+      "caption": "Photolithography printed intricate circuits onto silicon with beams of light.",
+      "start": 88.828,
+      "end": 93.606,
+      "duration": 4.778
+    },
+    {
+      "idx": 15,
+      "shot": "s04",
+      "text": "Until one day, transistors got smaller than a beam of light itself.",
+      "caption": "Until transistors got smaller than a wavelength of light itself.",
+      "start": 93.786,
+      "end": 97.13,
+      "duration": 3.344
+    },
+    {
+      "idx": 16,
+      "shot": "s04",
+      "text": "To break that wall, engineers built one of the wildest machines ever made: an extreme ultraviolet lithography system.",
+      "caption": "To break that wall, engineers built an extreme ultraviolet (EUV) lithography machine.",
+      "start": 97.37,
+      "end": 103.553,
+      "duration": 6.183
+    },
+    {
+      "idx": 17,
+      "shot": "s04",
+      "text": "Inside a vacuum chamber, lasers blast falling droplets of tin twice\u2014turning them into plasma forty times hotter than the sun.",
+      "caption": "Lasers blast tin droplets into plasma 40x hotter than the surface of the sun.",
+      "start": 103.753,
+      "end": 110.832,
+      "duration": 7.079
+    },
+    {
+      "idx": 18,
+      "shot": "s04",
+      "text": "That light bounces off mirrors so flat that if scaled to the size of Germany, the tallest bump would be under a millimeter\u2014etching switches smaller than a virus.",
+      "caption": "Ultra-flat mirrors focus plasma light to etch silicon switches smaller than a virus.",
+      "start": 111.032,
+      "end": 118.926,
+      "duration": 7.894
+    },
+    {
+      "idx": 19,
+      "shot": "s05",
+      "text": "Right now, a single chip smaller than your fingernail holds tens of billions of switches, flipping billions of times every second to stream video, translate languages, and keep you connected worldwide.",
+      "caption": "Right now, one fingernail-sized chip flips tens of billions of switches every second.",
+      "start": 119.286,
+      "end": 129.687,
+      "duration": 10.401
+    },
+    {
+      "idx": 20,
+      "shot": "s05",
+      "text": "From smashing flint in a cave to blasting tin with lasers\u2014we never stopped reshaping the earth.",
+      "caption": "From smashing flint in a cave to blasting tin with lasers\u2014we never stopped.",
+      "start": 129.947,
+      "end": 134.827,
+      "duration": 4.88
+    },
+    {
+      "idx": 21,
+      "shot": "s05",
+      "text": "We literally just kept refining sand... until it woke up.",
+      "caption": "We literally just kept refining sand... until it woke up.",
+      "start": 135.027,
+      "end": 138.393,
+      "duration": 3.366
+    }
+  ],
+  "captions": [
+    {
+      "start": 0.22,
+      "end": 2.314,
+      "text": "Pick up your phone, and you're literally"
+    },
+    {
+      "start": 2.314,
+      "end": 4.722,
+      "text": "holding 3 million years of stubborn curiosity."
+    },
+    {
+      "start": 4.942,
+      "end": 14.081,
+      "text": "The brain in your pocket is built from stone, metal, and plain beach sand."
+    },
+    {
+      "start": 14.321,
+      "end": 18.537,
+      "text": "How we taught rocks to think isn't random\u2014it's one continuous chain reaction."
+    },
+    {
+      "start": 18.857,
+      "end": 21.662,
+      "text": "It kicked off when we slammed rock into rock"
+    },
+    {
+      "start": 21.662,
+      "end": 24.276,
+      "text": "and figured out fire to survive the dark."
+    },
+    {
+      "start": 24.456,
+      "end": 30.27,
+      "text": "Fire unlocked farming, cities, and writing\u2014letting knowledge outlive one lifetime."
+    },
+    {
+      "start": 30.45,
+      "end": 35.034,
+      "text": "Furnaces burned hot enough to melt solid rock into copper, bronze, and iron."
+    },
+    {
+      "start": 35.274,
+      "end": 38.841,
+      "text": "Then came a total plot twist: melting sand into clear glass."
+    },
+    {
+      "start": 39.021,
+      "end": 45.316,
+      "text": "Curved lenses gave us telescopes for stars and microscopes for invisible worlds."
+    },
+    {
+      "start": 45.496,
+      "end": 50.774,
+      "text": "We had just built the exact optics needed for computers centuries later."
+    },
+    {
+      "start": 51.114,
+      "end": 55.957,
+      "text": "We trapped electricity\u2014in batteries, across"
+    },
+    {
+      "start": 55.957,
+      "end": 60.574,
+      "text": "continents, lighting up the whole planet."
+    },
+    {
+      "start": 60.774,
+      "end": 68.398,
+      "text": "Glass vacuum tubes became on-off switches turning electricity into ones and zeros."
+    },
+    {
+      "start": 68.638,
+      "end": 75.45,
+      "text": "Stack enough switches and a machine does math\u2014but early rooms kept burning out."
+    },
+    {
+      "start": 75.65,
+      "end": 81.416,
+      "text": "Everything changed with the transistor\u2014carved out of ultra-pure sand called silicon."
+    },
+    {
+      "start": 81.756,
+      "end": 84.529,
+      "text": "Engineers flipped microscope lenses"
+    },
+    {
+      "start": 84.529,
+      "end": 88.648,
+      "text": "backward\u2014shrinking light down instead of zooming in."
+    },
+    {
+      "start": 88.828,
+      "end": 93.606,
+      "text": "Photolithography printed intricate circuits onto silicon with beams of light."
+    },
+    {
+      "start": 93.786,
+      "end": 97.13,
+      "text": "Until transistors got smaller than a wavelength of light itself."
+    },
+    {
+      "start": 97.37,
+      "end": 100.167,
+      "text": "To break that wall, engineers built an"
+    },
+    {
+      "start": 100.167,
+      "end": 103.553,
+      "text": "extreme ultraviolet (EUV) lithography machine."
+    },
+    {
+      "start": 103.753,
+      "end": 110.832,
+      "text": "Lasers blast tin droplets into plasma 40x hotter than the surface of the sun."
+    },
+    {
+      "start": 111.032,
+      "end": 118.926,
+      "text": "Ultra-flat mirrors focus plasma light to etch silicon switches smaller than a virus."
+    },
+    {
+      "start": 119.286,
+      "end": 124.487,
+      "text": "Right now, one fingernail-sized chip flips"
+    },
+    {
+      "start": 124.487,
+      "end": 129.687,
+      "text": "tens of billions of switches every second."
+    },
+    {
+      "start": 129.947,
+      "end": 134.827,
+      "text": "From smashing flint in a cave to blasting tin with lasers\u2014we never stopped."
+    },
+    {
+      "start": 135.027,
+      "end": 138.393,
+      "text": "We literally just kept refining sand... until it woke up."
+    }
+  ]
+}

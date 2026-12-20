@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ultimate Hybrid — 30s Cinematic 3D Film</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  canvas { display: block; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; }
+  #overlay { pointer-events: none; z-index: 2; }
+</style>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="overlay" width="1920" height="1080"></canvas>
+<script>
+(() => {
+  const W = 1920, H = 1080;
+  const glCanvas = document.getElementById('gl');
+  const ovCanvas = document.getElementById('overlay');
+  const ctx = ovCanvas.getContext('2d');
+
+  // Seeded PRNG for 100% determinism
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function smoothstep(e0, e1, x) {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // Three.js Renderer
+  const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(W, H, false);
+  renderer.setPixelRatio(1);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const camera = new THREE.PerspectiveCamera(42, W / H, 0.05, 500);
+
+  // =========================================================================
+  // SCENE 1 (0-4s): THE HUMAN ELEMENT
+  // =========================================================================
+  const scene1 = new THREE.Scene();
+  scene1.background = new THREE.Color(0x1a1e24);
+  scene1.fog = new THREE.FogExp2(0x2a2f38, 0.065);
+
+  const s1Amb = new THREE.AmbientLight(0x8899aa, 0.7);
+  scene1.add(s1Amb);
+  const s1Sun = new THREE.DirectionalLight(0xffdfb0, 3.2);
+  s1Sun.position.set(4, 6, -3);
+  scene1.add(s1Sun);
+  const s1Rim = new THREE.PointLight(0xffaa55, 4.0, 12);
+  s1Rim.position.set(-2.5, 1.5, -1.5);
+  scene1.add(s1Rim);
+
+  // Sculpted 3D articulated hand
+  const handGroup = new THREE.Group();
+  const skinMat = new THREE.MeshPhysicalMaterial({
+    color: 0xd9a082,
+    roughness: 0.42,
+    metalness: 0.02,
+    clearcoat: 0.12,
+    clearcoatRoughness: 0.5,
+    sheen: 0.6,
+    sheenColor: new THREE.Color(0xffbfa0)
+  });
+
+  // Palm
+  const palmGeo = new THREE.BoxGeometry(1.15, 0.34, 1.25, 16, 8, 16);
+  const posAttr = palmGeo.attributes.position;
+  for (let i = 0; i < posAttr.count; i++) {
+    let x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+    const r = Math.sqrt(x*x + z*z);
+    y *= (1.0 - 0.18 * r);
+    x *= (1.0 - 0.12 * Math.abs(z));
+    posAttr.setXYZ(i, x, y, z);
+  }
+  palmGeo.computeVertexNormals();
+  const palm = new THREE.Mesh(palmGeo, skinMat);
+  handGroup.add(palm);
+
+  // Wrist/forearm
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 2.5, 24), skinMat);
+  wrist.rotation.x = Math.PI / 2;
+  wrist.position.set(0, -0.05, 1.75);
+  handGroup.add(wrist);
+
+  // 5 Fingers with joints
+  const fingerSpecs = [
+    { x: -0.45, z: -0.62, len: 0.95, rad: 0.105, spread: 0.14 },
+    { x: -0.15, z: -0.65, len: 1.08, rad: 0.11,  spread: 0.04 },
+    { x:  0.16, z: -0.63, len: 0.98, rad: 0.105, spread: -0.04 },
+    { x:  0.44, z: -0.56, len: 0.78, rad: 0.092, spread: -0.14 },
+  ];
+  const fingerJoints = [];
+  fingerSpecs.forEach((f) => {
+    const fg = new THREE.Group();
+    fg.position.set(f.x, 0.02, f.z);
+    fg.rotation.y = f.spread;
+    const seg1 = new THREE.Mesh(new THREE.CapsuleGeometry(f.rad, f.len * 0.45, 12, 16), skinMat);
+    seg1.rotation.x = Math.PI / 2;
+    seg1.position.z = -f.len * 0.28;
+    fg.add(seg1);
+
+    const j2 = new THREE.Group();
+    j2.position.z = -f.len * 0.54;
+    const seg2 = new THREE.Mesh(new THREE.CapsuleGeometry(f.rad * 0.88, f.len * 0.42, 12, 16), skinMat);
+    seg2.rotation.x = Math.PI / 2;
+    seg2.position.z = -f.len * 0.22;
+    j2.add(seg2);
+    fg.add(j2);
+    handGroup.add(fg);
+    fingerJoints.push({ base: fg, mid: j2 });
+  });
+
+  // Thumb
+  const thumbGroup = new THREE.Group();
+  thumbGroup.position.set(-0.62, -0.05, -0.05);
+  thumbGroup.rotation.y = 0.65;
+  thumbGroup.rotation.z = -0.25;
+  const thumbMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.125, 0.65, 12, 16), skinMat);
+  thumbMesh.rotation.x = Math.PI / 2;
+  thumbMesh.position.z = -0.35;
+  thumbGroup.add(thumbMesh);
+  handGroup.add(thumbGroup);
+  scene1.add(handGroup);
+
+  // Floating dust particles
+  const rng1 = mulberry32(101);
+  const p1Count = 450;
+  const p1Geo = new THREE.BufferGeometry();
+  const p1Pos = new Float32Array(p1Count * 3);
+  for (let i = 0; i < p1Count; i++) {
+    p1Pos[i*3]   = (rng1() - 0.5) * 6;
+    p1Pos[i*3+1] = (rng1() - 0.5) * 4;
+    p1Pos[i*3+2] = (rng1() - 0.5) * 6 - 1;
+  }
+  p1Geo.setAttribute('position', new THREE.BufferAttribute(p1Pos, 3));
+  const p1Mat = new THREE.PointsMaterial({ color: 0xffe8c8, size: 0.032, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending });
+  const p1Points = new THREE.Points(p1Geo, p1Mat);
+  scene1.add(p1Points);
+
+  // =========================================================================
+  // SCENE 2 (4-8s): THE NATURAL WORLD (Snow-covered Mountains + Clouds)
+  // =========================================================================
+  const scene2 = new THREE.Scene();
+  scene2.background = new THREE.Color(0x9ab3c9);
+  scene2.fog = new THREE.FogExp2(0xb8cadb, 0.018);
+
+  const s2Sun = new THREE.DirectionalLight(0xfff0d6, 2.8);
+  s2Sun.position.set(30, 40, -20);
+  scene2.add(s2Sun);
+  scene2.add(new THREE.HemisphereLight(0xdce8f5, 0x3b4856, 1.1));
+
+  // Procedural FBM Mountain Terrain
+  function hash2(x, y) {
+    const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+    return h - Math.floor(h);
+  }
+  function noise2(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    return lerp(lerp(hash2(ix, iy), hash2(ix+1, iy), ux), lerp(hash2(ix, iy+1), hash2(ix+1, iy+1), ux), uy);
+  }
+  function fbm(x, y) {
+    let v = 0, a = 0.5;
+    for (let i = 0; i < 5; i++) { v += a * noise2(x, y); x *= 2.02; y *= 2.02; a *= 0.5; }
+    return v;
+  }
+
+  const mGeo = new THREE.PlaneGeometry(140, 140, 160, 160);
+  mGeo.rotateX(-Math.PI / 2);
+  const mPos = mGeo.attributes.position;
+  const mColors = new Float32Array(mPos.count * 3);
+  for (let i = 0; i < mPos.count; i++) {
+    const x = mPos.getX(i), z = mPos.getZ(i);
+    const valley = Math.min(1, Math.abs(x) / 14);
+    const ridge = Math.pow(fbm(x * 0.055 + 10, z * 0.055 + 20), 1.6) * 26 * (0.35 + 0.9 * valley);
+    mPos.setY(i, ridge - 4);
+    const snow = smoothstep(5.5, 11.5, ridge);
+    mColors[i*3]   = lerp(0.22, 0.94, snow);
+    mColors[i*3+1] = lerp(0.25, 0.96, snow);
+    mColors[i*3+2] = lerp(0.30, 0.99, snow);
+  }
+  mGeo.setAttribute('color', new THREE.BufferAttribute(mColors, 3));
+  mGeo.computeVertexNormals();
+  const mMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.04 });
+  scene2.add(new THREE.Mesh(mGeo, mMat));
+
+  // Volumetric cloud puffs
+  const cloudGroup2 = new THREE.Group();
+  const rng2 = mulberry32(202);
+  const cloudMat2 = new THREE.MeshStandardMaterial({ color: 0xeaf1f8, roughness: 1.0, transparent: true, opacity: 0.35 });
+  for (let i = 0; i < 38; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(3.5 + rng2() * 4.5, 16, 12), cloudMat2);
+    puff.scale.set(2.4, 0.55, 1.6);
+    puff.position.set((rng2() - 0.5) * 60, 1.5 + rng2() * 7, (rng2() - 0.5) * 80);
+    cloudGroup2.add(puff);
+  }
+  scene2.add(cloudGroup2);
+
+  // =========================================================================
+  // SCENE 3 (8-12s): CHANGE (Storm Clouds + Slow-Mo Rain)
+  // =========================================================================
+  const scene3 = new THREE.Scene();
+  scene3.background = new THREE.Color(0x111822);
+  scene3.fog = new THREE.FogExp2(0x161f2b, 0.032);
+
+  const s3Light = new THREE.DirectionalLight(0x88aacc, 1.8);
+  s3Light.position.set(-5, 20, -10);
+  scene3.add(s3Light);
+  scene3.add(new THREE.AmbientLight(0x283648, 1.2));
+
+  const stormClouds = new THREE.Group();
+  const rng3 = mulberry32(303);
+  const stormMat = new THREE.MeshStandardMaterial({ color: 0x222c3a, roughness: 0.95, transparent: true, opacity: 0.75 });
+  for (let i = 0; i < 45; i++) {
+    const c = new THREE.Mesh(new THREE.SphereGeometry(4 + rng3() * 5, 14, 10), stormMat);
+    c.scale.set(2.8, 0.65, 2.0);
+    c.position.set((rng3() - 0.5) * 60, 10 + rng3() * 12, (rng3() - 0.5) * 50 - 10);
+    stormClouds.add(c);
+  }
+  scene3.add(stormClouds);
+
+  // Rain streaks
+  const rainCount = 1200;
+  const rainGeo = new THREE.BufferGeometry();
+  const rainPos = new Float32Array(rainCount * 6);
+  const rainSeeds = [];
+  for (let i = 0; i < rainCount; i++) {
+    const rx = (rng3() - 0.5) * 28;
+    const ry = rng3() * 24;
+    const rz = (rng3() - 0.5) * 24 - 4;
+    rainSeeds.push({ x: rx, y: ry, z: rz, speed: 5 + rng3() * 4 });
+    rainPos[i*6] = rx; rainPos[i*6+1] = ry; rainPos[i*6+2] = rz;
+    rainPos[i*6+3] = rx; rainPos[i*6+4] = ry - 0.45; rainPos[i*6+5] = rz;
+  }
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rainMat = new THREE.LineBasicMaterial({ color: 0xaaccff, transparent: true, opacity: 0.45 });
+  const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+  scene3.add(rainLines);
+
+  // =========================================================================
+  // SCENE 4 (12-17s): THE UNIVERSE (Rotating Spiral Galaxy + Nebula)
+  // =========================================================================
+  const scene4 = new THREE.Scene();
+  scene4.background = new THREE.Color(0x03040a);
+
+  const galaxyGroup = new THREE.Group();
+  const rng4 = mulberry32(404);
+  const starCount = 9000;
+  const gGeo = new THREE.BufferGeometry();
+  const gPos = new Float32Array(starCount * 3);
+  const gCol = new Float32Array(starCount * 3);
+  const cCore = new THREE.Color(0xffe6c7);
+  const cArm1 = new THREE.Color(0x4a7dff);
+  const cArm2 = new THREE.Color(0x8e44ad);
+
+  for (let i = 0; i < starCount; i++) {
+    const r = Math.pow(rng4(), 1.6) * 18;
+    const arm = (i % 3) * ((Math.PI * 2) / 3);
+    const spin = r * 0.55;
+    const scatter = (rng4() - 0.5) * (0.4 + r * 0.14);
+    const angle = arm + spin + scatter;
+    gPos[i*3]   = Math.cos(angle) * r;
+    gPos[i*3+1] = (rng4() - 0.5) * (1.2 / (1 + r * 0.25));
+    gPos[i*3+2] = Math.sin(angle) * r;
+
+    const mixCol = r < 2.5 ? cCore.clone().lerp(cArm1, r / 2.5) : cArm1.clone().lerp(cArm2, rng4());
+    gCol[i*3] = mixCol.r; gCol[i*3+1] = mixCol.g; gCol[i*3+2] = mixCol.b;
+  }
+  gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+  gGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+  const gMat = new THREE.PointsMaterial({ size: 0.085, vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending });
+  galaxyGroup.add(new THREE.Points(gGeo, gMat));
+  galaxyGroup.rotation.x = 0.48;
+  scene4.add(galaxyGroup);
+
+  // =========================================================================
+  // SCENE 5 (17-21s): SCIENCE AND DISCOVERY (Macro Blue Organic Eye)
+  // =========================================================================
+  const scene5 = new THREE.Scene();
+  scene5.background = new THREE.Color(0x020812);
+  const s5Light = new THREE.PointLight(0x44ccff, 5, 20);
+  s5Light.position.set(2, 3, 4);
+  scene5.add(s5Light);
+  scene5.add(new THREE.AmbientLight(0x0a2240, 1.5));
+
+  const eyeShaderMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      void main() {
+        vUv = uv;
+        vNormal = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      void main() {
+        vec2 p = (vUv - 0.5) * 2.0;
+        float r = length(p);
+        float a = atan(p.y, p.x);
+        float pupil = smoothstep(0.18, 0.22, r);
+        float rings = sin(r * 42.0 - uTime * 5.0) * 0.5 + 0.5;
+        float fibers = sin(a * 48.0 + sin(r * 12.0) * 2.0) * 0.5 + 0.5;
+        vec3 deepBlue = vec3(0.02, 0.14, 0.35);
+        vec3 cyanGlow = vec3(0.12, 0.72, 1.0);
+        vec3 col = mix(deepBlue, cyanGlow, rings * 0.55 + fibers * 0.35);
+        col *= pupil;
+        float fresnel = pow(1.0 - max(0.0, vNormal.z), 2.5);
+        col += vec3(0.2, 0.6, 1.0) * fresnel * 0.6;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  const eyeSphere = new THREE.Mesh(new THREE.SphereGeometry(2.2, 64, 64), eyeShaderMat);
+  scene5.add(eyeSphere);
+
+  // =========================================================================
+  // SCENE 6 (21-25s): DIMENSION AND SCALE (Translucent Pink Ruler + Purple Galaxy)
+  // =========================================================================
+  const scene6 = new THREE.Scene();
+  scene6.background = new THREE.Color(0x0e041a);
+  scene6.add(new THREE.AmbientLight(0xaa66ff, 1.2));
+  const s6Dir = new THREE.DirectionalLight(0xffbbee, 2.5);
+  s6Dir.position.set(3, 5, 6);
+  scene6.add(s6Dir);
+
+  // Purple galaxy background
+  const g6 = galaxyGroup.clone();
+  g6.position.set(0, 0, -8);
+  scene6.add(g6);
+
+  // Translucent Pink Ruler with Canvas Texture
+  const rulerTexCanvas = document.createElement('canvas');
+  rulerTexCanvas.width = 2048; rulerTexCanvas.height = 256;
+  const rctx = rulerTexCanvas.getContext('2d');
+  rctx.fillStyle = 'rgba(255, 110, 180, 0.28)';
+  rctx.fillRect(0, 0, 2048, 256);
+  rctx.strokeStyle = 'rgba(255, 210, 235, 0.9)';
+  rctx.lineWidth = 3;
+  rctx.strokeRect(2, 2, 2044, 252);
+  rctx.fillStyle = 'rgba(255, 235, 245, 0.95)';
+  rctx.font = '600 32px monospace';
+  for (let i = 0; i <= 100; i++) {
+    const x = 40 + i * 19.6;
+    const h = (i % 10 === 0) ? 75 : (i % 5 === 0 ? 48 : 26);
+    rctx.fillRect(x, 0, 2.5, h);
+    if (i % 10 === 0) {
+      rctx.fillText(`${i * 10} LY`, x - 24, 125);
+    }
+  }
+  const rulerTex = new THREE.CanvasTexture(rulerTexCanvas);
+  const rulerMat = new THREE.MeshPhysicalMaterial({
+    map: rulerTex,
+    transparent: true,
+    opacity: 0.88,
+    roughness: 0.15,
+    metalness: 0.1,
+    transmission: 0.45,
+    side: THREE.DoubleSide
+  });
+  const rulerMesh = new THREE.Mesh(new THREE.BoxGeometry(16, 1.8, 0.12), rulerMat);
+  rulerMesh.rotation.z = 0.42;
+  rulerMesh.rotation.y = -0.25;
+  scene6.add(rulerMesh);
+
+  // =========================================================================
+  // SCENE 7 (25-30s): THE FINAL MOMENT (Twilight River + Silhouetted Trees + Brand)
+  // =========================================================================
+  const scene7 = new THREE.Scene();
+  scene7.background = new THREE.Color(0x0b101d);
+  scene7.fog = new THREE.FogExp2(0x141d30, 0.045);
+
+  const s7Light = new THREE.DirectionalLight(0x7a99cc, 1.4);
+  s7Light.position.set(0, 8, -25);
+  scene7.add(s7Light);
+
+  // Reflective River
+  const riverGeo = new THREE.PlaneGeometry(14, 80, 32, 64);
+  riverGeo.rotateX(-Math.PI / 2);
+  const riverMat = new THREE.MeshStandardMaterial({ color: 0x0e1a2b, roughness: 0.08, metalness: 0.85 });
+  const river = new THREE.Mesh(riverGeo, riverMat);
+  river.position.set(0, -1.2, -20);
+  scene7.add(river);
+
+  // Silhouetted Trees along both banks
+  const treeMat = new THREE.MeshBasicMaterial({ color: 0x05070c });
+  const rng7 = mulberry32(707);
+  for (let i = 0; i < 70; i++) {
+    const side = (i % 2 === 0) ? -1 : 1;
+    const tx = side * (4.5 + rng7() * 8);
+    const tz = -rng7() * 55;
+    const th = 3.5 + rng7() * 4.5;
+    const tree = new THREE.Mesh(new THREE.ConeGeometry(1.1 + rng7() * 0.6, th, 7), treeMat);
+    tree.position.set(tx, -1.2 + th * 0.5, tz);
+    scene7.add(tree);
+  }
+
+  // =========================================================================
+  // DETERMINISTIC FRAME RENDERER
+  // =========================================================================
+  function renderFilmFrame(t) {
+    t = clamp(t, 0, 30);
+    ctx.clearRect(0, 0, W, H);
+
+    if (t < 4.0) {
+      // Scene 1: Hand
+      const p = t / 4.0;
+      handGroup.position.set(-0.2 + p * 0.45, -0.1 + Math.sin(p * Math.PI) * 0.08, 0.4 - p * 0.6);
+      handGroup.rotation.set(0.18 - p * 0.12, -0.35 + p * 0.25, 0.08);
+      fingerJoints.forEach((fj, idx) => {
+        fj.base.rotation.x = -0.18 + Math.sin(p * Math.PI + idx * 0.3) * 0.14;
+        fj.mid.rotation.x = -0.12 + Math.sin(p * Math.PI) * 0.1;
+      });
+      p1Points.rotation.y = p * 0.25;
+      camera.position.set(-0.6 + p * 0.9, 0.45, 2.35 - p * 0.45);
+      camera.lookAt(handGroup.position.x, handGroup.position.y, handGroup.position.z - 0.3);
+      renderer.render(scene1, camera);
+    } else if (t < 8.0) {
+      // Scene 2: Mountains
+      const p = (t - 4.0) / 4.0;
+      camera.position.set(Math.sin(p * 1.2) * 1.5, 7.5 - p * 1.2, 28 - p * 36);
+      camera.lookAt(0, 4.5, -35);
+      cloudGroup2.position.x = p * 2.5;
+      renderer.render(scene2, camera);
+    } else if (t < 12.0) {
+      // Scene 3: Storm & Rain
+      const p = (t - 8.0) / 4.0;
+      const pos = rainGeo.attributes.position.array;
+      for (let i = 0; i < rainCount; i++) {
+        const s = rainSeeds[i];
+        const y = ((s.y - t * s.speed) % 24 + 24) % 24 - 4;
+        pos[i*6+1] = y;
+        pos[i*6+4] = y - 0.48;
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+      camera.position.set(0, 2.0, 6.0 - p * 2.0);
+      camera.lookAt(0, 4.0 + p * 6.5, -10);
+      renderer.render(scene3, camera);
+    } else if (t < 17.0) {
+      // Scene 4: Universe
+      const p = (t - 12.0) / 5.0;
+      galaxyGroup.rotation.y = p * 0.45;
+      camera.position.set(0, 6.5 - p * 2.2, 22 - p * 9);
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene4, camera);
+    } else if (t < 21.0) {
+      // Scene 5: Science & Discovery (Blue Eye)
+      const p = (t - 17.0) / 4.0;
+      eyeShaderMat.uniforms.uTime.value = t;
+      eyeSphere.rotation.y = p * 0.35;
+      camera.position.set(0, 0, 5.2 - p * 1.3);
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene5, camera);
+    } else if (t < 25.0) {
+      // Scene 6: Dimension & Scale (Pink Ruler)
+      const p = (t - 21.0) / 4.0;
+      g6.rotation.y = p * 0.3;
+      camera.position.set(-2.5 + p * 5.0, 0.5 - p * 0.4, 7.5 - p * 2.2);
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene6, camera);
+    } else {
+      // Scene 7: Twilight River + Fade to Black + Brand Wordmark
+      const p = (t - 25.0) / 5.0;
+      camera.position.set(0, 0.65, 4.0 - p * 18.0);
+      camera.lookAt(0, 0.3, -30);
+      renderer.render(scene7, camera);
+
+      const fade = smoothstep(27.8, 28.8, t);
+      if (fade > 0) {
+        ctx.fillStyle = `rgba(0, 0, 0, ${fade})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      const brandAlpha = smoothstep(28.6, 29.5, t);
+      if (brandAlpha > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 255, 255, ${brandAlpha})`;
+        ctx.font = '300 44px "Segoe UI", Helvetica, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.letterSpacing = '18px';
+        ctx.fillText('A E T H E R', W / 2, H / 2);
+        ctx.restore();
+      }
+    }
+
+    // Subtle cinematic vignette + film grain on overlay
+    const grad = ctx.createRadialGradient(W/2, H/2, H*0.35, W/2, H/2, W*0.72);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.42)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  window.film = {
+    duration: 30,
+    fps: 30,
+    width: W,
+    height: H,
+    frame: renderFilmFrame
+  };
+
+  renderFilmFrame(0);
+})();
+</script>
+</body>
+</html>

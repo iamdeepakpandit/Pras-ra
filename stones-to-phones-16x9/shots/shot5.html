@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Act 5 - The Payoff</title>
+<style>
+  @font-face {
+    font-family: 'Jost';
+    src: url('../assets/fonts/Jost.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+(() => {
+  const D = window.DOC;
+  const { W, H, BEATS, clamp, lerp, invlerp, smoothstep, easeOutCubic, easeInOutCubic } = D;
+  const SHOT_START = BEATS.shots["s05"].start;
+  const SHOT_DUR = BEATS.shots["s05"].end - BEATS.shots["s05"].start;
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+
+  const NEEDED = {"ref04": "../assets/images/ref04_euv_chamber.jpg", "ref05": "../assets/images/ref05_phone_cutaway.jpg", "ref06": "../assets/images/ref06_flint_fire.jpg", "spChipPenny": "../assets/sprites/nasa_chip_penny.jpg", "spKeyboard": "../assets/sprites/real_keyboard_dark.jpg", "spEarthOrbit": "../assets/sprites/real_earth_lights_orbit.jpg"};
+  const IMG = {};
+  for (const [k, u] of Object.entries(NEEDED)) {
+    const im = new Image();
+    im.src = u;
+    IMG[k] = im;
+  }
+
+  window.film = {
+    ready: false,
+    async init() {
+      await Promise.all(Object.values(IMG).map(im => new Promise(res => {
+        if (im.complete) return res();
+        im.onload = res;
+        im.onerror = res;
+      })));
+      await Promise.all(Object.values(IMG).map(im => (im.decode ? im.decode().catch(() => {}) : Promise.resolve())));
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      this.ready = true;
+    },
+    frame(t) {
+      const absT = SHOT_START + t;
+      D.drawObsidianStudio(ctx, t, { mode: t < 10.6 ? 'cyan' : 'amber', lightX: 0.5, lightY: 0.48 });
+
+      // 0.0 -> 5.4s: Real chip next to penny zooming out -> Matte-black phone processor cutaway
+      const aMicro = smoothstep(-0.2, 0.40, t) * (1 - smoothstep(4.7, 5.5, t));
+      if (aMicro > 0.01) {
+        const sp1 = lerp(0.88, 0.25, easeInOutCubic(invlerp(1.4, 4.4, t)));
+        ctx.save();
+        ctx.globalAlpha = aMicro;
+        D.drawSplitScreen(
+          ctx, sp1, 130,
+          () => D.drawFullBleedSprite(ctx, IMG.spChipPenny, { cols: 4, rows: 3, frames: 12 }, t * 0.24, t, { alpha: 0.95, scale: 1.06 }),
+          () => D.drawWaferToPhoneCutaway(ctx, t, IMG.ref05, 0.22, 1.0),
+          { glow: '#22D3EE' }
+        );
+        D.drawKineticPhrase(ctx, '10+ BILLION SWITCHES', 'Flipping Billions of Times Per Second', 112, 175, smoothstep(0.45, 1.1, t) * (1 - smoothstep(4.5, 5.2, t)), '#22D3EE', { kicker: 'SMALLER THAN A FINGERNAIL', size: 54 });
+        ctx.restore();
+      }
+
+      // 5.1 -> 10.8s: Stream Video, Translate Languages, Connect Worldwide -> Keyboard & ISS Earth Orbit Split!
+      const aConn = smoothstep(4.9, 5.7, t) * (1 - smoothstep(10.1, 10.9, t));
+      if (aConn > 0.01) {
+        const sp2 = lerp(0.86, 0.34, easeInOutCubic(invlerp(6.5, 9.2, t)));
+        ctx.save();
+        ctx.globalAlpha = aConn;
+        D.drawSplitScreen(
+          ctx, sp2, 125,
+          () => D.drawFullBleedSprite(ctx, IMG.spKeyboard, { cols: 4, rows: 3, frames: 12 }, (t - 4.9) * 0.28, t - 4.9, { alpha: 0.94, scale: 1.06 }),
+          () => D.drawFullBleedSprite(ctx, IMG.spEarthOrbit, { cols: 4, rows: 3, frames: 12 }, (t - 6.2) * 0.20, t - 6.2, { alpha: 0.94, scale: 1.05 }),
+          { glow: '#FF9E1B' }
+        );
+        D.drawKineticPhrase(ctx, 'PLANETARY INTELLIGENCE', 'Stream • Translate • Connect Worldwide', W - 112, 175, smoothstep(5.5, 6.2, t) * (1 - smoothstep(9.9, 10.7, t)), '#FF9E1B', { align: 'right', kicker: 'SILICON AT WORK', size: 52 });
+        ctx.restore();
+      }
+
+      // 10.5 -> 15.6s: Flashback Comparison: Flint Sparks in Cave (Ref 06) <-> EUV Tin Plasma Lasers (Ref 04)
+      const aEcho = smoothstep(10.3, 11.0, t) * (1 - smoothstep(14.9, 15.6, t));
+      if (aEcho > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = aEcho;
+        D.drawSplitScreen(
+          ctx, 0.50, 140,
+          () => D.drawRealSceneBg(ctx, IMG.ref06, t - 10.3, { alpha: 0.96, scale: 1.04 + (t - 10.3) * 0.015 }),
+          () => D.drawRealSceneBg(ctx, IMG.ref04, t - 10.3, { alpha: 0.96, scale: 1.04 + (t - 10.3) * 0.015 }),
+          { glow: '#FACC15' }
+        );
+        D.drawKineticPhrase(ctx, 'STONE  ->  PLASMA', 'We Never Stopped Reshaping the Earth', W * 0.5, 178, smoothstep(10.7, 11.3, t) * (1 - smoothstep(14.7, 15.4, t)), '#FACC15', { align: 'center', kicker: '3 MILLION YEARS LATER', size: 54 });
+        ctx.restore();
+      }
+
+      // 15.4 -> 20.407s: Iconic Final Close -> Glowing Phone Processor Cutaway Pullback ("Until it woke up.")
+      const aClose = smoothstep(15.2, 16.0, t);
+      if (aClose > 0.01) {
+        const pPull = invlerp(15.2, 19.2, t);
+        D.drawWaferToPhoneCutaway(ctx, t, IMG.ref05, lerp(0.55, 1.0, pPull), aClose);
+        const cEnd = smoothstep(16.0, 16.7, t) * (1 - smoothstep(SHOT_DUR - 1.0, SHOT_DUR - 0.1, t));
+        D.drawKineticPhrase(ctx, 'UNTIL IT WOKE UP', 'We Kept Refining Sand', W * 0.5, 195, cEnd, '#FACC15', { align: 'center', kicker: 'STONE TO SILICON', size: 62 });
+      }
+
+      const endFade = 1 - smoothstep(SHOT_DUR - 1.15, SHOT_DUR, t);
+      if (endFade < 0.99) {
+        ctx.fillStyle = `rgba(0,0,0,${(1 - endFade).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      D.drawFilmGrain(ctx, absT, 0.020, { cool: t < 10.6 });
+      D.drawDocCaption(ctx, absT, { accent: 'rgba(255, 158, 27, 0.55)' });
+    }
+  };
+})();
+</script>
+</body>
+</html>

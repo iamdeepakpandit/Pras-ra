@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 7: Facility Exterior</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #030508;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 80px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(3, 5, 8, 0.85);
+      border-left: 4px solid #ea580c;
+      padding: 16px 36px;
+      border-radius: 4px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+      max-width: 1400px;
+    }
+    .subtitle-text {
+      color: #f1f5f9;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">Before we get to what happened next, you need to understand how this building worked. In the autumn of 2023...</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    const p = Math.min(t / 13.0, 1.0);
+    // Slow lateral drone drift
+    const driftX = p * 60;
+
+    ctx.save();
+    ctx.translate(driftX, 0);
+
+    // Overcast twilight slate-grey sky
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.6);
+    sky.addColorStop(0, '#1e293b');
+    sky.addColorStop(1, '#334155');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-100, 0, W + 200, H * 0.6);
+
+    // Muted autumn forest silhouette
+    ctx.fillStyle = '#0f172a';
+    for (let i = 0; i < 35; i++) {
+      const tx = i * 65 - 80;
+      ctx.beginPath();
+      ctx.moveTo(tx, H * 0.55);
+      ctx.lineTo(tx + 40, H * 0.28);
+      ctx.lineTo(tx + 80, H * 0.55);
+      ctx.fill();
+    }
+
+    // 4-Story Brutalist Concrete Facility
+    const fx = W * 0.35, fy = H * 0.25, fw = 520, fh = 420;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(fx, fy, fw, fh);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(fx, fy, fw, fh);
+
+    // Concrete architectural ribs & small slit windows
+    ctx.fillStyle = '#090d16';
+    for (let floor = 0; floor < 4; floor++) {
+      for (let win = 0; win < 6; win++) {
+        ctx.fillRect(fx + 40 + win * 75, fy + 40 + floor * 95, 45, 30);
+      }
+    }
+
+    // Asphalt ground & chain-link fence
+    ctx.fillStyle = '#0b0f19';
+    ctx.fillRect(-100, H * 0.65, W + 200, H * 0.35);
+
+    // Chain-link diamond mesh fence in foreground
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1;
+    for (let x = -80; x < W + 100; x += 30) {
+      ctx.beginPath(); ctx.moveTo(x, H * 0.60); ctx.lineTo(x + 20, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + 20, H * 0.60); ctx.lineTo(x, H); ctx.stroke();
+    }
+    ctx.restore();
+  }
+};
+
+
+    // Auto-preview loop for browser debugging
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = ((now - st) / 1000);
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

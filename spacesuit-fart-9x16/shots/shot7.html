@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #080E26; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createAstronautBuster3D, createSpaceProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 38.566;
+    const { clamp, lerp, easeOutCubic, easeOutBack, isTalking, drawPillBadge, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x080E26);
+
+    const space = createSpaceProps3D();
+    space.issGroup.visible = false;
+    space.moleculesGroup.visible = false;
+    space.filterGroup.visible = false;
+    scene.add(space.group);
+
+    const buster = createAstronautBuster3D();
+    scene.add(buster.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+
+        space.earth.rotation.y = (SHOT_START + t) * 0.06;
+        space.starGroup.rotation.z = (SHOT_START + t) * 0.015;
+
+        if (t < 3.70) {
+          // POV 1: Cheeky winking Buster thumbs-up floating in front of Earth + micro-toot puff!
+          const p = easeOutCubic(t / 3.70);
+          scene.background = new THREE.Color(0x08102A);
+          space.burritoGroup.visible = false;
+          space.gasGroup.visible = t > 0.65 && t < 1.85;
+          space.gasPuffs.forEach((pf, idx) => {
+            const gp = clamp((t - 0.65) / 1.1);
+            pf.position.set(-0.35 - gp * 0.45, 0.8 + (idx % 3) * 0.14, -0.4);
+            pf.scale.setScalar(0.28 * (1 - gp * 0.5));
+          });
+
+          buster.root.visible = true;
+          buster.root.position.set(0, 0, 0);
+          buster.root.rotation.set(0, lerp(-0.15, 0.12, p), 0);
+          buster.pose({ t, talk, blink: false, mood: 'smug', thumbsUp: true, stinkFog: 0 });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 1.55, lerp(2.85, 2.50, p));
+          camera.lookAt(0, 1.48, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+          drawPillBadge(ctx2d, 540, 290, 'SURVIVED ORBIT!', easeOutBack(clamp(t / 0.28)), '#42FF85', '#42FF85');
+        } else {
+          // POV 2: Spinning giant 3D Foil Space Burrito tumbling across Earth!
+          const lt = t - 3.70;
+          const p = easeOutCubic(lt / 2.23);
+          scene.background = new THREE.Color(0x070C20);
+          space.gasGroup.visible = false;
+          buster.root.visible = true;
+          buster.root.position.set(-0.55, 0.05, -0.8);
+          buster.root.rotation.set(0, 0.35, -0.15);
+          buster.pose({ t, talk: false, blink: false, mood: 'smug', thumbsUp: true });
+
+          space.burritoGroup.visible = true;
+          space.burritoGroup.position.set(lerp(0.85, 0.42, p), 1.48 + Math.sin(t * 6) * 0.08, lerp(0.1, 0.72, p));
+          space.burritoGroup.rotation.set(t * 2.5, t * 3.8, -0.4);
+          space.burritoGroup.scale.setScalar(0.82);
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 1.45, 3.6);
+          camera.lookAt(0, 1.38, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+          drawPillBadge(ctx2d, 540, 290, 'NO BURRITOS BEFORE LAUNCH!', easeOutBack(clamp(lt / 0.26)), '#FF4757', '#FFE054');
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

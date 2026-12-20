@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-earthshield" src="../assets/images/scene_earth_shield.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s04.start;
+const L9_START = D.BEATS.lines[9].start - SHOT_START;
+const L10_START = D.BEATS.lines[10].start - SHOT_START;
+const SHOT_DUR = D.BEATS.shots.s04.end - SHOT_START;
+const imgShield = document.getElementById('img-earthshield');
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    D.drawCosmicNoirBg(ctx, absT, { driftX: -t * 9, driftY: -t * 1.5, nebula: 0.82, grid: 0.04, bokeh: 1.0 });
+
+    const alpha1 = 1.0 - D.smoothstep(L9_START - 0.35, L9_START + 0.12, t);
+    const alpha2 = D.smoothstep(L9_START + 0.08, L9_START + 0.65, t);
+    const slide1 = D.smoothstep(L9_START - 0.35, L9_START + 0.12, t);
+
+    // PHASE 1: RARE EARTH (Orbital Earth Aurora & Magnetic Shield real-life cutaway backdrop!)
+    if (alpha1 > 0.01) {
+      D.drawRealSceneBg(ctx, imgShield, t, {
+        alpha: alpha1 * 0.62,
+        scale: 1.03 + t * 0.010,
+        panX: D.lerp(-18, 18, D.invlerp(0, L9_START, t)),
+        tint: 'rgba(3, 8, 18, 0.38)'
+      });
+
+      ctx.save();
+      ctx.globalAlpha = alpha1;
+      ctx.translate(-slide1 * 120, 0);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#F59E0B';
+      ctx.font = '700 18px monospace';
+      ctx.fillText('HYPOTHESIS 01 // PLANETARY LOTTERY', 110, 175);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 66px Jost, sans-serif';
+      ctx.fillText('THE RARE EARTH', 110, 242);
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '600 22px Jost, sans-serif';
+      ctx.fillText('Complex life requires an improbable stack of cosmic coincidences.', 110, 286);
+
+      const gx = 450, gy = 575;
+      const rings = [
+        { r: 220, col: '#F59E0B', spd: 0.38 },
+        { r: 172, col: '#38BDF8', spd: -0.56 },
+        { r: 126, col: '#10B981', spd: 0.80 },
+        { r: 84,  col: '#A855F7', spd: -1.12 }
+      ];
+      for (let i = 0; i < rings.length; i++) {
+        const rg = rings[i];
+        const p = D.easeOutCubic(D.invlerp(0.5 + i * 0.72, 1.8 + i * 0.72, t));
+        ctx.strokeStyle = rg.col;
+        ctx.globalAlpha = alpha1 * (0.30 + 0.65 * p);
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(gx, gy, rg.r, 0, Math.PI * 2 * p); ctx.stroke();
+
+        const ang = t * rg.spd + i * 1.4;
+        if (p > 0.35) {
+          ctx.fillStyle = rg.col;
+          ctx.beginPath(); ctx.arc(gx + Math.cos(ang) * rg.r, gy + Math.sin(ang) * rg.r, 8.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      ctx.globalAlpha = alpha1;
+      D.drawExoplanetOrb(ctx, gx, gy, 44, absT, { ocean: true });
+
+      const cardX = 870, cardY = 175;
+      D.drawArchivalDossier(ctx, cardX, cardY, 910, 675, 0.8, {
+        headerTag: 'CHECKLIST // RARE EARTH PARAMETERS',
+        stamp: 'ODDS: 1 IN 10^22',
+        stampColor: '#B91C1C'
+      });
+
+      const items = [
+        ['01', 'GALACTIC SAFE ZONE', 'Away from lethal supernovae & radiation'],
+        ['02', 'PLATE TECTONICS & MAGNETIC SHIELD', 'Blocks solar wind stripping our atmosphere'],
+        ['03', 'LARGE STABILIZING MOON', 'Locks axial tilt at stable 23.5 deg'],
+        ['04', 'JUPITER GRAVITY GUARD', 'Deflects extinction-level asteroids'],
+        ['05', '4 BILLION YEARS UNINTERRUPTED CALM', 'Long enough for intelligence to emerge']
+      ];
+      for (let i = 0; i < items.length; i++) {
+        const rowP = D.easeOutCubic(D.invlerp(0.75 + i * 0.92, 1.45 + i * 0.92, t));
+        if (rowP <= 0.01) continue;
+        const ry = cardY + 125 + i * 102;
+        ctx.save();
+        ctx.globalAlpha = alpha1 * rowP;
+        ctx.fillStyle = '#0F172A';
+        D.roundRectPath(ctx, cardX + 46, ry - 24, 52, 52, 8);
+        ctx.fill();
+
+        ctx.strokeStyle = '#10B981';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cardX + 58, ry + 2);
+        ctx.lineTo(cardX + 68, ry + 12);
+        ctx.lineTo(cardX + 86, ry - 8);
+        ctx.stroke();
+
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '800 24px Jost, sans-serif';
+        ctx.fillText(items[i][1], cardX + 118, ry - 2);
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 18px Jost, sans-serif';
+        ctx.fillText(items[i][2], cardX + 118, ry + 26);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // PHASE 2: THE GREAT FILTER
+    if (alpha2 > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = alpha2;
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#EF4444';
+      ctx.font = '700 18px monospace';
+      ctx.fillText('HYPOTHESIS 02 // EVOLUTIONARY BOTTLENECK', 110, 175);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 66px Jost, sans-serif';
+      ctx.fillText('THE GREAT FILTER', 110, 242);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 22px Jost, sans-serif';
+      ctx.fillText('An evolutionary wall that almost no civilization survives.', 110, 286);
+
+      const baseY = 605;
+      const steps = [
+        'STAR SYSTEM', 'RNA / ORIGIN', 'COMPLEX CELL', 'MULTICELLULAR',
+        'TOOL USE', 'INDUSTRIAL', 'INTERPLANETARY', 'GALACTIC'
+      ];
+      const startX = 165, endX = 1755, wallX = 1235;
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(startX, baseY); ctx.lineTo(endX, baseY); ctx.stroke();
+
+      const midSwap = L10_START + (SHOT_DUR - L10_START) * 0.48;
+      const behindPulse = D.smoothstep(L10_START - 0.15, L10_START + 0.7, t) * (1 - D.smoothstep(midSwap - 0.4, midSwap + 0.3, t));
+      const aheadPulse = D.smoothstep(midSwap - 0.1, midSwap + 0.7, t);
+
+      if (behindPulse > 0.01) {
+        const bgGrad = ctx.createRadialGradient(720, baseY - 40, 20, 720, baseY - 40, 440);
+        bgGrad.addColorStop(0, `rgba(16, 185, 129, ${behindPulse * 0.30})`);
+        bgGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(200, 320, 960, 460);
+
+        ctx.fillStyle = `rgba(52, 211, 153, ${behindPulse})`;
+        ctx.font = '800 26px Jost, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('BEHIND US? (WE ALREADY PASSED IT)', 680, 405);
+      }
+
+      if (aheadPulse > 0.01) {
+        const ahGrad = ctx.createRadialGradient(1495, baseY - 40, 20, 1495, baseY - 40, 400);
+        ahGrad.addColorStop(0, `rgba(239, 68, 68, ${aheadPulse * 0.38})`);
+        ahGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = ahGrad;
+        ctx.fillRect(1100, 320, 740, 460);
+
+        ctx.fillStyle = `rgba(248, 113, 113, ${aheadPulse})`;
+        ctx.font = '800 24px Jost, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('OR AHEAD? (OUR FATE WAITS HERE)', 1555, 405);
+      }
+
+      for (let i = 0; i < steps.length; i++) {
+        const nx = D.lerp(startX, endX, i / (steps.length - 1));
+        const reached = i <= 5;
+        const nP = D.easeOutBack(D.invlerp(L9_START + 0.2 + i * 0.26, L9_START + 1.0 + i * 0.26, t));
+
+        ctx.save();
+        ctx.translate(nx, baseY);
+        ctx.scale(nP, nP);
+        ctx.fillStyle = reached ? '#10B981' : '#334155';
+        ctx.beginPath(); ctx.arc(0, 0, i === 5 ? 20 : 14, 0, Math.PI * 2); ctx.fill();
+
+        if (i === 5) {
+          const hp = 1 + 0.22 * Math.sin(absT * 4.5);
+          ctx.strokeStyle = '#FBBF24';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, 28 * hp, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.fillStyle = '#FDE68A';
+          ctx.font = '800 18px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('HUMANITY', 0, -48);
+          ctx.fillText('NOW', 0, -28);
+        }
+
+        ctx.fillStyle = reached ? '#E2E8F0' : '#64748B';
+        ctx.font = '700 15px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(steps[i], 0, 48 + (i % 2) * 24);
+        ctx.restore();
+      }
+
+      const wallDrop = D.easeOutExpo(D.invlerp(L9_START + 1.0, L9_START + 2.4, t));
+      const wallH = 380 * wallDrop;
+      const wallGrad = ctx.createLinearGradient(wallX - 36, baseY - wallH + 60, wallX + 36, baseY + 80);
+      wallGrad.addColorStop(0, '#991B1B');
+      wallGrad.addColorStop(0.5, '#EF4444');
+      wallGrad.addColorStop(1, '#450A0A');
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(239, 68, 68, 0.80)';
+      ctx.shadowBlur = 42;
+      ctx.fillStyle = wallGrad;
+      D.roundRectPath(ctx, wallX - 24, baseY - wallH + 110, 48, wallH, 6);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(254, 226, 226, 0.48)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      if (wallDrop > 0.7) {
+        D.drawAnamorphicFlare(ctx, wallX, baseY - wallH + 110, 160 * wallDrop, '239, 68, 68', 0.55);
+        ctx.fillStyle = '#FECACA';
+        ctx.font = '800 17px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('FILTER BARRIER', wallX, baseY - wallH + 92);
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+
+    D.drawCinemaFrameOverlay(ctx, absT, 'CHAPTER 03 // THE GREAT FILTER');
+    D.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #161D42; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createSage3D, createPalaceHall3D, createFoldingPaper3D, createStudyDesk3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 69.544;
+    const { clamp, lerp, easeInOut, easeOutCubic, isTalking, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x161D42);
+
+    const desk = createStudyDesk3D();
+    scene.add(desk.group);
+
+    const hall = createPalaceHall3D();
+    scene.add(hall.group);
+
+    const sage = createSage3D();
+    scene.add(sage.root);
+
+    const paper = createFoldingPaper3D();
+    scene.add(paper.group);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 3.2) > 3.04;
+
+        if (t < 8.15) {
+          // POV 1 (ref 01:17-01:21): Warm candlelit 3D brass lamp & ancient geometric folding manuscript!
+          scene.background = new THREE.Color(0x1A1F3C);
+          desk.group.visible = true;
+          hall.group.visible = false;
+          sage.root.visible = false;
+          paper.group.visible = false;
+
+          desk.flame.scale.y = 0.9 + 0.16 * Math.sin(t * 16.0);
+          desk.lampLight.intensity = 2.0 + 0.35 * Math.sin(t * 14.0);
+          const subP = clamp((t - 0.4) / 4.2);
+          desk.drawScrollGrid(subP, t >= 3.8 && t <= 6.2);
+
+          const p = easeInOut(t / 8.15);
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-0.35, -0.15, p), lerp(3.35, 3.05, p), lerp(3.55, 3.10, p));
+          camera.lookAt(-0.22, 0.42, -0.12);
+        } else if (t < 12.40) {
+          // POV 2 (ref 01:22-01:26): Sage standing & walking calmly toward the bright sandstone archway!
+          scene.background = new THREE.Color(0x161D42);
+          desk.group.visible = false;
+          hall.group.visible = true;
+          hall.throne.visible = false;
+          sage.root.visible = true;
+          paper.group.visible = false;
+
+          const lt = t - 8.15;
+          const p = easeOutCubic(lt / 4.25);
+          sage.root.position.set(lerp(0.85, 1.55, p), 0, lerp(-1.2, -3.5, p));
+          sage.root.rotation.set(0, 0.22, 0);
+          sage.pose({ t, talk, blink, walkSpeed: 0.75, holdPaper: true });
+
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(1.05, 1.75, lerp(2.15, 2.75, p));
+          camera.lookAt(1.45, 1.58, -3.2);
+        } else {
+          // POV 3 (ref 01:27-01:29): Macro tabletop close-up as single 3D sheet doubles once -> twice!
+          scene.background = new THREE.Color(0x3B202C);
+          desk.group.visible = false;
+          hall.group.visible = true;
+          hall.throne.visible = true;
+          sage.root.visible = false;
+          paper.group.visible = true;
+          paper.group.position.set(0, 1.13, 1.48);
+
+          const lt = t - 12.40;
+          let foldFrac = 0, th = 0.015, sc = 0.85;
+          if (lt < 1.30) {
+            foldFrac = easeInOut(clamp((lt - 0.15) / 0.88));
+            th = lerp(0.014, 0.028, foldFrac);
+          } else {
+            foldFrac = easeInOut(clamp((lt - 1.35) / 0.88));
+            th = lerp(0.028, 0.056, foldFrac);
+            sc = 0.72;
+          }
+          paper.setFold(foldFrac, th, sc);
+
+          const p = easeInOut(lt / 2.89);
+          camera.fov = 36;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(0.35, 0.15, p), lerp(2.25, 1.85, p), lerp(2.65, 2.15, p));
+          camera.lookAt(0, 1.15, 1.48);
+        }
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+        drawVignette(ctx2d, 0.26);
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

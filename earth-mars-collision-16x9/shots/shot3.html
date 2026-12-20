@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Shot 3 — The Approach</title>
+  <style>
+    @font-face {
+      font-family: 'Jost';
+      src: url('../assets/fonts/Jost.ttf') format('truetype');
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #02040a;
+      font-family: 'Jost', sans-serif;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: block;
+    }
+    #bg  { z-index: 0; }
+    #gl  { z-index: 1; }
+    #hud { z-index: 2; }
+    .preload-vid {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      left: -9999px;
+      top: -9999px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg" width="1920" height="1080"></canvas>
+  <canvas id="gl" width="1920" height="1080"></canvas>
+  <canvas id="hud" width="1920" height="1080"></canvas>
+
+  <video id="vidMars" class="preload-vid" src="../assets/clips/real_mars.mp4" muted preload="auto" playsinline></video>
+  <video id="vidHorizon" class="preload-vid" src="../assets/clips/ref_horizon_mars.mp4" muted preload="auto" playsinline></video>
+  <video id="vidMoon" class="preload-vid" src="../assets/clips/real_moon.mp4" muted preload="auto" playsinline></video>
+
+  <script type="module">
+    import * as THREE from '../assets/lib/three.module.js';
+    import * as S from './shared.js';
+
+    const W = S.W;
+    const H = S.H;
+    const SHOT_START = S.BEATS.shots.s03.start; // 32.523
+    const SHOT_END = S.BEATS.shots.s03.end;     // 65.701
+    const SHOT_DUR = SHOT_END - SHOT_START;    // 33.178
+
+    const bgCanvas = document.getElementById('bg');
+    const bgCtx = bgCanvas.getContext('2d');
+    const glCanvas = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud');
+    const hudCtx = hudCanvas.getContext('2d');
+
+    const vidMars = document.getElementById('vidMars');
+    const vidHorizon = document.getElementById('vidHorizon');
+    const vidMoon = document.getElementById('vidMoon');
+
+    // Deterministic video readiness & seeking
+    function waitVideoReady(vid, timeoutMs = 4000) {
+      return new Promise((resolve) => {
+        if (!vid) return resolve();
+        if (vid.readyState >= 1 && Number.isFinite(vid.duration) && vid.duration > 0) {
+          return resolve();
+        }
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          vid.removeEventListener('loadedmetadata', finish);
+          vid.removeEventListener('canplay', finish);
+          vid.removeEventListener('error', finish);
+          resolve();
+        };
+        vid.addEventListener('loadedmetadata', finish, { once: true });
+        vid.addEventListener('canplay', finish, { once: true });
+        vid.addEventListener('error', finish, { once: true });
+        try { vid.load(); } catch (_) {}
+        setTimeout(finish, timeoutMs);
+      });
+    }
+
+    function seekVid(vid, targetT) {
+      return new Promise((resolve) => {
+        if (!vid || !Number.isFinite(vid.duration) || vid.duration <= 0.1) {
+          return resolve();
+        }
+        const safeMax = Math.max(0.05, vid.duration - 0.05);
+        const clamped = S.clamp(targetT, 0, safeMax);
+        if (Math.abs(vid.currentTime - clamped) <= 0.012 && vid.readyState >= 2) {
+          return resolve();
+        }
+        let done = false;
+        const timer = setTimeout(() => {
+          if (done) return;
+          done = true;
+          vid.removeEventListener('seeked', onSeeked);
+          resolve();
+        }, 550);
+        function onSeeked() {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve();
+        }
+        vid.addEventListener('seeked', onSeeked, { once: true });
+        try {
+          vid.currentTime = clamped;
+        } catch (_) {
+          clearTimeout(timer);
+          vid.removeEventListener('seeked', onSeeked);
+          resolve();
+        }
+      });
+    }
+
+    function drawCoverVideo(ctx, vid, scale = 1.0, panX = 0, panY = 0, tintColor = null) {
+      const vw = vid.videoWidth || 1920;
+      const vh = vid.videoHeight || 1080;
+      if (vid.readyState < 2 || vw === 0 || vh === 0) {
+        ctx.fillStyle = '#04060d';
+        ctx.fillRect(0, 0, W, H);
+        return;
+      }
+      const baseScale = Math.max(W / vw, H / vh) * scale;
+      const dw = vw * baseScale;
+      const dh = vh * baseScale;
+      const dx = (W - dw) * 0.5 + panX;
+      const dy = (H - dh) * 0.5 + panY;
+      ctx.drawImage(vid, dx, dy, dw, dh);
+      if (tintColor) {
+        ctx.fillStyle = tintColor;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    function drawInsetVideo(ctx, vid, x, y, w, h, scale = 1.08) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 14);
+      ctx.clip();
+      ctx.fillStyle = '#060913';
+      ctx.fillRect(x, y, w, h);
+
+      const vw = vid.videoWidth || 1920;
+      const vh = vid.videoHeight || 1080;
+      if (vid.readyState >= 2 && vw > 0 && vh > 0) {
+        const s = Math.max(w / vw, h / vh) * scale;
+        const dw = vw * s;
+        const dh = vh * s;
+        ctx.drawImage(vid, x + (w - dw) * 0.5, y + (h - dh) * 0.5, dw, dh);
+      }
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.12)';
+      ctx.fillRect(x, y, w, h);
+      ctx.restore();
+    }
+
+    // Three.js scene state
+    let renderer, scene, camera;
+    let ambientLight, keyLight, fillLight, marsRimLight;
+    let starfield, gridGroup, orbitRing400, orbitRing800;
+    let earth, mars, moon;
+    let tidalShell, tidalBasePos, tidalWaveRings = [];
+    let gravityArcsGroup, marsFluxParticles, moonFluxParticles;
+    let warpStreaksGroup, warpStreakData = [];
+
+    const tmpVec = new THREE.Vector3();
+
+    function projectToScreen(objOrVec) {
+      if (objOrVec.isObject3D) {
+        objOrVec.getWorldPosition(tmpVec);
+      } else {
+        tmpVec.copy(objOrVec);
+      }
+      tmpVec.project(camera);
+      return {
+        x: (tmpVec.x * 0.5 + 0.5) * W,
+        y: (-tmpVec.y * 0.5 + 0.5) * H,
+        z: tmpVec.z
+      };
+    }
+
+    function buildSpaceGrid() {
+      const grp = new THREE.Group();
+      const grid = new THREE.GridHelper(34, 34, 0x38BDF8, 0x16243E);
+      grid.material.transparent = true;
+      grid.material.opacity = 0.24;
+      grid.position.y = -1.15;
+      grp.add(grid);
+
+      // Subtle glowing horizontal reference axis
+      const axisPts = [
+        new THREE.Vector3(-12, -1.14, 0),
+        new THREE.Vector3(12, -1.14, 0)
+      ];
+      const axisGeo = new THREE.BufferGeometry().setFromPoints(axisPts);
+      const axisMat = new THREE.LineBasicMaterial({
+        color: 0x38BDF8,
+        transparent: true,
+        opacity: 0.35
+      });
+      grp.add(new THREE.Line(axisGeo, axisMat));
+
+      return grp;
+    }
+
+    function buildOrbitRing(radius, colorHex, opacity = 0.65) {
+      const segs = 128;
+      const pts = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity
+      });
+      return new THREE.Line(geo, mat);
+    }
+
+    function buildTidalSystem() {
+      const shellGeo = new THREE.SphereGeometry(0.952, 64, 48);
+      const posAttr = shellGeo.attributes.position;
+      tidalBasePos = new Float32Array(posAttr.array);
+
+      const shellMat = new THREE.MeshStandardMaterial({
+        color: 0x06B6D4,
+        emissive: 0x22D3EE,
+        emissiveIntensity: 1.4,
+        transparent: true,
+        opacity: 0.0,
+        roughness: 0.18,
+        metalness: 0.12,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      tidalShell = new THREE.Mesh(shellGeo, shellMat);
+      earth.add(tidalShell);
+
+      // Animated cyan tidal bulge wave rings radiating from Earth toward Mars
+      for (let i = 0; i < 4; i++) {
+        const ringGeo = new THREE.TorusGeometry(0.98, 0.016, 12, 64);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x38BDF8,
+          transparent: true,
+          opacity: 0.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.y = Math.PI * 0.5;
+        earth.add(ring);
+        tidalWaveRings.push(ring);
+      }
+    }
+
+    function updateTidalBulge(t, bulgeAmt, pullDirX, pullDirY, pullDirZ) {
+      if (!tidalShell || !tidalBasePos) return;
+      tidalShell.visible = bulgeAmt > 0.01;
+      if (!tidalShell.visible) {
+        tidalWaveRings.forEach(r => { r.visible = false; });
+        return;
+      }
+
+      // Inverse-rotate pull direction into Earth's local space? Better: apply on world-aligned shell,
+      // so keep tidalShell independent of earth.userData.surf rotation (earth group itself stays unrotated).
+      const len = Math.max(1e-5, Math.hypot(pullDirX, pullDirY, pullDirZ));
+      const dx = pullDirX / len;
+      const dy = pullDirY / len;
+      const dz = pullDirZ / len;
+
+      const posAttr = tidalShell.geometry.attributes.position;
+      const arr = posAttr.array;
+      const n = posAttr.count;
+
+      for (let i = 0; i < n; i++) {
+        const bx = tidalBasePos[i * 3];
+        const by = tidalBasePos[i * 3 + 1];
+        const bz = tidalBasePos[i * 3 + 2];
+        const bl = Math.max(1e-5, Math.hypot(bx, by, bz));
+        const nx = bx / bl;
+        const ny = by / bl;
+        const nz = bz / bl;
+
+        const align = nx * dx + ny * dy + nz * dz;
+        // Prolate tidal ellipsoid + stronger near-side pull toward Mars
+        const nearBoost = align > 0 ? 1.38 : 0.72;
+        const tideLobe = Math.pow(Math.abs(align), 2.2) * nearBoost;
+        const ripple = Math.sin(align * 12.0 - t * 6.5) * 0.5 + 0.5;
+        const disp = 1.0 + bulgeAmt * (0.24 * tideLobe + 0.055 * ripple * (0.4 + 0.6 * Math.abs(align)));
+
+        arr[i * 3] = bx * disp;
+        arr[i * 3 + 1] = by * disp;
+        arr[i * 3 + 2] = bz * disp;
+      }
+      posAttr.needsUpdate = true;
+      tidalShell.geometry.computeVertexNormals();
+      tidalShell.material.opacity = S.clamp(bulgeAmt * 0.48, 0, 0.56);
+      tidalShell.material.emissiveIntensity = 1.15 + bulgeAmt * 0.95;
+
+      // Sweeping cyan tidal wave rings toward Mars
+      for (let i = 0; i < tidalWaveRings.length; i++) {
+        const r = tidalWaveRings[i];
+        r.visible = true;
+        const phase = ((t * 0.85 + i * 0.25) % 1.0);
+        const reach = S.lerp(0.15, 1.35, phase) * bulgeAmt;
+        const s = S.lerp(1.02, 0.42, phase);
+        r.position.set(dx * reach, dy * reach, dz * reach);
+        r.scale.setScalar(s);
+        r.material.opacity = bulgeAmt * Math.sin(phase * Math.PI) * 0.78;
+      }
+    }
+
+    function buildGravityFluxSystem() {
+      gravityArcsGroup = new THREE.Group();
+
+      // 9x Mars tidal pull particle stream
+      const marsCount = 240;
+      const mPos = new Float32Array(marsCount * 3);
+      const mGeo = new THREE.BufferGeometry();
+      mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
+      marsFluxParticles = new THREE.Points(
+        mGeo,
+        new THREE.PointsMaterial({
+          color: 0x38BDF8,
+          size: 0.095,
+          transparent: true,
+          opacity: 0.88,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      gravityArcsGroup.add(marsFluxParticles);
+
+      // 1x Moon gentle tether particle stream
+      const moonCount = 48;
+      const lPos = new Float32Array(moonCount * 3);
+      const lGeo = new THREE.BufferGeometry();
+      lGeo.setAttribute('position', new THREE.BufferAttribute(lPos, 3));
+      moonFluxParticles = new THREE.Points(
+        lGeo,
+        new THREE.PointsMaterial({
+          color: 0x94A3B8,
+          size: 0.06,
+          transparent: true,
+          opacity: 0.65,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      gravityArcsGroup.add(moonFluxParticles);
+
+      scene.add(gravityArcsGroup);
+    }
+
+    function updateGravityFlux(t, visible, ePos, mPos, lPos, strength = 1.0) {
+      gravityArcsGroup.visible = visible;
+      if (!visible) return;
+
+      // Mars 9x stream: flowing Earth -> Mars along arched tidal conduits
+      const mAttr = marsFluxParticles.geometry.attributes.position;
+      const mArr = mAttr.array;
+      const mCount = mAttr.count;
+      for (let i = 0; i < mCount; i++) {
+        const lane = (i % 5) - 2; // -2..+2
+        const speed = 0.55 + 0.35 * S.hash(i * 3.17);
+        const u = (t * speed + S.hash(i * 7.91)) % 1.0;
+        const arcY = Math.sin(u * Math.PI) * lane * 0.24 * strength;
+        const arcZ = Math.sin(u * Math.PI) * (S.hash(i * 11.3) - 0.5) * 0.55;
+        mArr[i * 3] = S.lerp(ePos.x + 0.55, mPos.x - 0.85, u);
+        mArr[i * 3 + 1] = S.lerp(ePos.y, mPos.y, u) + arcY;
+        mArr[i * 3 + 2] = S.lerp(ePos.z, mPos.z, u) + arcZ;
+      }
+      mAttr.needsUpdate = true;
+
+      // Moon 1x stream: gentler tether Earth -> Moon
+      const lAttr = moonFluxParticles.geometry.attributes.position;
+      const lArr = lAttr.array;
+      const lCount = lAttr.count;
+      for (let i = 0; i < lCount; i++) {
+        const speed = 0.32 + 0.15 * S.hash(i * 5.11);
+        const u = (t * speed + S.hash(i * 9.37)) % 1.0;
+        const arch = Math.sin(u * Math.PI) * (S.hash(i * 13.7) - 0.5) * 0.14;
+        lArr[i * 3] = S.lerp(ePos.x, lPos.x, u);
+        lArr[i * 3 + 1] = S.lerp(ePos.y, lPos.y, u) + arch;
+        lArr[i * 3 + 2] = S.lerp(ePos.z, lPos.z, u);
+      }
+      lAttr.needsUpdate = true;
+    }
+
+    function buildWarpStreaks() {
+      warpStreaksGroup = new THREE.Group();
+      const count = 90;
+      const positions = new Float32Array(count * 6);
+      for (let i = 0; i < count; i++) {
+        const y = (S.hash(i * 2.13) - 0.5) * 5.2;
+        const z = (S.hash(i * 4.71) - 0.5) * 5.0 - 0.5;
+        const phase = S.hash(i * 8.39);
+        const speed = 1.4 + S.hash(i * 11.7) * 1.6;
+        const len = 0.55 + S.hash(i * 15.1) * 1.1;
+        warpStreakData.push({ y, z, phase, speed, len });
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.LineBasicMaterial({
+        color: 0xFF6B4A,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending
+      });
+      const lines = new THREE.LineSegments(geo, mat);
+      warpStreaksGroup.add(lines);
+      warpStreaksGroup.userData = { lines, mat };
+      scene.add(warpStreaksGroup);
+    }
+
+    function updateWarpStreaks(t, intensity) {
+      if (!warpStreaksGroup) return;
+      warpStreaksGroup.visible = intensity > 0.01;
+      if (!warpStreaksGroup.visible) return;
+      const { lines, mat } = warpStreaksGroup.userData;
+      mat.opacity = intensity * 0.55;
+      const attr = lines.geometry.attributes.position;
+      const arr = attr.array;
+      for (let i = 0; i < warpStreakData.length; i++) {
+        const d = warpStreakData[i];
+        const u = (t * d.speed + d.phase) % 1.0;
+        const xHead = S.lerp(6.5, -5.5, u);
+        arr[i * 6] = xHead;
+        arr[i * 6 + 1] = d.y;
+        arr[i * 6 + 2] = d.z;
+        arr[i * 6 + 3] = xHead + d.len;
+        arr[i * 6 + 4] = d.y;
+        arr[i * 6 + 5] = d.z;
+      }
+      attr.needsUpdate = true;
+    }
+
+    function drawBgSpace(alpha = 1.0) {
+      bgCtx.save();
+      bgCtx.globalAlpha = alpha;
+      const g = bgCtx.createRadialGradient(W * 0.45, H * 0.46, 60, W * 0.5, H * 0.5, W * 0.72);
+      g.addColorStop(0.0, '#0a1428');
+      g.addColorStop(0.55, '#040814');
+      g.addColorStop(1.0, '#010308');
+      bgCtx.fillStyle = g;
+      bgCtx.fillRect(0, 0, W, H);
+      bgCtx.restore();
+    }
+
+    function formatKm(val) {
+      return Math.round(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function drawPillLabel(ctx, text, cx, cy, accent, subText = null) {
+      ctx.save();
+      ctx.font = '900 22px Jost, sans-serif';
+      const tw = ctx.measureText(text).width;
+      const pw = Math.max(170, tw + 38);
+      const ph = subText ? 60 : 40;
+      const x = cx - pw * 0.5;
+      const y = cy - ph * 0.5;
+
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = 'rgba(5, 9, 20, 0.88)';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, pw, ph, 10);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(text, cx, subText ? cy - 10 : cy + 1);
+
+      if (subText) {
+        ctx.font = '800 16px Jost, sans-serif';
+        ctx.fillStyle = accent;
+        ctx.fillText(subText, cx, cy + 14);
+      }
+      ctx.restore();
+    }
+
+    function drawBeat1MapHUD(ctx, t, ePt, mPt) {
+      ctx.save();
+      const arcProg = S.smoothstep(0.15, 2.35, t);
+
+      // Curved glowing trajectory arc from Earth to Mars
+      const mx = (ePt.x + mPt.x) * 0.5;
+      const my = Math.min(ePt.y, mPt.y) - 185;
+
+      // Faint full guide arc
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.20)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 10]);
+      ctx.beginPath();
+      ctx.moveTo(ePt.x, ePt.y);
+      ctx.quadraticCurveTo(mx, my, mPt.x, mPt.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Animated bright trajectory arc
+      const steps = 48;
+      const activeSteps = Math.max(1, Math.floor(steps * arcProg));
+      const grad = ctx.createLinearGradient(ePt.x, ePt.y, mPt.x, mPt.y);
+      grad.addColorStop(0.0, '#38BDF8');
+      grad.addColorStop(0.65, '#A855F7');
+      grad.addColorStop(1.0, '#EF4444');
+
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 4.5;
+      ctx.shadowColor = '#38BDF8';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      for (let i = 0; i <= activeSteps; i++) {
+        const u = i / steps;
+        const omt = 1 - u;
+        const px = omt * omt * ePt.x + 2 * omt * u * mx + u * u * mPt.x;
+        const py = omt * omt * ePt.y + 2 * omt * u * my + u * u * mPt.y;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.shadowColor = 'transparent';
+
+      // Moving pulse dot along orbital trajectory
+      const pulseU = (t * 0.38) % 1.0;
+      const omtP = 1 - pulseU;
+      const dotX = omtP * omtP * ePt.x + 2 * omtP * pulseU * mx + pulseU * pulseU * mPt.x;
+      const dotY = omtP * omtP * ePt.y + 2 * omtP * pulseU * my + pulseU * pulseU * mPt.y;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.shadowColor = '#38BDF8';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+
+      // Horizontal animated measurement ruler below planets
+      const rulerY = 765;
+      const rulerLeft = S.clamp(ePt.x, 260, 560);
+      const rulerRight = S.clamp(mPt.x, 1250, 1660);
+      const curRight = S.lerp(rulerLeft, rulerRight, S.smoothstep(0.3, 2.0, t));
+
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(rulerLeft, rulerY - 16);
+      ctx.lineTo(rulerLeft, rulerY + 16);
+      ctx.moveTo(rulerLeft, rulerY);
+      ctx.lineTo(curRight, rulerY);
+      if (curRight > rulerLeft + 20) {
+        ctx.moveTo(curRight, rulerY - 16);
+        ctx.lineTo(curRight, rulerY + 16);
+      }
+      ctx.stroke();
+
+      // Ruler tick marks
+      const ticks = 18;
+      for (let i = 1; i < ticks; i++) {
+        const tx = S.lerp(rulerLeft, rulerRight, i / ticks);
+        if (tx <= curRight) {
+          ctx.beginPath();
+          ctx.moveTo(tx, rulerY - (i % 3 === 0 ? 10 : 5));
+          ctx.lineTo(tx, rulerY + (i % 3 === 0 ? 10 : 5));
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+          ctx.stroke();
+        }
+      }
+
+      // Ruler readout pill (counts up to 225,000,000 KM right before absT = 34.576s / t = 2.053s)
+      const countVal = S.lerp(0, 225000000, S.easeOutCubic(S.invlerp(0.25, 2.05, t)));
+      const pop = t >= 2.05 ? 1.0 + 0.08 * Math.exp(-(t - 2.05) * 7.0) : 1.0;
+      ctx.save();
+      ctx.translate((rulerLeft + rulerRight) * 0.5, rulerY);
+      ctx.scale(pop, pop);
+      drawPillLabel(ctx, `${formatKm(countVal)} KM`, 0, 0, '#38BDF8');
+      ctx.restore();
+
+      // Planet labels
+      drawPillLabel(ctx, 'EARTH', ePt.x, S.clamp(ePt.y - 165, 250, 420), '#38BDF8');
+      drawPillLabel(ctx, 'MARS', mPt.x, S.clamp(mPt.y - 110, 250, 460), '#EF4444', '225M KM');
+
+      ctx.restore();
+    }
+
+    function drawBeat2ApproachHUD(ctx, t, ePt, lPt, mPt) {
+      ctx.save();
+      // Countdown distance from 225,000,000 KM -> 800,000 KM synced to absT = 42.039s (t = 9.516s)
+      const warpU = S.invlerp(7.6, 9.516, t);
+      const kmVal = warpU < 1.0
+        ? S.lerp(225000000, 800000, S.easeOutCubic(warpU))
+        : 800000;
+
+      // Dynamic ruler line connecting Earth -> Mars
+      const rulerY = 768;
+      const x1 = S.clamp(ePt.x, 300, 620);
+      const x2 = S.clamp(mPt.x, 960, 1600);
+
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x1, rulerY - 14);
+      ctx.lineTo(x1, rulerY + 14);
+      ctx.moveTo(x1, rulerY);
+      ctx.lineTo(x2, rulerY);
+      ctx.moveTo(x2, rulerY - 14);
+      ctx.lineTo(x2, rulerY + 14);
+      ctx.stroke();
+
+      const lockPop = t >= 9.516 ? 1.0 + 0.11 * Math.exp(-(t - 9.516) * 8.0) : 1.0;
+      ctx.save();
+      ctx.translate((x1 + x2) * 0.5, rulerY);
+      ctx.scale(lockPop, lockPop);
+      drawPillLabel(ctx, `${formatKm(kmVal)} KM`, 0, 0, '#EF4444', t >= 9.516 ? '2× MOON DISTANCE' : 'APPROACHING');
+      ctx.restore();
+
+      // Moon 400,000 km marker once zoomed in
+      const moonFade = S.smoothstep(9.0, 10.2, t);
+      if (moonFade > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = moonFade;
+        // Moon bracket
+        const my = 696;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ePt.x, my - 8);
+        ctx.lineTo(ePt.x, my + 8);
+        ctx.moveTo(ePt.x, my);
+        ctx.lineTo(lPt.x, my);
+        ctx.moveTo(lPt.x, my - 8);
+        ctx.lineTo(lPt.x, my + 8);
+        ctx.stroke();
+
+        drawPillLabel(ctx, 'MOON', lPt.x, S.clamp(lPt.y - 80, 260, 480), '#94A3B8', '400,000 KM');
+        drawPillLabel(ctx, 'EARTH', ePt.x, S.clamp(ePt.y - 165, 250, 420), '#38BDF8');
+        drawPillLabel(ctx, 'MARS', mPt.x, S.clamp(mPt.y - 155, 250, 440), '#EF4444', '800,000 KM');
+        ctx.restore();
+      }
+
+      // Beat 2B Tactical Reconnaissance inset frame for real_mars.mp4 (11.4 -> 15.2s)
+      if (t >= 11.4 && t < 15.2) {
+        const fi = S.smoothstep(11.4, 11.75, t) * (1 - S.smoothstep(14.85, 15.2, t));
+        ctx.save();
+        ctx.globalAlpha = fi;
+        const bx = 1476, by = 112, bw = 376, bh = 212;
+        ctx.strokeStyle = '#EF4444';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = '#EF4444';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 14);
+        ctx.stroke();
+        ctx.shadowColor = 'transparent';
+
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(bx + 12, by + 12, 186, 26, 6);
+        ctx.fill();
+        ctx.font = '800 14px Jost, sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('TARGET LOCK // MARS', bx + 22, by + 25);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function drawBeat3SkyHUD(ctx, t, lPt, mPt) {
+      ctx.save();
+      if (t < 19.0) {
+        // Beat 3A: Optical rangefinder reticle over ref_horizon_mars.mp4
+        const alpha = S.smoothstep(15.2, 15.6, t) * (1 - S.smoothstep(18.65, 19.0, t));
+        ctx.globalAlpha = alpha;
+        const cx = W * 0.5;
+        const cy = H * 0.44;
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([14, 10]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 240, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Crosshair ticks
+        for (let a = 0; a < 4; a++) {
+          const ang = a * Math.PI * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * 218, cy + Math.sin(ang) * 218);
+          ctx.lineTo(cx + Math.cos(ang) * 265, cy + Math.sin(ang) * 265);
+          ctx.stroke();
+        }
+        drawPillLabel(ctx, 'ANGULAR DIAMETER: ~0.52°', cx, cy + 290, '#EF4444', 'MATCHES FULL MOON');
+      } else {
+        // Beat 3B: Half-Lit Crimson Mars swelling beside Moon
+        const u = S.invlerp(19.0, 22.8, t);
+        const moonR = 95;
+        const marsR = S.lerp(155, 295, S.easeInOutCubic(u));
+
+        // Optical dashed comparison rings
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.arc(lPt.x, lPt.y, moonR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.78)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(mPt.x, mPt.y, marsR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        drawPillLabel(ctx, 'FULL MOON', lPt.x, S.clamp(lPt.y + moonR + 44, 300, 820), '#94A3B8', '0.52° APPARENT');
+        const angNow = S.lerp(0.52, 1.45, S.easeInOutCubic(u)).toFixed(2);
+        drawPillLabel(ctx, 'CRIMSON MARS', mPt.x, S.clamp(mPt.y + marsR + 46, 300, 845), '#EF4444', `${angNow}° & GROWING ↑`);
+      }
+      ctx.restore();
+    }
+
+    function drawBeat4GravityHUD(ctx, t, absT, ePt, lPt, mPt) {
+      ctx.save();
+      if (t < 26.2) {
+        // Beat 4A: Over real_moon.mp4, show 1x vs 9x mass telemetry bar flashing at absT = 56.399s (t = 23.876s)
+        const cueHit = absT >= 56.399;
+        const pop = cueHit ? 1.0 + 0.14 * Math.exp(-(absT - 56.399) * 7.5) : 1.0;
+
+        ctx.save();
+        ctx.translate(W * 0.5, 780);
+        ctx.scale(pop, pop);
+
+        // Sleek mass comparison panel
+        ctx.fillStyle = 'rgba(4, 8, 18, 0.84)';
+        ctx.strokeStyle = cueHit ? '#EF4444' : 'rgba(56, 189, 248, 0.6)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-360, -52, 720, 104, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.font = '800 22px Jost, sans-serif';
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillText('MOON MASS', -325, -20);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 32px Jost, sans-serif';
+        ctx.fillText('1× BASELINE', -325, 18);
+
+        // Bar visual (max width 215px cleanly clears the right-aligned '9× HEAVIER' label at x=330)
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.roundRect(-95, -24, 30, 14, 7);
+        ctx.fill();
+
+        const marsBarW = cueHit ? 215 : S.lerp(30, 215, S.invlerp(22.8, 23.876, t));
+        ctx.fillStyle = '#EF4444';
+        ctx.shadowColor = '#EF4444';
+        ctx.shadowBlur = cueHit ? 18 : 0;
+        ctx.beginPath();
+        ctx.roundRect(-95, 10, marsBarW, 18, 9);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.textAlign = 'right';
+        ctx.font = '900 32px Jost, sans-serif';
+        ctx.fillStyle = '#EF4444';
+        ctx.fillText('9× HEAVIER', 330, 18);
+        ctx.font = '800 18px Jost, sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.fillText('MARS MASS', 330, -20);
+
+        ctx.restore();
+      } else {
+        // Beat 4B & 4C: Three.js Gravity Comparison pinned badges
+        drawPillLabel(ctx, 'MOON', lPt.x, S.clamp(lPt.y - 90, 240, 480), '#94A3B8', '1× GRAVITY');
+        drawPillLabel(ctx, 'EARTH', ePt.x, S.clamp(ePt.y + 185, 620, 840), '#38BDF8', 'TIDAL BULGE ↑');
+
+        const pulse = 1.0 + 0.04 * Math.sin((t - 26.2) * 7.0);
+        ctx.save();
+        ctx.translate(mPt.x, S.clamp(mPt.y - 210, 250, 420));
+        ctx.scale(pulse, pulse);
+        drawPillLabel(ctx, 'MARS', 0, 0, '#EF4444', '9× HEAVIER');
+        ctx.restore();
+
+        // Gravity pull vector indicator between Earth and Mars
+        const midX = (ePt.x + mPt.x) * 0.5;
+        const midY = (ePt.y + mPt.y) * 0.5 - 125;
+        drawPillLabel(ctx, '9× TIDAL PULL →', midX, midY, '#22D3EE');
+      }
+      ctx.restore();
+    }
+
+    function getCallout(t, absT) {
+      if (t < 3.8) {
+        const cueOn = absT >= 34.576;
+        return {
+          kicker: 'STANDARD ORBIT',
+          title: '225,000,000 KM',
+          sub: 'NORMAL DISTANCE FROM EARTH',
+          numberTag: cueOn ? '225M KM' : null,
+          accent: '#38BDF8',
+          align: 'center'
+        };
+      }
+      if (t < 7.6) {
+        return {
+          kicker: 'ORBITAL BASELINE',
+          title: 'PEACEFUL & DISTANT',
+          sub: 'MINDING ITS OWN BUSINESS',
+          numberTag: '225M KM',
+          accent: '#38BDF8',
+          align: 'center'
+        };
+      }
+      if (t < 11.4) {
+        const cueOn = absT >= 42.039;
+        return {
+          kicker: 'PROXIMITY ALERT',
+          title: cueOn ? '800,000 KM' : 'CLOSING IN FAST',
+          sub: cueOn ? 'ONLY TWICE AS FAR AS THE MOON' : 'TRAJECTORY BREACH DETECTED',
+          numberTag: cueOn ? '800,000 KM' : null,
+          accent: '#EF4444',
+          align: 'center'
+        };
+      }
+      if (t < 15.2) {
+        return {
+          kicker: 'CLOSE APPROACH',
+          title: '2× MOON DISTANCE',
+          sub: '400,000 KM MOON  •  800,000 KM MARS',
+          numberTag: '800,000 KM',
+          accent: '#EF4444',
+          align: 'left',
+          x: 92,
+          y: 128
+        };
+      }
+      if (t < 19.0) {
+        return {
+          kicker: 'HORIZON VIEW FROM EARTH',
+          title: 'AS BIG AS THE FULL MOON',
+          sub: 'RED • UNSTOPPABLE • APPROACHING',
+          accent: '#EF4444',
+          align: 'center'
+        };
+      }
+      if (t < 22.8) {
+        return {
+          kicker: 'NIGHT SKY COMPARISON',
+          title: 'APPARENT SIZE: FULL MOON',
+          sub: 'GETTING BIGGER EVERY HOUR',
+          accent: '#EF4444',
+          align: 'center'
+        };
+      }
+      if (t < 26.2) {
+        if (absT < 56.399) {
+          return {
+            kicker: 'MASS COMPARISON',
+            title: '9× HEAVIER THAN THE MOON',
+            sub: 'GRAVITY SCALES WITH MASS',
+            accent: '#EF4444',
+            align: 'center'
+          };
+        }
+        if (t < 24.9) {
+          return {
+            kicker: 'GRAVITATIONAL THREAT',
+            title: '9× HEAVIER',
+            sub: 'THAN EARTH’S MOON',
+            numberTag: '9× LUNAR MASS',
+            accent: '#EF4444',
+            align: 'center'
+          };
+        }
+        return {
+          kicker: 'TIDAL MECHANICS',
+          title: 'MOON CONTROLS OUR TIDES',
+          sub: 'AND MARS IS 9× MORE MASSIVE',
+          numberTag: '1× VS 9×',
+          accent: '#38BDF8',
+          align: 'center'
+        };
+      }
+      return {
+        kicker: t < 29.8 ? 'GRAVITY COMPARISON' : 'OCEANIC TIDAL SURGE',
+        title: 'BIGGER, ANGRIER COUSIN',
+        sub: '9× MASSIVE TIDAL FORCE PULLING OUR OCEANS',
+        numberTag: '9× HEAVIER',
+        accent: '#EF4444',
+        align: 'center'
+      };
+    }
+
+    window.film = {
+      ready: false,
+      _initP: null,
+
+      init() {
+        if (!this._initP) {
+          this._initP = (async () => {
+            await document.fonts.ready;
+            await Promise.all([
+              waitVideoReady(vidMars),
+              waitVideoReady(vidHorizon),
+              waitVideoReady(vidMoon)
+            ]);
+
+            renderer = new THREE.WebGLRenderer({
+              canvas: glCanvas,
+              antialias: true,
+              alpha: true,
+              powerPreference: 'high-performance'
+            });
+            renderer.setSize(W, H, false);
+            renderer.setPixelRatio(1);
+            renderer.setClearColor(0x000000, 0);
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(44, W / H, 0.1, 300);
+            camera.position.set(0, 1.2, 7.6);
+
+            ambientLight = new THREE.AmbientLight(0x2B3B5E, 0.34);
+            keyLight = new THREE.DirectionalLight(0xFFF3E2, 2.8);
+            keyLight.position.set(6, 4, 5);
+            fillLight = new THREE.DirectionalLight(0x38BDF8, 0.85);
+            fillLight.position.set(-7, -2, 3);
+            marsRimLight = new THREE.PointLight(0xFF4520, 1.8, 22);
+            marsRimLight.position.set(3, 1.2, -1);
+            scene.add(ambientLight, keyLight, fillLight, marsRimLight);
+
+            starfield = S.createStarfield(THREE, 2200, 45, 160);
+            scene.add(starfield);
+
+            gridGroup = buildSpaceGrid();
+            scene.add(gridGroup);
+
+            earth = S.createPlanet(THREE, 0.92, 'earth', 11);
+            mars = S.createPlanet(THREE, 0.52, 'mars', 23);
+            moon = S.createPlanet(THREE, 0.27, 'moon', 37);
+
+            orbitRing400 = buildOrbitRing(1.45, 0x38BDF8, 0.72);
+            orbitRing800 = buildOrbitRing(3.05, 0xEF4444, 0.72);
+            orbitRing400.position.y = -0.02;
+            orbitRing800.position.y = -0.02;
+
+            scene.add(earth, mars, moon, orbitRing400, orbitRing800);
+
+            buildTidalSystem();
+            buildGravityFluxSystem();
+            buildWarpStreaks();
+
+            renderer.render(scene, camera);
+            this.ready = true;
+          })();
+        }
+        return this._initP;
+      },
+
+      async frame(localT) {
+        await this.init();
+        const t = S.clamp(localT, 0, SHOT_DUR);
+        const absT = SHOT_START + t;
+
+        // 1. Seek only the active video(s) deterministically
+        if (t >= 11.4 && t < 15.2) {
+          await seekVid(vidMars, (t - 11.4) * 1.15 + 0.5);
+        } else if (t >= 15.2 && t < 19.0) {
+          const u = S.invlerp(15.2, 19.0, t);
+          await seekVid(vidHorizon, u * Math.max(0.5, (vidHorizon.duration || 2.9) - 0.1));
+        } else if (t >= 22.8 && t < 26.2) {
+          await seekVid(vidMoon, 2.0 + (t - 22.8) * 1.15);
+        }
+
+        // 2. Background layer (#bg)
+        if (t >= 15.2 && t < 19.0) {
+          const u = S.invlerp(15.2, 19.0, t);
+          drawCoverVideo(
+            bgCtx,
+            vidHorizon,
+            S.lerp(1.00, 1.08, u),
+            S.lerp(0, -14, u),
+            S.lerp(0, 6, u),
+            'rgba(45, 8, 6, 0.18)'
+          );
+        } else if (t >= 22.8 && t < 26.2) {
+          const u = S.invlerp(22.8, 26.2, t);
+          drawCoverVideo(
+            bgCtx,
+            vidMoon,
+            S.lerp(1.00, 1.07, u),
+            S.lerp(10, -12, u),
+            0,
+            'rgba(4, 10, 24, 0.24)'
+          );
+        } else {
+          drawBgSpace(1.0);
+          if (t >= 11.4 && t < 15.2) {
+            const u = S.invlerp(11.4, 15.2, t);
+            drawInsetVideo(bgCtx, vidMars, 1476, 112, 376, 212, S.lerp(1.04, 1.12, u));
+          }
+        }
+
+        // 3. Configure Three.js scene per beat
+        const show3DPlanets = !(t >= 15.2 && t < 19.0) && !(t >= 22.8 && t < 26.2);
+        earth.visible = show3DPlanets;
+        mars.visible = show3DPlanets;
+        moon.visible = show3DPlanets;
+        gridGroup.visible = show3DPlanets && t < 15.2;
+        starfield.rotation.y = t * 0.012;
+
+        // Default lighting
+        ambientLight.intensity = 0.34;
+        keyLight.intensity = 2.85;
+        keyLight.position.set(6, 4, 5);
+        fillLight.intensity = 0.85;
+        marsRimLight.intensity = 1.6;
+        orbitRing400.visible = false;
+        orbitRing800.visible = false;
+        updateWarpStreaks(t, 0);
+        updateTidalBulge(t, 0, 1, 0, 0);
+        updateGravityFlux(t, false, earth.position, mars.position, moon.position, 0);
+
+        // Rotate planet surfaces gently
+        if (earth.userData.surf) earth.userData.surf.rotation.y = t * 0.24;
+        if (earth.userData.clouds) earth.userData.clouds.rotation.y = t * 0.30;
+        if (mars.userData.surf) mars.userData.surf.rotation.y = t * 0.20 + 0.6;
+        if (moon.userData.surf) moon.userData.surf.rotation.y = t * 0.14;
+
+        let camX = 0, camY = 1.0, camZ = 7.4;
+        let lookX = 0, lookY = 0, lookZ = 0;
+
+        if (t < 7.6) {
+          // BEAT 1: Pure 3D Distance Map (225,000,000 KM)
+          earth.position.set(-2.2, 0.04, 0.0);
+          earth.scale.setScalar(0.88);
+          moon.position.set(-1.58, 0.42, 0.32);
+          moon.scale.setScalar(0.45);
+          mars.position.set(2.4, 0.22, -0.55);
+          mars.scale.setScalar(0.32);
+          marsRimLight.position.set(2.4, 0.6, 0.4);
+
+          if (t < 3.8) {
+            // Beat 1A: Wide orbital map dolly
+            const u = S.invlerp(0.0, 3.8, t);
+            camX = S.lerp(-0.15, 0.10, u);
+            camY = S.lerp(1.55, 1.15, u);
+            camZ = S.lerp(7.9, 7.1, u);
+            lookX = 0.1; lookY = 0.0; lookZ = -0.2;
+          } else {
+            // Beat 1B: Dramatic low-angle parallax sweep
+            const u = S.invlerp(3.8, 7.6, t);
+            camX = S.lerp(-1.15, -0.35, u);
+            camY = S.lerp(-0.34, 0.12, u);
+            camZ = S.lerp(6.15, 5.55, u);
+            lookX = 0.35; lookY = 0.08; lookZ = -0.25;
+          }
+        } else if (t < 15.2) {
+          // BEAT 2: Warp Zoom Inward -> 800,000 KM beside Earth & Moon
+          const warpU = S.easeInOutCubic(S.invlerp(7.6, 9.6, t));
+          const earthX = S.lerp(-2.2, -1.75, warpU);
+          earth.position.set(earthX, 0.0, 0.0);
+          earth.scale.setScalar(S.lerp(0.88, 0.94, warpU));
+
+          const moonAngle = S.lerp(0.55, 0.12, S.invlerp(7.6, 15.2, t));
+          const moonOrbitR = 1.45;
+          moon.position.set(
+            earthX + Math.cos(moonAngle) * moonOrbitR,
+            0.12 + Math.sin(moonAngle * 2.0) * 0.14,
+            Math.sin(moonAngle) * 0.45
+          );
+          moon.scale.setScalar(S.lerp(0.55, 0.85, warpU));
+
+          const marsX = S.lerp(2.4, 1.32, warpU);
+          const marsZ = S.lerp(-0.55, 0.08, warpU);
+          mars.position.set(marsX, 0.02, marsZ);
+          mars.scale.setScalar(S.lerp(0.32, 1.02, warpU));
+          marsRimLight.position.set(marsX + 0.6, 0.8, 1.2);
+
+          orbitRing400.visible = warpU > 0.35;
+          orbitRing800.visible = warpU > 0.35;
+          orbitRing400.position.x = earthX;
+          orbitRing800.position.x = earthX;
+          orbitRing400.material.opacity = warpU * 0.65;
+          orbitRing800.material.opacity = warpU * 0.72;
+
+          const streakFade = Math.sin(S.invlerp(7.6, 9.8, t) * Math.PI);
+          updateWarpStreaks(t, t < 9.8 ? streakFade : 0);
+
+          if (t < 11.4) {
+            // Beat 2A: Warp zoom tracking Mars slam inward
+            const u = S.invlerp(7.6, 11.4, t);
+            camX = S.lerp(0.55, -0.15, S.easeOutCubic(u));
+            camY = S.lerp(2.15, 0.95, S.easeOutCubic(u));
+            camZ = S.lerp(8.9, 5.45, S.easeOutCubic(u));
+            lookX = S.lerp(0.4, -0.1, u);
+            lookY = 0.0; lookZ = 0.0;
+          } else {
+            // Beat 2B: Tight Triad orbital framing
+            const u = S.invlerp(11.4, 15.2, t);
+            camX = S.lerp(-0.22, -0.05, u);
+            camY = S.lerp(0.34, 0.46, u);
+            camZ = S.lerp(5.15, 4.65, u);
+            lookX = -0.12; lookY = 0.02; lookZ = 0.0;
+          }
+        } else if (t >= 19.0 && t < 22.8) {
+          // BEAT 3B: 3D Half-Lit Crimson Mars swelling huge beside Moon
+          earth.visible = false;
+          const u = S.easeInOutCubic(S.invlerp(19.0, 22.8, t));
+
+          // Strong half-lit dramatic key light from right
+          ambientLight.intensity = 0.14;
+          keyLight.intensity = 3.4;
+          keyLight.position.set(9.5, 1.4, 1.0);
+          fillLight.intensity = 0.22;
+          marsRimLight.intensity = 2.1;
+
+          moon.position.set(-1.82, 0.36, -0.4);
+          moon.scale.setScalar(1.12);
+
+          mars.position.set(S.lerp(0.95, 0.62, u), 0.02, S.lerp(-0.6, 0.45, u));
+          mars.scale.setScalar(S.lerp(1.55, 2.75, u));
+          marsRimLight.position.set(mars.position.x + 1.5, 0.6, 1.5);
+
+          camX = S.lerp(-0.25, -0.10, u);
+          camY = S.lerp(0.18, 0.06, u);
+          camZ = S.lerp(6.4, 4.55, u);
+          lookX = S.lerp(-0.15, 0.05, u);
+          lookY = 0.08; lookZ = 0.0;
+        } else if (t >= 26.2) {
+          // BEAT 4B & 4C: Gravity Comparison (Moon 1x vs Mars 9x pulling glowing cyan tidal bulge off Earth)
+          const uAll = S.invlerp(26.2, SHOT_DUR, t);
+          const bulgeAmt = S.lerp(0.55, 1.0, S.easeOutCubic(uAll));
+
+          earth.position.set(-0.85, -0.05, 0.0);
+          earth.scale.setScalar(1.06);
+
+          moon.position.set(-2.55, 1.25, -0.35);
+          moon.scale.setScalar(0.75);
+
+          mars.position.set(2.15, 0.05, 0.05);
+          mars.scale.setScalar(1.42);
+          marsRimLight.position.set(2.4, 0.7, 1.6);
+          marsRimLight.intensity = 2.4;
+
+          updateTidalBulge(
+            t,
+            bulgeAmt,
+            mars.position.x - earth.position.x,
+            mars.position.y - earth.position.y,
+            mars.position.z - earth.position.z
+          );
+          updateGravityFlux(t, true, earth.position, mars.position, moon.position, bulgeAmt);
+
+          if (t < 29.8) {
+            // Beat 4B: Wide gravity comparison
+            const u = S.invlerp(26.2, 29.8, t);
+            camX = S.lerp(-0.15, 0.05, u);
+            camY = S.lerp(0.85, 0.55, u);
+            camZ = S.lerp(6.35, 5.75, u);
+            lookX = 0.15; lookY = 0.10; lookZ = 0.0;
+          } else {
+            // Beat 4C: Dramatic low-angle push-in on tidal bulge surge
+            const u = S.invlerp(29.8, SHOT_DUR, t);
+            camX = S.lerp(-0.45, 0.22, u);
+            camY = S.lerp(-0.48, -0.18, u);
+            camZ = S.lerp(5.05, 4.25, u);
+            lookX = 0.28; lookY = 0.0; lookZ = 0.0;
+          }
+        }
+
+        camera.position.set(camX, camY, camZ);
+        camera.lookAt(lookX, lookY, lookZ);
+        camera.updateMatrixWorld();
+
+        // Render Three.js
+        renderer.render(scene, camera);
+
+        // Project 3D positions for customDraw HUD overlays
+        const ePt = projectToScreen(earth);
+        const mPt = projectToScreen(mars);
+        const lPt = projectToScreen(moon);
+
+        const customDraw = (ctx) => {
+          if (t < 7.6) {
+            drawBeat1MapHUD(ctx, t, ePt, mPt);
+          } else if (t < 15.2) {
+            drawBeat2ApproachHUD(ctx, t, ePt, lPt, mPt);
+          } else if (t < 22.8) {
+            drawBeat3SkyHUD(ctx, t, lPt, mPt);
+          } else {
+            drawBeat4GravityHUD(ctx, t, absT, ePt, lPt, mPt);
+          }
+        };
+
+        const callout = getCallout(t, absT);
+        S.drawHUD(hudCtx, absT, S.BEATS, callout, {
+          accent: '#EF4444',
+          customDraw
+        });
+      }
+    };
+    window.film.init();
+  </script>
+</body>
+</html>

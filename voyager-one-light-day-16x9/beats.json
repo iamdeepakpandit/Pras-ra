@@ -1,0 +1,5394 @@
+{
+  "voice": "en-US-AndrewMultilingualNeural",
+  "total_duration": 161.651,
+  "shots": {
+    "s01": {
+      "start": 0.0,
+      "end": 13.465
+    },
+    "s02": {
+      "start": 13.465,
+      "end": 44.011
+    },
+    "s03": {
+      "start": 44.011,
+      "end": 69.399
+    },
+    "s04": {
+      "start": 69.399,
+      "end": 89.923
+    },
+    "s05": {
+      "start": 89.923,
+      "end": 115.91
+    },
+    "s06": {
+      "start": 115.91,
+      "end": 143.385
+    },
+    "s07": {
+      "start": 143.385,
+      "end": 161.651
+    }
+  },
+  "lines": [
+    {
+      "idx": 0,
+      "shot": "s01",
+      "text": "On November eighteenth, twenty twenty-six, humanity crossed a barrier we have never broken before.",
+      "rate": "+8%",
+      "pitch": "+0Hz",
+      "lead_trim_s": 0.1037,
+      "start": 0.22,
+      "end": 5.981,
+      "duration": 5.761
+    },
+    {
+      "idx": 1,
+      "shot": "s01",
+      "text": "Our farthest spacecraft just reached one full light-day away\u2014and we officially lost real-time contact.",
+      "rate": "+8%",
+      "pitch": "+0Hz",
+      "lead_trim_s": 0.0973,
+      "start": 6.261,
+      "end": 12.825,
+      "duration": 6.565
+    },
+    {
+      "idx": 2,
+      "shot": "s02",
+      "text": "Even at three hundred thousand kilometers per second, light is shockingly slow on cosmic scales.",
+      "rate": "+6%",
+      "pitch": "+0Hz",
+      "lead_trim_s": 0.0832,
+      "start": 13.625,
+      "end": 19.954,
+      "duration": 6.328
+    },
+    {
+      "idx": 3,
+      "shot": "s02",
+      "text": "A radio beam reaches the Moon in just one point three seconds, and Mars in a few minutes. But Voyager One is now twenty-five point nine billion kilometers away\u2014one hundred seventy-three times farther from Earth than the Sun.",
+      "rate": "+6%",
+      "pitch": "+0Hz",
+      "lead_trim_s": 0.099,
+      "start": 20.234,
+      "end": 33.896,
+      "duration": 13.662
+    },
+    {
+      "idx": 4,
+      "shot": "s02",
+      "text": "When NASA sends a single command today, it travels at light speed for twenty-four straight hours just to arrive\u2014meaning engineers wait forty-eight hours simply to hear back.",
+      "rate": "+6%",
+      "pitch": "+0Hz",
+      "lead_trim_s": 0.1012,
+      "start": 34.246,
+      "end": 43.721,
+      "duration": 9.476
+    },
+    {
+      "idx": 5,
+      "shot": "s03",
+      "text": "It launched on September fifth, nineteen seventy-seven, carrying less memory than a modern car key fob.",
+      "rate": "+7%",
+      "pitch": "+0Hz",
+      "lead_trim_s": 0.1041,
+      "start": 44.171,
+      "end": 50.056,
+      "duration": 5.885
+    },
+    {
+      "idx": 6,
+      "shot": "s03",
+      "text": "Engineers aimed it at a rare planetary alignment that happens only once every hundred seventy-six years\u2014using Jupiter and Saturn as giant gravitational slingshots.",
+      "rate": "+7%",
+      "pitch": "+0Hz",
+      "lead_trim_s": 0.0955,
+      "start": 50.336,
+      "end": 61.026,
+      "duration": 10.69
+    },
+    {
+      "idx": 7,
+      "shot": "s03",
+      "text": "Stolen planetary momentum hurled Voyager outward at sixty-one thousand kilometers per hour, and it has never slowed down since.",
+      "rate": "+7%",
+      "pitch": "+0Hz",
+      "lead_trim_s": 0.1009,
+      "start": 61.326,
+      "end": 69.109,
+      "duration": 7.783
+    },
+    {
+      "idx": 8,
+      "shot": "s04",
+      "text": "On Valentine's Day nineteen ninety, Voyager turned its camera backward one last time\u2014capturing Earth as a Pale Blue Dot, smaller than a single pixel suspended in a sunbeam.",
+      "rate": "+3%",
+      "pitch": "-1Hz",
+      "lead_trim_s": 0.0981,
+      "start": 69.559,
+      "end": 79.678,
+      "duration": 10.119
+    },
+    {
+      "idx": 9,
+      "shot": "s04",
+      "text": "Then in twenty twelve, it punched cleanly past the heliopause\u2014leaving the Sun's protective magnetic bubble forever to enter true interstellar space.",
+      "rate": "+3%",
+      "pitch": "-1Hz",
+      "lead_trim_s": 0.1011,
+      "start": 80.058,
+      "end": 89.633,
+      "duration": 9.574
+    },
+    {
+      "idx": 10,
+      "shot": "s05",
+      "text": "Out here, sunlight is thirty thousand times dimmer, making solar panels completely useless.",
+      "rate": "+4%",
+      "pitch": "-1Hz",
+      "lead_trim_s": 0.1067,
+      "start": 90.083,
+      "end": 96.099,
+      "duration": 6.017
+    },
+    {
+      "idx": 11,
+      "shot": "s05",
+      "text": "Instead, Voyager runs on a decaying core of plutonium-two-thirty-eight, losing roughly four watts of power every single year.",
+      "rate": "+4%",
+      "pitch": "-1Hz",
+      "lead_trim_s": 0.1009,
+      "start": 96.379,
+      "end": 104.436,
+      "duration": 8.057
+    },
+    {
+      "idx": 12,
+      "shot": "s05",
+      "text": "To squeeze out a few final years of science, NASA engineers keep shutting down heaters and instruments one by one\u2014nursing a fifty-year-old heartbeat through freezing darkness.",
+      "rate": "+4%",
+      "pitch": "-1Hz",
+      "lead_trim_s": 0.0932,
+      "start": 104.756,
+      "end": 115.62,
+      "duration": 10.864
+    },
+    {
+      "idx": 13,
+      "shot": "s06",
+      "text": "Bolted quietly to its flank rides a twelve-inch gold-plated copper disc: the Voyager Golden Record.",
+      "rate": "+2%",
+      "pitch": "-1Hz",
+      "lead_trim_s": 0.1141,
+      "start": 116.07,
+      "end": 122.594,
+      "duration": 6.524
+    },
+    {
+      "idx": 14,
+      "shot": "s06",
+      "text": "Inside are greetings in fifty-five languages, whalesong, ocean waves, Bach, Chuck Berry, and a pulsar map pointing directly back to Earth.",
+      "rate": "+2%",
+      "pitch": "-1Hz",
+      "lead_trim_s": 0.101,
+      "start": 122.914,
+      "end": 132.311,
+      "duration": 9.397
+    },
+    {
+      "idx": 15,
+      "shot": "s06",
+      "text": "When Voyager's last watt finally fades to zero, the spacecraft won't burn up or stop. It will drift silently as an intact human artifact for billions of years.",
+      "rate": "+2%",
+      "pitch": "-1Hz",
+      "lead_trim_s": 0.1035,
+      "start": 132.661,
+      "end": 143.045,
+      "duration": 10.385
+    },
+    {
+      "idx": 16,
+      "shot": "s07",
+      "text": "On its escape path toward the constellation Ophiuchus, in roughly forty thousand years Voyager One will glide past another star entirely.",
+      "rate": "+2%",
+      "pitch": "-2Hz",
+      "lead_trim_s": 0.0922,
+      "start": 143.545,
+      "end": 151.911,
+      "duration": 8.366
+    },
+    {
+      "idx": 17,
+      "shot": "s07",
+      "text": "We are still anchored right here on that fragile blue dot\u2014while our oldest messenger carries humanity's voice into the dark forever.",
+      "rate": "+2%",
+      "pitch": "-2Hz",
+      "lead_trim_s": 0.1121,
+      "start": 152.291,
+      "end": 160.751,
+      "duration": 8.46
+    }
+  ],
+  "captions": [
+    {
+      "shot": "s01",
+      "line_idx": 0,
+      "start": 0.22,
+      "end": 2.744,
+      "text": "On November eighteenth, twenty twenty-six",
+      "words": [
+        {
+          "word": "On",
+          "start": 0.22,
+          "end": 0.301
+        },
+        {
+          "word": "November",
+          "start": 0.29,
+          "end": 0.753
+        },
+        {
+          "word": "eighteenth,",
+          "start": 0.857,
+          "end": 1.575
+        },
+        {
+          "word": "twenty",
+          "start": 1.76,
+          "end": 2.003
+        },
+        {
+          "word": "twenty-six,",
+          "start": 2.003,
+          "end": 2.744
+        }
+      ]
+    },
+    {
+      "shot": "s01",
+      "line_idx": 0,
+      "start": 3.091,
+      "end": 5.95,
+      "text": "humanity crossed a barrier we have never broken before.",
+      "words": [
+        {
+          "word": "humanity",
+          "start": 3.091,
+          "end": 3.589
+        },
+        {
+          "word": "crossed",
+          "start": 3.6,
+          "end": 3.936
+        },
+        {
+          "word": "a",
+          "start": 3.936,
+          "end": 3.996
+        },
+        {
+          "word": "barrier",
+          "start": 3.994,
+          "end": 4.457
+        },
+        {
+          "word": "we",
+          "start": 4.468,
+          "end": 4.607
+        },
+        {
+          "word": "have",
+          "start": 4.607,
+          "end": 4.804
+        },
+        {
+          "word": "never",
+          "start": 4.815,
+          "end": 5.186
+        },
+        {
+          "word": "broken",
+          "start": 5.186,
+          "end": 5.487
+        },
+        {
+          "word": "before.",
+          "start": 5.487,
+          "end": 5.95
+        }
+      ]
+    },
+    {
+      "shot": "s01",
+      "line_idx": 1,
+      "start": 6.261,
+      "end": 10.261,
+      "text": "Our farthest spacecraft just reached one full light-day away",
+      "words": [
+        {
+          "word": "Our",
+          "start": 6.261,
+          "end": 6.399
+        },
+        {
+          "word": "farthest",
+          "start": 6.395,
+          "end": 6.893
+        },
+        {
+          "word": "spacecraft",
+          "start": 6.904,
+          "end": 7.564
+        },
+        {
+          "word": "just",
+          "start": 7.575,
+          "end": 7.818
+        },
+        {
+          "word": "reached",
+          "start": 7.83,
+          "end": 8.166
+        },
+        {
+          "word": "one",
+          "start": 8.293,
+          "end": 8.71
+        },
+        {
+          "word": "full",
+          "start": 8.86,
+          "end": 9.323
+        },
+        {
+          "word": "light-day",
+          "start": 9.323,
+          "end": 9.809
+        },
+        {
+          "word": "away\u2014",
+          "start": 9.809,
+          "end": 10.261
+        }
+      ]
+    },
+    {
+      "shot": "s01",
+      "line_idx": 1,
+      "start": 10.677,
+      "end": 12.795,
+      "text": "and we officially lost real-time contact.",
+      "words": [
+        {
+          "word": "and",
+          "start": 10.677,
+          "end": 10.805
+        },
+        {
+          "word": "we",
+          "start": 10.805,
+          "end": 10.92
+        },
+        {
+          "word": "officially",
+          "start": 10.932,
+          "end": 11.372
+        },
+        {
+          "word": "lost",
+          "start": 11.372,
+          "end": 11.812
+        },
+        {
+          "word": "real-time",
+          "start": 11.812,
+          "end": 12.217
+        },
+        {
+          "word": "contact.",
+          "start": 12.217,
+          "end": 12.795
+        }
+      ]
+    },
+    {
+      "shot": "s02",
+      "line_idx": 2,
+      "start": 13.625,
+      "end": 15.83,
+      "text": "Even at three hundred thousand kilometers per second",
+      "words": [
+        {
+          "word": "Even",
+          "start": 13.625,
+          "end": 13.814
+        },
+        {
+          "word": "at",
+          "start": 13.802,
+          "end": 13.896
+        },
+        {
+          "word": "three",
+          "start": 13.908,
+          "end": 14.214
+        },
+        {
+          "word": "hundred",
+          "start": 14.214,
+          "end": 14.415
+        },
+        {
+          "word": "thousand",
+          "start": 14.427,
+          "end": 14.804
+        },
+        {
+          "word": "kilometers",
+          "start": 14.804,
+          "end": 15.264
+        },
+        {
+          "word": "per",
+          "start": 15.264,
+          "end": 15.405
+        },
+        {
+          "word": "second,",
+          "start": 15.405,
+          "end": 15.83
+        }
+      ]
+    },
+    {
+      "shot": "s02",
+      "line_idx": 2,
+      "start": 16.349,
+      "end": 19.934,
+      "text": "light is shockingly slow on cosmic scales.",
+      "words": [
+        {
+          "word": "light",
+          "start": 16.349,
+          "end": 16.703
+        },
+        {
+          "word": "is",
+          "start": 17.127,
+          "end": 17.221
+        },
+        {
+          "word": "shockingly",
+          "start": 17.233,
+          "end": 17.811
+        },
+        {
+          "word": "slow",
+          "start": 17.811,
+          "end": 18.365
+        },
+        {
+          "word": "on",
+          "start": 18.471,
+          "end": 18.707
+        },
+        {
+          "word": "cosmic",
+          "start": 18.837,
+          "end": 19.273
+        },
+        {
+          "word": "scales.",
+          "start": 19.285,
+          "end": 19.934
+        }
+      ]
+    },
+    {
+      "shot": "s02",
+      "line_idx": 3,
+      "start": 20.234,
+      "end": 23.991,
+      "text": "A radio beam reaches the Moon in just one point three seconds",
+      "words": [
+        {
+          "word": "A",
+          "start": 20.234,
+          "end": 20.294
+        },
+        {
+          "word": "radio",
+          "start": 20.276,
+          "end": 20.724
+        },
+        {
+          "word": "beam",
+          "start": 20.736,
+          "end": 21.149
+        },
+        {
+          "word": "reaches",
+          "start": 21.255,
+          "end": 21.597
+        },
+        {
+          "word": "the",
+          "start": 21.597,
+          "end": 21.657
+        },
+        {
+          "word": "Moon",
+          "start": 21.656,
+          "end": 22.021
+        },
+        {
+          "word": "in",
+          "start": 22.128,
+          "end": 22.245
+        },
+        {
+          "word": "just",
+          "start": 22.245,
+          "end": 22.505
+        },
+        {
+          "word": "one",
+          "start": 22.505,
+          "end": 22.835
+        },
+        {
+          "word": "point",
+          "start": 22.835,
+          "end": 23.142
+        },
+        {
+          "word": "three",
+          "start": 23.142,
+          "end": 23.425
+        },
+        {
+          "word": "seconds,",
+          "start": 23.425,
+          "end": 23.991
+        }
+      ]
+    },
+    {
+      "shot": "s02",
+      "line_idx": 3,
+      "start": 24.368,
+      "end": 25.83,
+      "text": "and Mars in a few minutes.",
+      "words": [
+        {
+          "word": "and",
+          "start": 24.368,
+          "end": 24.498
+        },
+        {
+          "word": "Mars",
+          "start": 24.498,
+          "end": 25.005
+        },
+        {
+          "word": "in",
+          "start": 25.005,
+          "end": 25.065
+        },
+        {
+          "word": "a",
+          "start": 25.076,
+          "end": 25.136
+        },
+        {
+          "word": "few",
+          "start": 25.099,
+          "end": 25.335
+        },
+        {
+          "word": "minutes.",
+          "start": 25.335,
+          "end": 25.83
+        }
+      ]
+    },
+    {
+      "shot": "s02",
+      "line_idx": 3,
+      "start": 26.208,
+      "end": 30.429,
+      "text": "But Voyager One is now twenty-five point nine billion kilometers away",
+      "words": [
+        {
+          "word": "But",
+          "start": 26.208,
+          "end": 26.408
+        },
+        {
+          "word": "Voyager",
+          "start": 26.408,
+          "end": 26.892
+        },
+        {
+          "word": "One",
+          "start": 26.892,
+          "end": 27.234
+        },
+        {
+          "word": "is",
+          "start": 27.328,
+          "end": 27.47
+        },
+        {
+          "word": "now",
+          "start": 27.481,
+          "end": 27.812
+        },
+        {
+          "word": "twenty-five",
+          "start": 27.918,
+          "end": 28.519
+        },
+        {
+          "word": "point",
+          "start": 28.531,
+          "end": 28.778
+        },
+        {
+          "word": "nine",
+          "start": 28.778,
+          "end": 29.109
+        },
+        {
+          "word": "billion",
+          "start": 29.191,
+          "end": 29.616
+        },
+        {
+          "word": "kilometers",
+          "start": 29.616,
+          "end": 30.064
+        },
+        {
+          "word": "away\u2014",
+          "start": 30.064,
+          "end": 30.429
+        }
+      ]
+    },
+    {
+      "shot": "s02",
+      "line_idx": 3,
+      "start": 30.878,
+      "end": 33.837,
+      "text": "one hundred seventy-three times farther from Earth than the Sun.",
+      "words": [
+        {
+          "word": "one",
+          "start": 30.878,
+          "end": 30.972
+        },
+        {
+          "word": "hundred",
+          "start": 30.972,
+          "end": 31.208
+        },
+        {
+          "word": "seventy-three",
+          "start": 31.208,
+          "end": 31.774
+        },
+        {
+          "word": "times",
+          "start": 31.786,
+          "end": 32.257
+        },
+        {
+          "word": "farther",
+          "start": 32.411,
+          "end": 32.894
+        },
+        {
+          "word": "from",
+          "start": 32.906,
+          "end": 33.059
+        },
+        {
+          "word": "Earth",
+          "start": 33.071,
+          "end": 33.295
+        },
+        {
+          "word": "than",
+          "start": 33.295,
+          "end": 33.389
+        },
+        {
+          "word": "the",
+          "start": 33.401,
+          "end": 33.461
+        },
+        {
+          "word": "Sun.",
+          "start": 33.46,
+          "end": 33.837
+        }
+      ]
+    },
+    {
+      "shot": "s02",
+      "line_idx": 4,
+      "start": 34.246,
+      "end": 36.161,
+      "text": "When NASA sends a single command today",
+      "words": [
+        {
+          "word": "When",
+          "start": 34.246,
+          "end": 34.34
+        },
+        {
+          "word": "NASA",
+          "start": 34.333,
+          "end": 34.722
+        },
+        {
+          "word": "sends",
+          "start": 34.722,
+          "end": 34.982
+        },
+        {
+          "word": "a",
+          "start": 34.982,
+          "end": 35.042
+        },
+        {
+          "word": "single",
+          "start": 35.041,
+          "end": 35.465
+        },
+        {
+          "word": "command",
+          "start": 35.477,
+          "end": 35.784
+        },
+        {
+          "word": "today,",
+          "start": 35.784,
+          "end": 36.161
+        }
+      ]
+    },
+    {
+      "shot": "s02",
+      "line_idx": 4,
+      "start": 36.503,
+      "end": 39.982,
+      "text": "it travels at light speed for twenty-four straight hours just to arrive",
+      "words": [
+        {
+          "word": "it",
+          "start": 36.503,
+          "end": 36.574
+        },
+        {
+          "word": "travels",
+          "start": 36.585,
+          "end": 37.057
+        },
+        {
+          "word": "at",
+          "start": 37.057,
+          "end": 37.128
+        },
+        {
+          "word": "light",
+          "start": 37.128,
+          "end": 37.411
+        },
+        {
+          "word": "speed",
+          "start": 37.423,
+          "end": 37.835
+        },
+        {
+          "word": "for",
+          "start": 37.847,
+          "end": 37.965
+        },
+        {
+          "word": "twenty-four",
+          "start": 37.965,
+          "end": 38.437
+        },
+        {
+          "word": "straight",
+          "start": 38.437,
+          "end": 38.696
+        },
+        {
+          "word": "hours",
+          "start": 38.696,
+          "end": 39.109
+        },
+        {
+          "word": "just",
+          "start": 39.215,
+          "end": 39.416
+        },
+        {
+          "word": "to",
+          "start": 39.416,
+          "end": 39.51
+        },
+        {
+          "word": "arrive\u2014",
+          "start": 39.51,
+          "end": 39.982
+        }
+      ]
+    },
+    {
+      "shot": "s02",
+      "line_idx": 4,
+      "start": 40.442,
+      "end": 43.72,
+      "text": "meaning engineers wait forty-eight hours simply to hear back.",
+      "words": [
+        {
+          "word": "meaning",
+          "start": 40.442,
+          "end": 40.748
+        },
+        {
+          "word": "engineers",
+          "start": 40.748,
+          "end": 41.173
+        },
+        {
+          "word": "wait",
+          "start": 41.173,
+          "end": 41.444
+        },
+        {
+          "word": "forty-eight",
+          "start": 41.444,
+          "end": 42.069
+        },
+        {
+          "word": "hours",
+          "start": 42.187,
+          "end": 42.576
+        },
+        {
+          "word": "simply",
+          "start": 42.647,
+          "end": 43.071
+        },
+        {
+          "word": "to",
+          "start": 43.071,
+          "end": 43.131
+        },
+        {
+          "word": "hear",
+          "start": 43.13,
+          "end": 43.319
+        },
+        {
+          "word": "back.",
+          "start": 43.319,
+          "end": 43.72
+        }
+      ]
+    },
+    {
+      "shot": "s03",
+      "line_idx": 5,
+      "start": 44.171,
+      "end": 45.738,
+      "text": "It launched on September fifth",
+      "words": [
+        {
+          "word": "It",
+          "start": 44.171,
+          "end": 44.265
+        },
+        {
+          "word": "launched",
+          "start": 44.266,
+          "end": 44.593
+        },
+        {
+          "word": "on",
+          "start": 44.593,
+          "end": 44.721
+        },
+        {
+          "word": "September",
+          "start": 44.733,
+          "end": 45.189
+        },
+        {
+          "word": "fifth,",
+          "start": 45.189,
+          "end": 45.738
+        }
+      ]
+    },
+    {
+      "shot": "s03",
+      "line_idx": 5,
+      "start": 45.913,
+      "end": 50.056,
+      "text": "nineteen seventy-seven, carrying less memory than a modern car key fob.",
+      "words": [
+        {
+          "word": "nineteen",
+          "start": 45.913,
+          "end": 46.345
+        },
+        {
+          "word": "seventy-seven,",
+          "start": 46.357,
+          "end": 47.105
+        },
+        {
+          "word": "carrying",
+          "start": 47.338,
+          "end": 47.806
+        },
+        {
+          "word": "less",
+          "start": 47.806,
+          "end": 48.074
+        },
+        {
+          "word": "memory",
+          "start": 48.074,
+          "end": 48.553
+        },
+        {
+          "word": "than",
+          "start": 48.635,
+          "end": 48.728
+        },
+        {
+          "word": "a",
+          "start": 48.728,
+          "end": 48.788
+        },
+        {
+          "word": "modern",
+          "start": 48.775,
+          "end": 49.161
+        },
+        {
+          "word": "car",
+          "start": 49.172,
+          "end": 49.429
+        },
+        {
+          "word": "key",
+          "start": 49.441,
+          "end": 49.628
+        },
+        {
+          "word": "fob.",
+          "start": 49.628,
+          "end": 50.056
+        }
+      ]
+    },
+    {
+      "shot": "s03",
+      "line_idx": 6,
+      "start": 50.336,
+      "end": 53.138,
+      "text": "Engineers aimed it at a rare planetary alignment",
+      "words": [
+        {
+          "word": "Engineers",
+          "start": 50.336,
+          "end": 51.014
+        },
+        {
+          "word": "aimed",
+          "start": 51.058,
+          "end": 51.292
+        },
+        {
+          "word": "it",
+          "start": 51.292,
+          "end": 51.432
+        },
+        {
+          "word": "at",
+          "start": 51.444,
+          "end": 51.537
+        },
+        {
+          "word": "a",
+          "start": 51.549,
+          "end": 51.609
+        },
+        {
+          "word": "rare",
+          "start": 51.596,
+          "end": 52.063
+        },
+        {
+          "word": "planetary",
+          "start": 52.075,
+          "end": 52.612
+        },
+        {
+          "word": "alignment",
+          "start": 52.612,
+          "end": 53.138
+        }
+      ]
+    },
+    {
+      "shot": "s03",
+      "line_idx": 6,
+      "start": 53.395,
+      "end": 56.514,
+      "text": "that happens only once every hundred seventy-six years",
+      "words": [
+        {
+          "word": "that",
+          "start": 53.395,
+          "end": 53.511
+        },
+        {
+          "word": "happens",
+          "start": 53.511,
+          "end": 54.014
+        },
+        {
+          "word": "only",
+          "start": 54.025,
+          "end": 54.317
+        },
+        {
+          "word": "once",
+          "start": 54.317,
+          "end": 54.656
+        },
+        {
+          "word": "every",
+          "start": 54.808,
+          "end": 55.077
+        },
+        {
+          "word": "hundred",
+          "start": 55.077,
+          "end": 55.357
+        },
+        {
+          "word": "seventy-six",
+          "start": 55.369,
+          "end": 56.058
+        },
+        {
+          "word": "years\u2014",
+          "start": 56.058,
+          "end": 56.514
+        }
+      ]
+    },
+    {
+      "shot": "s03",
+      "line_idx": 6,
+      "start": 56.923,
+      "end": 61.0,
+      "text": "using Jupiter and Saturn as giant gravitational slingshots.",
+      "words": [
+        {
+          "word": "using",
+          "start": 56.923,
+          "end": 57.226
+        },
+        {
+          "word": "Jupiter",
+          "start": 57.226,
+          "end": 57.834
+        },
+        {
+          "word": "and",
+          "start": 57.916,
+          "end": 57.997
+        },
+        {
+          "word": "Saturn",
+          "start": 57.997,
+          "end": 58.57
+        },
+        {
+          "word": "as",
+          "start": 58.839,
+          "end": 58.99
+        },
+        {
+          "word": "giant",
+          "start": 59.002,
+          "end": 59.446
+        },
+        {
+          "word": "gravitational",
+          "start": 59.458,
+          "end": 60.194
+        },
+        {
+          "word": "slingshots.",
+          "start": 60.205,
+          "end": 61.0
+        }
+      ]
+    },
+    {
+      "shot": "s03",
+      "line_idx": 7,
+      "start": 61.326,
+      "end": 64.379,
+      "text": "Stolen planetary momentum hurled Voyager outward",
+      "words": [
+        {
+          "word": "Stolen",
+          "start": 61.326,
+          "end": 61.735
+        },
+        {
+          "word": "planetary",
+          "start": 61.727,
+          "end": 62.229
+        },
+        {
+          "word": "momentum",
+          "start": 62.229,
+          "end": 62.779
+        },
+        {
+          "word": "hurled",
+          "start": 62.942,
+          "end": 63.281
+        },
+        {
+          "word": "Voyager",
+          "start": 63.293,
+          "end": 63.795
+        },
+        {
+          "word": "outward",
+          "start": 63.935,
+          "end": 64.379
+        }
+      ]
+    },
+    {
+      "shot": "s03",
+      "line_idx": 7,
+      "start": 64.636,
+      "end": 66.972,
+      "text": "at sixty-one thousand kilometers per hour",
+      "words": [
+        {
+          "word": "at",
+          "start": 64.636,
+          "end": 64.706
+        },
+        {
+          "word": "sixty-one",
+          "start": 64.706,
+          "end": 65.5
+        },
+        {
+          "word": "thousand",
+          "start": 65.571,
+          "end": 66.026
+        },
+        {
+          "word": "kilometers",
+          "start": 66.026,
+          "end": 66.458
+        },
+        {
+          "word": "per",
+          "start": 66.47,
+          "end": 66.645
+        },
+        {
+          "word": "hour,",
+          "start": 66.657,
+          "end": 66.972
+        }
+      ]
+    },
+    {
+      "shot": "s03",
+      "line_idx": 7,
+      "start": 67.37,
+      "end": 69.075,
+      "text": "and it has never slowed down since.",
+      "words": [
+        {
+          "word": "and",
+          "start": 67.37,
+          "end": 67.43
+        },
+        {
+          "word": "it",
+          "start": 67.405,
+          "end": 67.465
+        },
+        {
+          "word": "has",
+          "start": 67.451,
+          "end": 67.638
+        },
+        {
+          "word": "never",
+          "start": 67.638,
+          "end": 67.93
+        },
+        {
+          "word": "slowed",
+          "start": 67.942,
+          "end": 68.258
+        },
+        {
+          "word": "down",
+          "start": 68.269,
+          "end": 68.526
+        },
+        {
+          "word": "since.",
+          "start": 68.538,
+          "end": 69.075
+        }
+      ]
+    },
+    {
+      "shot": "s04",
+      "line_idx": 8,
+      "start": 69.559,
+      "end": 71.366,
+      "text": "On Valentine's Day nineteen ninety",
+      "words": [
+        {
+          "word": "On",
+          "start": 69.559,
+          "end": 69.656
+        },
+        {
+          "word": "Valentine's",
+          "start": 69.643,
+          "end": 70.31
+        },
+        {
+          "word": "Day",
+          "start": 70.31,
+          "end": 70.492
+        },
+        {
+          "word": "nineteen",
+          "start": 70.505,
+          "end": 70.929
+        },
+        {
+          "word": "ninety,",
+          "start": 70.929,
+          "end": 71.366
+        }
+      ]
+    },
+    {
+      "shot": "s04",
+      "line_idx": 8,
+      "start": 71.585,
+      "end": 74.291,
+      "text": "Voyager turned its camera backward one last time",
+      "words": [
+        {
+          "word": "Voyager",
+          "start": 71.585,
+          "end": 72.179
+        },
+        {
+          "word": "turned",
+          "start": 72.191,
+          "end": 72.434
+        },
+        {
+          "word": "its",
+          "start": 72.434,
+          "end": 72.519
+        },
+        {
+          "word": "camera",
+          "start": 72.519,
+          "end": 72.932
+        },
+        {
+          "word": "backward",
+          "start": 72.932,
+          "end": 73.405
+        },
+        {
+          "word": "one",
+          "start": 73.405,
+          "end": 73.684
+        },
+        {
+          "word": "last",
+          "start": 73.684,
+          "end": 73.975
+        },
+        {
+          "word": "time\u2014",
+          "start": 73.988,
+          "end": 74.291
+        }
+      ]
+    },
+    {
+      "shot": "s04",
+      "line_idx": 8,
+      "start": 74.752,
+      "end": 76.67,
+      "text": "capturing Earth as a Pale Blue Dot",
+      "words": [
+        {
+          "word": "capturing",
+          "start": 74.752,
+          "end": 75.238
+        },
+        {
+          "word": "Earth",
+          "start": 75.238,
+          "end": 75.492
+        },
+        {
+          "word": "as",
+          "start": 75.505,
+          "end": 75.626
+        },
+        {
+          "word": "a",
+          "start": 75.626,
+          "end": 75.687
+        },
+        {
+          "word": "Pale",
+          "start": 75.687,
+          "end": 76.039
+        },
+        {
+          "word": "Blue",
+          "start": 76.039,
+          "end": 76.463
+        },
+        {
+          "word": "Dot,",
+          "start": 76.463,
+          "end": 76.67
+        }
+      ]
+    },
+    {
+      "shot": "s04",
+      "line_idx": 8,
+      "start": 76.949,
+      "end": 79.678,
+      "text": "smaller than a single pixel suspended in a sunbeam.",
+      "words": [
+        {
+          "word": "smaller",
+          "start": 76.949,
+          "end": 77.41
+        },
+        {
+          "word": "than",
+          "start": 77.41,
+          "end": 77.507
+        },
+        {
+          "word": "a",
+          "start": 77.519,
+          "end": 77.579
+        },
+        {
+          "word": "single",
+          "start": 77.58,
+          "end": 77.98
+        },
+        {
+          "word": "pixel",
+          "start": 77.992,
+          "end": 78.417
+        },
+        {
+          "word": "suspended",
+          "start": 78.429,
+          "end": 79.036
+        },
+        {
+          "word": "in",
+          "start": 79.036,
+          "end": 79.109
+        },
+        {
+          "word": "a",
+          "start": 79.109,
+          "end": 79.169
+        },
+        {
+          "word": "sunbeam.",
+          "start": 79.157,
+          "end": 79.678
+        }
+      ]
+    },
+    {
+      "shot": "s04",
+      "line_idx": 9,
+      "start": 80.058,
+      "end": 83.95,
+      "text": "Then in twenty twelve, it punched cleanly past the heliopause",
+      "words": [
+        {
+          "word": "Then",
+          "start": 80.058,
+          "end": 80.253
+        },
+        {
+          "word": "in",
+          "start": 80.249,
+          "end": 80.382
+        },
+        {
+          "word": "twenty",
+          "start": 80.382,
+          "end": 80.698
+        },
+        {
+          "word": "twelve,",
+          "start": 80.71,
+          "end": 81.183
+        },
+        {
+          "word": "it",
+          "start": 81.438,
+          "end": 81.535
+        },
+        {
+          "word": "punched",
+          "start": 81.535,
+          "end": 81.935
+        },
+        {
+          "word": "cleanly",
+          "start": 81.948,
+          "end": 82.445
+        },
+        {
+          "word": "past",
+          "start": 82.445,
+          "end": 82.967
+        },
+        {
+          "word": "the",
+          "start": 82.967,
+          "end": 83.027
+        },
+        {
+          "word": "heliopause\u2014",
+          "start": 83.016,
+          "end": 83.95
+        }
+      ]
+    },
+    {
+      "shot": "s04",
+      "line_idx": 9,
+      "start": 84.387,
+      "end": 87.384,
+      "text": "leaving the Sun's protective magnetic bubble forever",
+      "words": [
+        {
+          "word": "leaving",
+          "start": 84.387,
+          "end": 84.69
+        },
+        {
+          "word": "the",
+          "start": 84.69,
+          "end": 84.763
+        },
+        {
+          "word": "Sun's",
+          "start": 84.763,
+          "end": 85.067
+        },
+        {
+          "word": "protective",
+          "start": 85.067,
+          "end": 85.588
+        },
+        {
+          "word": "magnetic",
+          "start": 85.588,
+          "end": 86.171
+        },
+        {
+          "word": "bubble",
+          "start": 86.183,
+          "end": 86.474
+        },
+        {
+          "word": "forever",
+          "start": 86.717,
+          "end": 87.384
+        }
+      ]
+    },
+    {
+      "shot": "s04",
+      "line_idx": 9,
+      "start": 87.384,
+      "end": 89.618,
+      "text": "to enter true interstellar space.",
+      "words": [
+        {
+          "word": "to",
+          "start": 87.384,
+          "end": 87.53
+        },
+        {
+          "word": "enter",
+          "start": 87.603,
+          "end": 87.882
+        },
+        {
+          "word": "true",
+          "start": 87.894,
+          "end": 88.392
+        },
+        {
+          "word": "interstellar",
+          "start": 88.452,
+          "end": 89.011
+        },
+        {
+          "word": "space.",
+          "start": 89.011,
+          "end": 89.618
+        }
+      ]
+    },
+    {
+      "shot": "s05",
+      "line_idx": 10,
+      "start": 90.083,
+      "end": 93.353,
+      "text": "Out here, sunlight is thirty thousand times dimmer",
+      "words": [
+        {
+          "word": "Out",
+          "start": 90.083,
+          "end": 90.251
+        },
+        {
+          "word": "here,",
+          "start": 90.228,
+          "end": 90.601
+        },
+        {
+          "word": "sunlight",
+          "start": 90.853,
+          "end": 91.43
+        },
+        {
+          "word": "is",
+          "start": 91.502,
+          "end": 91.659
+        },
+        {
+          "word": "thirty",
+          "start": 91.671,
+          "end": 92.067
+        },
+        {
+          "word": "thousand",
+          "start": 92.079,
+          "end": 92.62
+        },
+        {
+          "word": "times",
+          "start": 92.62,
+          "end": 93.029
+        },
+        {
+          "word": "dimmer,",
+          "start": 93.041,
+          "end": 93.353
+        }
+      ]
+    },
+    {
+      "shot": "s05",
+      "line_idx": 10,
+      "start": 93.834,
+      "end": 96.07,
+      "text": "making solar panels completely useless.",
+      "words": [
+        {
+          "word": "making",
+          "start": 93.834,
+          "end": 94.099
+        },
+        {
+          "word": "solar",
+          "start": 94.111,
+          "end": 94.471
+        },
+        {
+          "word": "panels",
+          "start": 94.483,
+          "end": 94.832
+        },
+        {
+          "word": "completely",
+          "start": 94.844,
+          "end": 95.361
+        },
+        {
+          "word": "useless.",
+          "start": 95.361,
+          "end": 96.07
+        }
+      ]
+    },
+    {
+      "shot": "s05",
+      "line_idx": 11,
+      "start": 96.379,
+      "end": 100.846,
+      "text": "Instead, Voyager runs on a decaying core of plutonium-two-thirty-eight",
+      "words": [
+        {
+          "word": "Instead,",
+          "start": 96.379,
+          "end": 96.92
+        },
+        {
+          "word": "Voyager",
+          "start": 97.156,
+          "end": 97.673
+        },
+        {
+          "word": "runs",
+          "start": 97.685,
+          "end": 98.045
+        },
+        {
+          "word": "on",
+          "start": 98.045,
+          "end": 98.177
+        },
+        {
+          "word": "a",
+          "start": 98.177,
+          "end": 98.238
+        },
+        {
+          "word": "decaying",
+          "start": 98.238,
+          "end": 98.766
+        },
+        {
+          "word": "core",
+          "start": 98.766,
+          "end": 99.283
+        },
+        {
+          "word": "of",
+          "start": 99.463,
+          "end": 99.548
+        },
+        {
+          "word": "plutonium-two-thirty-eight,",
+          "start": 99.56,
+          "end": 100.846
+        }
+      ]
+    },
+    {
+      "shot": "s05",
+      "line_idx": 11,
+      "start": 101.326,
+      "end": 104.427,
+      "text": "losing roughly four watts of power every single year.",
+      "words": [
+        {
+          "word": "losing",
+          "start": 101.326,
+          "end": 101.711
+        },
+        {
+          "word": "roughly",
+          "start": 101.711,
+          "end": 102.072
+        },
+        {
+          "word": "four",
+          "start": 102.072,
+          "end": 102.456
+        },
+        {
+          "word": "watts",
+          "start": 102.456,
+          "end": 102.709
+        },
+        {
+          "word": "of",
+          "start": 102.709,
+          "end": 102.793
+        },
+        {
+          "word": "power",
+          "start": 102.805,
+          "end": 103.286
+        },
+        {
+          "word": "every",
+          "start": 103.55,
+          "end": 103.79
+        },
+        {
+          "word": "single",
+          "start": 103.802,
+          "end": 104.079
+        },
+        {
+          "word": "year.",
+          "start": 104.079,
+          "end": 104.427
+        }
+      ]
+    },
+    {
+      "shot": "s05",
+      "line_idx": 12,
+      "start": 104.756,
+      "end": 107.332,
+      "text": "To squeeze out a few final years of science",
+      "words": [
+        {
+          "word": "To",
+          "start": 104.756,
+          "end": 104.829
+        },
+        {
+          "word": "squeeze",
+          "start": 104.82,
+          "end": 105.192
+        },
+        {
+          "word": "out",
+          "start": 105.192,
+          "end": 105.3
+        },
+        {
+          "word": "a",
+          "start": 105.3,
+          "end": 105.36
+        },
+        {
+          "word": "few",
+          "start": 105.348,
+          "end": 105.793
+        },
+        {
+          "word": "final",
+          "start": 105.805,
+          "end": 106.202
+        },
+        {
+          "word": "years",
+          "start": 106.202,
+          "end": 106.598
+        },
+        {
+          "word": "of",
+          "start": 106.61,
+          "end": 106.683
+        },
+        {
+          "word": "science,",
+          "start": 106.683,
+          "end": 107.332
+        }
+      ]
+    },
+    {
+      "shot": "s05",
+      "line_idx": 12,
+      "start": 107.584,
+      "end": 111.827,
+      "text": "NASA engineers keep shutting down heaters and instruments one by one",
+      "words": [
+        {
+          "word": "NASA",
+          "start": 107.584,
+          "end": 108.005
+        },
+        {
+          "word": "engineers",
+          "start": 108.005,
+          "end": 108.57
+        },
+        {
+          "word": "keep",
+          "start": 108.654,
+          "end": 108.942
+        },
+        {
+          "word": "shutting",
+          "start": 108.954,
+          "end": 109.387
+        },
+        {
+          "word": "down",
+          "start": 109.387,
+          "end": 109.663
+        },
+        {
+          "word": "heaters",
+          "start": 109.663,
+          "end": 110.276
+        },
+        {
+          "word": "and",
+          "start": 110.433,
+          "end": 110.577
+        },
+        {
+          "word": "instruments",
+          "start": 110.589,
+          "end": 111.106
+        },
+        {
+          "word": "one",
+          "start": 111.106,
+          "end": 111.334
+        },
+        {
+          "word": "by",
+          "start": 111.334,
+          "end": 111.502
+        },
+        {
+          "word": "one\u2014",
+          "start": 111.514,
+          "end": 111.827
+        }
+      ]
+    },
+    {
+      "shot": "s05",
+      "line_idx": 12,
+      "start": 112.356,
+      "end": 115.601,
+      "text": "nursing a fifty-year-old heartbeat through freezing darkness.",
+      "words": [
+        {
+          "word": "nursing",
+          "start": 112.356,
+          "end": 112.824
+        },
+        {
+          "word": "a",
+          "start": 112.836,
+          "end": 112.896
+        },
+        {
+          "word": "fifty-year-old",
+          "start": 112.896,
+          "end": 113.606
+        },
+        {
+          "word": "heartbeat",
+          "start": 113.606,
+          "end": 114.05
+        },
+        {
+          "word": "through",
+          "start": 114.158,
+          "end": 114.363
+        },
+        {
+          "word": "freezing",
+          "start": 114.363,
+          "end": 114.94
+        },
+        {
+          "word": "darkness.",
+          "start": 114.94,
+          "end": 115.601
+        }
+      ]
+    },
+    {
+      "shot": "s06",
+      "line_idx": 13,
+      "start": 116.07,
+      "end": 120.76,
+      "text": "Bolted quietly to its flank rides a twelve-inch gold-plated copper disc:",
+      "words": [
+        {
+          "word": "Bolted",
+          "start": 116.07,
+          "end": 116.438
+        },
+        {
+          "word": "quietly",
+          "start": 116.434,
+          "end": 117.01
+        },
+        {
+          "word": "to",
+          "start": 117.01,
+          "end": 117.157
+        },
+        {
+          "word": "its",
+          "start": 117.157,
+          "end": 117.267
+        },
+        {
+          "word": "flank",
+          "start": 117.267,
+          "end": 117.709
+        },
+        {
+          "word": "rides",
+          "start": 117.88,
+          "end": 118.248
+        },
+        {
+          "word": "a",
+          "start": 118.321,
+          "end": 118.383
+        },
+        {
+          "word": "twelve-inch",
+          "start": 118.383,
+          "end": 119.216
+        },
+        {
+          "word": "gold-plated",
+          "start": 119.216,
+          "end": 119.89
+        },
+        {
+          "word": "copper",
+          "start": 119.902,
+          "end": 120.245
+        },
+        {
+          "word": "disc:",
+          "start": 120.258,
+          "end": 120.76
+        }
+      ]
+    },
+    {
+      "shot": "s06",
+      "line_idx": 13,
+      "start": 121.189,
+      "end": 122.562,
+      "text": "the Voyager Golden Record.",
+      "words": [
+        {
+          "word": "the",
+          "start": 121.189,
+          "end": 121.263
+        },
+        {
+          "word": "Voyager",
+          "start": 121.263,
+          "end": 121.838
+        },
+        {
+          "word": "Golden",
+          "start": 121.838,
+          "end": 122.182
+        },
+        {
+          "word": "Record.",
+          "start": 122.182,
+          "end": 122.562
+        }
+      ]
+    },
+    {
+      "shot": "s06",
+      "line_idx": 14,
+      "start": 122.914,
+      "end": 125.681,
+      "text": "Inside are greetings in fifty-five languages",
+      "words": [
+        {
+          "word": "Inside",
+          "start": 122.914,
+          "end": 123.306
+        },
+        {
+          "word": "are",
+          "start": 123.291,
+          "end": 123.389
+        },
+        {
+          "word": "greetings",
+          "start": 123.401,
+          "end": 124.038
+        },
+        {
+          "word": "in",
+          "start": 124.051,
+          "end": 124.234
+        },
+        {
+          "word": "fifty-five",
+          "start": 124.283,
+          "end": 125.068
+        },
+        {
+          "word": "languages,",
+          "start": 125.068,
+          "end": 125.681
+        }
+      ]
+    },
+    {
+      "shot": "s06",
+      "line_idx": 14,
+      "start": 126.048,
+      "end": 128.303,
+      "text": "whalesong, ocean waves, Bach",
+      "words": [
+        {
+          "word": "whalesong,",
+          "start": 126.048,
+          "end": 126.734
+        },
+        {
+          "word": "ocean",
+          "start": 127.151,
+          "end": 127.482
+        },
+        {
+          "word": "waves,",
+          "start": 127.482,
+          "end": 127.886
+        },
+        {
+          "word": "Bach,",
+          "start": 127.899,
+          "end": 128.303
+        }
+      ]
+    },
+    {
+      "shot": "s06",
+      "line_idx": 14,
+      "start": 128.511,
+      "end": 132.311,
+      "text": "Chuck Berry, and a pulsar map pointing directly back to Earth.",
+      "words": [
+        {
+          "word": "Chuck",
+          "start": 128.511,
+          "end": 128.806
+        },
+        {
+          "word": "Berry,",
+          "start": 128.818,
+          "end": 129.222
+        },
+        {
+          "word": "and",
+          "start": 129.516,
+          "end": 129.602
+        },
+        {
+          "word": "a",
+          "start": 129.602,
+          "end": 129.663
+        },
+        {
+          "word": "pulsar",
+          "start": 129.663,
+          "end": 130.19
+        },
+        {
+          "word": "map",
+          "start": 130.203,
+          "end": 130.57
+        },
+        {
+          "word": "pointing",
+          "start": 130.583,
+          "end": 131.011
+        },
+        {
+          "word": "directly",
+          "start": 131.024,
+          "end": 131.538
+        },
+        {
+          "word": "back",
+          "start": 131.538,
+          "end": 131.882
+        },
+        {
+          "word": "to",
+          "start": 131.894,
+          "end": 131.967
+        },
+        {
+          "word": "Earth.",
+          "start": 131.967,
+          "end": 132.311
+        }
+      ]
+    },
+    {
+      "shot": "s06",
+      "line_idx": 15,
+      "start": 132.661,
+      "end": 135.29,
+      "text": "When Voyager's last watt finally fades to zero",
+      "words": [
+        {
+          "word": "When",
+          "start": 132.661,
+          "end": 132.759
+        },
+        {
+          "word": "Voyager's",
+          "start": 132.753,
+          "end": 133.243
+        },
+        {
+          "word": "last",
+          "start": 133.256,
+          "end": 133.758
+        },
+        {
+          "word": "watt",
+          "start": 133.77,
+          "end": 133.868
+        },
+        {
+          "word": "finally",
+          "start": 133.881,
+          "end": 134.359
+        },
+        {
+          "word": "fades",
+          "start": 134.371,
+          "end": 134.738
+        },
+        {
+          "word": "to",
+          "start": 134.751,
+          "end": 134.837
+        },
+        {
+          "word": "zero,",
+          "start": 134.837,
+          "end": 135.29
+        }
+      ]
+    },
+    {
+      "shot": "s06",
+      "line_idx": 15,
+      "start": 135.707,
+      "end": 137.839,
+      "text": "the spacecraft won't burn up or stop.",
+      "words": [
+        {
+          "word": "the",
+          "start": 135.707,
+          "end": 135.78
+        },
+        {
+          "word": "spacecraft",
+          "start": 135.78,
+          "end": 136.479
+        },
+        {
+          "word": "won't",
+          "start": 136.491,
+          "end": 136.724
+        },
+        {
+          "word": "burn",
+          "start": 136.724,
+          "end": 136.932
+        },
+        {
+          "word": "up",
+          "start": 136.932,
+          "end": 137.104
+        },
+        {
+          "word": "or",
+          "start": 137.263,
+          "end": 137.361
+        },
+        {
+          "word": "stop.",
+          "start": 137.361,
+          "end": 137.839
+        }
+      ]
+    },
+    {
+      "shot": "s06",
+      "line_idx": 15,
+      "start": 138.243,
+      "end": 143.035,
+      "text": "It will drift silently as an intact human artifact for billions of years.",
+      "words": [
+        {
+          "word": "It",
+          "start": 138.243,
+          "end": 138.305
+        },
+        {
+          "word": "will",
+          "start": 138.305,
+          "end": 138.403
+        },
+        {
+          "word": "drift",
+          "start": 138.403,
+          "end": 138.832
+        },
+        {
+          "word": "silently",
+          "start": 138.844,
+          "end": 139.653
+        },
+        {
+          "word": "as",
+          "start": 139.873,
+          "end": 140.008
+        },
+        {
+          "word": "an",
+          "start": 140.008,
+          "end": 140.069
+        },
+        {
+          "word": "intact",
+          "start": 140.069,
+          "end": 140.535
+        },
+        {
+          "word": "human",
+          "start": 140.535,
+          "end": 140.878
+        },
+        {
+          "word": "artifact",
+          "start": 140.878,
+          "end": 141.515
+        },
+        {
+          "word": "for",
+          "start": 141.675,
+          "end": 141.859
+        },
+        {
+          "word": "billions",
+          "start": 141.871,
+          "end": 142.361
+        },
+        {
+          "word": "of",
+          "start": 142.361,
+          "end": 142.421
+        },
+        {
+          "word": "years.",
+          "start": 142.41,
+          "end": 143.035
+        }
+      ]
+    },
+    {
+      "shot": "s07",
+      "line_idx": 16,
+      "start": 143.545,
+      "end": 146.639,
+      "text": "On its escape path toward the constellation Ophiuchus",
+      "words": [
+        {
+          "word": "On",
+          "start": 143.545,
+          "end": 143.655
+        },
+        {
+          "word": "its",
+          "start": 143.637,
+          "end": 143.735
+        },
+        {
+          "word": "escape",
+          "start": 143.735,
+          "end": 144.2
+        },
+        {
+          "word": "path",
+          "start": 144.2,
+          "end": 144.642
+        },
+        {
+          "word": "toward",
+          "start": 144.654,
+          "end": 144.899
+        },
+        {
+          "word": "the",
+          "start": 144.911,
+          "end": 144.973
+        },
+        {
+          "word": "constellation",
+          "start": 144.973,
+          "end": 145.769
+        },
+        {
+          "word": "Ophiuchus,",
+          "start": 145.781,
+          "end": 146.639
+        }
+      ]
+    },
+    {
+      "shot": "s07",
+      "line_idx": 16,
+      "start": 147.019,
+      "end": 151.911,
+      "text": "in roughly forty thousand years Voyager One will glide past another star entirely.",
+      "words": [
+        {
+          "word": "in",
+          "start": 147.019,
+          "end": 147.178
+        },
+        {
+          "word": "roughly",
+          "start": 147.178,
+          "end": 147.546
+        },
+        {
+          "word": "forty",
+          "start": 147.546,
+          "end": 147.926
+        },
+        {
+          "word": "thousand",
+          "start": 147.926,
+          "end": 148.428
+        },
+        {
+          "word": "years",
+          "start": 148.428,
+          "end": 148.71
+        },
+        {
+          "word": "Voyager",
+          "start": 148.723,
+          "end": 149.164
+        },
+        {
+          "word": "One",
+          "start": 149.176,
+          "end": 149.409
+        },
+        {
+          "word": "will",
+          "start": 149.409,
+          "end": 149.531
+        },
+        {
+          "word": "glide",
+          "start": 149.544,
+          "end": 149.936
+        },
+        {
+          "word": "past",
+          "start": 149.948,
+          "end": 150.365
+        },
+        {
+          "word": "another",
+          "start": 150.426,
+          "end": 150.781
+        },
+        {
+          "word": "star",
+          "start": 150.794,
+          "end": 151.21
+        },
+        {
+          "word": "entirely.",
+          "start": 151.223,
+          "end": 151.911
+        }
+      ]
+    },
+    {
+      "shot": "s07",
+      "line_idx": 17,
+      "start": 152.291,
+      "end": 156.04,
+      "text": "We are still anchored right here on that fragile blue dot",
+      "words": [
+        {
+          "word": "We",
+          "start": 152.291,
+          "end": 152.402
+        },
+        {
+          "word": "are",
+          "start": 152.388,
+          "end": 152.498
+        },
+        {
+          "word": "still",
+          "start": 152.51,
+          "end": 152.951
+        },
+        {
+          "word": "anchored",
+          "start": 153.074,
+          "end": 153.527
+        },
+        {
+          "word": "right",
+          "start": 153.772,
+          "end": 154.067
+        },
+        {
+          "word": "here",
+          "start": 154.067,
+          "end": 154.483
+        },
+        {
+          "word": "on",
+          "start": 154.63,
+          "end": 154.753
+        },
+        {
+          "word": "that",
+          "start": 154.753,
+          "end": 154.9
+        },
+        {
+          "word": "fragile",
+          "start": 154.9,
+          "end": 155.427
+        },
+        {
+          "word": "blue",
+          "start": 155.439,
+          "end": 155.794
+        },
+        {
+          "word": "dot\u2014",
+          "start": 155.807,
+          "end": 156.04
+        }
+      ]
+    },
+    {
+      "shot": "s07",
+      "line_idx": 17,
+      "start": 156.554,
+      "end": 160.746,
+      "text": "while our oldest messenger carries humanity's voice into the dark forever.",
+      "words": [
+        {
+          "word": "while",
+          "start": 156.554,
+          "end": 156.714
+        },
+        {
+          "word": "our",
+          "start": 156.714,
+          "end": 156.861
+        },
+        {
+          "word": "oldest",
+          "start": 156.91,
+          "end": 157.437
+        },
+        {
+          "word": "messenger",
+          "start": 157.437,
+          "end": 157.927
+        },
+        {
+          "word": "carries",
+          "start": 158.013,
+          "end": 158.417
+        },
+        {
+          "word": "humanity's",
+          "start": 158.417,
+          "end": 159.018
+        },
+        {
+          "word": "voice",
+          "start": 159.03,
+          "end": 159.557
+        },
+        {
+          "word": "into",
+          "start": 159.655,
+          "end": 159.777
+        },
+        {
+          "word": "the",
+          "start": 159.777,
+          "end": 159.875
+        },
+        {
+          "word": "dark",
+          "start": 159.888,
+          "end": 160.157
+        },
+        {
+          "word": "forever.",
+          "start": 160.157,
+          "end": 160.746
+        }
+      ]
+    }
+  ],
+  "words": [
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "On",
+      "start": 0.22,
+      "end": 0.301
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "November",
+      "start": 0.29,
+      "end": 0.753
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "eighteenth",
+      "start": 0.857,
+      "end": 1.575
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "twenty",
+      "start": 1.76,
+      "end": 2.003
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "twenty-six",
+      "start": 2.003,
+      "end": 2.744
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "humanity",
+      "start": 3.091,
+      "end": 3.589
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "crossed",
+      "start": 3.6,
+      "end": 3.936
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "a",
+      "start": 3.936,
+      "end": 3.996
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "barrier",
+      "start": 3.994,
+      "end": 4.457
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "we",
+      "start": 4.468,
+      "end": 4.607
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "have",
+      "start": 4.607,
+      "end": 4.804
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "never",
+      "start": 4.815,
+      "end": 5.186
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "broken",
+      "start": 5.186,
+      "end": 5.487
+    },
+    {
+      "line_idx": 0,
+      "shot": "s01",
+      "word": "before",
+      "start": 5.487,
+      "end": 5.95
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "Our",
+      "start": 6.261,
+      "end": 6.399
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "farthest",
+      "start": 6.395,
+      "end": 6.893
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "spacecraft",
+      "start": 6.904,
+      "end": 7.564
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "just",
+      "start": 7.575,
+      "end": 7.818
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "reached",
+      "start": 7.83,
+      "end": 8.166
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "one",
+      "start": 8.293,
+      "end": 8.71
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "full",
+      "start": 8.86,
+      "end": 9.323
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "light-day",
+      "start": 9.323,
+      "end": 9.809
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "away",
+      "start": 9.809,
+      "end": 10.261
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "and",
+      "start": 10.677,
+      "end": 10.805
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "we",
+      "start": 10.805,
+      "end": 10.92
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "officially",
+      "start": 10.932,
+      "end": 11.372
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "lost",
+      "start": 11.372,
+      "end": 11.812
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "real-time",
+      "start": 11.812,
+      "end": 12.217
+    },
+    {
+      "line_idx": 1,
+      "shot": "s01",
+      "word": "contact",
+      "start": 12.217,
+      "end": 12.795
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "Even",
+      "start": 13.625,
+      "end": 13.814
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "at",
+      "start": 13.802,
+      "end": 13.896
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "three",
+      "start": 13.908,
+      "end": 14.214
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "hundred",
+      "start": 14.214,
+      "end": 14.415
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "thousand",
+      "start": 14.427,
+      "end": 14.804
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "kilometers",
+      "start": 14.804,
+      "end": 15.264
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "per",
+      "start": 15.264,
+      "end": 15.405
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "second",
+      "start": 15.405,
+      "end": 15.83
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "light",
+      "start": 16.349,
+      "end": 16.703
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "is",
+      "start": 17.127,
+      "end": 17.221
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "shockingly",
+      "start": 17.233,
+      "end": 17.811
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "slow",
+      "start": 17.811,
+      "end": 18.365
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "on",
+      "start": 18.471,
+      "end": 18.707
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "cosmic",
+      "start": 18.837,
+      "end": 19.273
+    },
+    {
+      "line_idx": 2,
+      "shot": "s02",
+      "word": "scales",
+      "start": 19.285,
+      "end": 19.934
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "A",
+      "start": 20.234,
+      "end": 20.294
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "radio",
+      "start": 20.276,
+      "end": 20.724
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "beam",
+      "start": 20.736,
+      "end": 21.149
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "reaches",
+      "start": 21.255,
+      "end": 21.597
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "the",
+      "start": 21.597,
+      "end": 21.657
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "Moon",
+      "start": 21.656,
+      "end": 22.021
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "in",
+      "start": 22.128,
+      "end": 22.245
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "just",
+      "start": 22.245,
+      "end": 22.505
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "one",
+      "start": 22.505,
+      "end": 22.835
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "point",
+      "start": 22.835,
+      "end": 23.142
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "three",
+      "start": 23.142,
+      "end": 23.425
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "seconds",
+      "start": 23.425,
+      "end": 23.991
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "and",
+      "start": 24.368,
+      "end": 24.498
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "Mars",
+      "start": 24.498,
+      "end": 25.005
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "in",
+      "start": 25.005,
+      "end": 25.065
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "a",
+      "start": 25.076,
+      "end": 25.136
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "few",
+      "start": 25.099,
+      "end": 25.335
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "minutes",
+      "start": 25.335,
+      "end": 25.83
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "But",
+      "start": 26.208,
+      "end": 26.408
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "Voyager",
+      "start": 26.408,
+      "end": 26.892
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "One",
+      "start": 26.892,
+      "end": 27.234
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "is",
+      "start": 27.328,
+      "end": 27.47
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "now",
+      "start": 27.481,
+      "end": 27.812
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "twenty-five",
+      "start": 27.918,
+      "end": 28.519
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "point",
+      "start": 28.531,
+      "end": 28.778
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "nine",
+      "start": 28.778,
+      "end": 29.109
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "billion",
+      "start": 29.191,
+      "end": 29.616
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "kilometers",
+      "start": 29.616,
+      "end": 30.064
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "away",
+      "start": 30.064,
+      "end": 30.429
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "one",
+      "start": 30.878,
+      "end": 30.972
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "hundred",
+      "start": 30.972,
+      "end": 31.208
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "seventy-three",
+      "start": 31.208,
+      "end": 31.774
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "times",
+      "start": 31.786,
+      "end": 32.257
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "farther",
+      "start": 32.411,
+      "end": 32.894
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "from",
+      "start": 32.906,
+      "end": 33.059
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "Earth",
+      "start": 33.071,
+      "end": 33.295
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "than",
+      "start": 33.295,
+      "end": 33.389
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "the",
+      "start": 33.401,
+      "end": 33.461
+    },
+    {
+      "line_idx": 3,
+      "shot": "s02",
+      "word": "Sun",
+      "start": 33.46,
+      "end": 33.837
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "When",
+      "start": 34.246,
+      "end": 34.34
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "NASA",
+      "start": 34.333,
+      "end": 34.722
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "sends",
+      "start": 34.722,
+      "end": 34.982
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "a",
+      "start": 34.982,
+      "end": 35.042
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "single",
+      "start": 35.041,
+      "end": 35.465
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "command",
+      "start": 35.477,
+      "end": 35.784
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "today",
+      "start": 35.784,
+      "end": 36.161
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "it",
+      "start": 36.503,
+      "end": 36.574
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "travels",
+      "start": 36.585,
+      "end": 37.057
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "at",
+      "start": 37.057,
+      "end": 37.128
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "light",
+      "start": 37.128,
+      "end": 37.411
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "speed",
+      "start": 37.423,
+      "end": 37.835
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "for",
+      "start": 37.847,
+      "end": 37.965
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "twenty-four",
+      "start": 37.965,
+      "end": 38.437
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "straight",
+      "start": 38.437,
+      "end": 38.696
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "hours",
+      "start": 38.696,
+      "end": 39.109
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "just",
+      "start": 39.215,
+      "end": 39.416
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "to",
+      "start": 39.416,
+      "end": 39.51
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "arrive",
+      "start": 39.51,
+      "end": 39.982
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "meaning",
+      "start": 40.442,
+      "end": 40.748
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "engineers",
+      "start": 40.748,
+      "end": 41.173
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "wait",
+      "start": 41.173,
+      "end": 41.444
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "forty-eight",
+      "start": 41.444,
+      "end": 42.069
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "hours",
+      "start": 42.187,
+      "end": 42.576
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "simply",
+      "start": 42.647,
+      "end": 43.071
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "to",
+      "start": 43.071,
+      "end": 43.131
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "hear",
+      "start": 43.13,
+      "end": 43.319
+    },
+    {
+      "line_idx": 4,
+      "shot": "s02",
+      "word": "back",
+      "start": 43.319,
+      "end": 43.72
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "It",
+      "start": 44.171,
+      "end": 44.265
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "launched",
+      "start": 44.266,
+      "end": 44.593
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "on",
+      "start": 44.593,
+      "end": 44.721
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "September",
+      "start": 44.733,
+      "end": 45.189
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "fifth",
+      "start": 45.189,
+      "end": 45.738
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "nineteen",
+      "start": 45.913,
+      "end": 46.345
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "seventy-seven",
+      "start": 46.357,
+      "end": 47.105
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "carrying",
+      "start": 47.338,
+      "end": 47.806
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "less",
+      "start": 47.806,
+      "end": 48.074
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "memory",
+      "start": 48.074,
+      "end": 48.553
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "than",
+      "start": 48.635,
+      "end": 48.728
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "a",
+      "start": 48.728,
+      "end": 48.788
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "modern",
+      "start": 48.775,
+      "end": 49.161
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "car",
+      "start": 49.172,
+      "end": 49.429
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "key",
+      "start": 49.441,
+      "end": 49.628
+    },
+    {
+      "line_idx": 5,
+      "shot": "s03",
+      "word": "fob",
+      "start": 49.628,
+      "end": 50.056
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "Engineers",
+      "start": 50.336,
+      "end": 51.014
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "aimed",
+      "start": 51.058,
+      "end": 51.292
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "it",
+      "start": 51.292,
+      "end": 51.432
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "at",
+      "start": 51.444,
+      "end": 51.537
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "a",
+      "start": 51.549,
+      "end": 51.609
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "rare",
+      "start": 51.596,
+      "end": 52.063
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "planetary",
+      "start": 52.075,
+      "end": 52.612
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "alignment",
+      "start": 52.612,
+      "end": 53.138
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "that",
+      "start": 53.395,
+      "end": 53.511
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "happens",
+      "start": 53.511,
+      "end": 54.014
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "only",
+      "start": 54.025,
+      "end": 54.317
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "once",
+      "start": 54.317,
+      "end": 54.656
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "every",
+      "start": 54.808,
+      "end": 55.077
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "hundred",
+      "start": 55.077,
+      "end": 55.357
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "seventy-six",
+      "start": 55.369,
+      "end": 56.058
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "years",
+      "start": 56.058,
+      "end": 56.514
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "using",
+      "start": 56.923,
+      "end": 57.226
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "Jupiter",
+      "start": 57.226,
+      "end": 57.834
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "and",
+      "start": 57.916,
+      "end": 57.997
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "Saturn",
+      "start": 57.997,
+      "end": 58.57
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "as",
+      "start": 58.839,
+      "end": 58.99
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "giant",
+      "start": 59.002,
+      "end": 59.446
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "gravitational",
+      "start": 59.458,
+      "end": 60.194
+    },
+    {
+      "line_idx": 6,
+      "shot": "s03",
+      "word": "slingshots",
+      "start": 60.205,
+      "end": 61.0
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "Stolen",
+      "start": 61.326,
+      "end": 61.735
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "planetary",
+      "start": 61.727,
+      "end": 62.229
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "momentum",
+      "start": 62.229,
+      "end": 62.779
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "hurled",
+      "start": 62.942,
+      "end": 63.281
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "Voyager",
+      "start": 63.293,
+      "end": 63.795
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "outward",
+      "start": 63.935,
+      "end": 64.379
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "at",
+      "start": 64.636,
+      "end": 64.706
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "sixty-one",
+      "start": 64.706,
+      "end": 65.5
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "thousand",
+      "start": 65.571,
+      "end": 66.026
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "kilometers",
+      "start": 66.026,
+      "end": 66.458
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "per",
+      "start": 66.47,
+      "end": 66.645
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "hour",
+      "start": 66.657,
+      "end": 66.972
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "and",
+      "start": 67.37,
+      "end": 67.43
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "it",
+      "start": 67.405,
+      "end": 67.465
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "has",
+      "start": 67.451,
+      "end": 67.638
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "never",
+      "start": 67.638,
+      "end": 67.93
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "slowed",
+      "start": 67.942,
+      "end": 68.258
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "down",
+      "start": 68.269,
+      "end": 68.526
+    },
+    {
+      "line_idx": 7,
+      "shot": "s03",
+      "word": "since",
+      "start": 68.538,
+      "end": 69.075
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "On",
+      "start": 69.559,
+      "end": 69.656
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "Valentine's",
+      "start": 69.643,
+      "end": 70.31
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "Day",
+      "start": 70.31,
+      "end": 70.492
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "nineteen",
+      "start": 70.505,
+      "end": 70.929
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "ninety",
+      "start": 70.929,
+      "end": 71.366
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "Voyager",
+      "start": 71.585,
+      "end": 72.179
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "turned",
+      "start": 72.191,
+      "end": 72.434
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "its",
+      "start": 72.434,
+      "end": 72.519
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "camera",
+      "start": 72.519,
+      "end": 72.932
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "backward",
+      "start": 72.932,
+      "end": 73.405
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "one",
+      "start": 73.405,
+      "end": 73.684
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "last",
+      "start": 73.684,
+      "end": 73.975
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "time",
+      "start": 73.988,
+      "end": 74.291
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "capturing",
+      "start": 74.752,
+      "end": 75.238
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "Earth",
+      "start": 75.238,
+      "end": 75.492
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "as",
+      "start": 75.505,
+      "end": 75.626
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "a",
+      "start": 75.626,
+      "end": 75.687
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "Pale",
+      "start": 75.687,
+      "end": 76.039
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "Blue",
+      "start": 76.039,
+      "end": 76.463
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "Dot",
+      "start": 76.463,
+      "end": 76.67
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "smaller",
+      "start": 76.949,
+      "end": 77.41
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "than",
+      "start": 77.41,
+      "end": 77.507
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "a",
+      "start": 77.519,
+      "end": 77.579
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "single",
+      "start": 77.58,
+      "end": 77.98
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "pixel",
+      "start": 77.992,
+      "end": 78.417
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "suspended",
+      "start": 78.429,
+      "end": 79.036
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "in",
+      "start": 79.036,
+      "end": 79.109
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "a",
+      "start": 79.109,
+      "end": 79.169
+    },
+    {
+      "line_idx": 8,
+      "shot": "s04",
+      "word": "sunbeam",
+      "start": 79.157,
+      "end": 79.678
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "Then",
+      "start": 80.058,
+      "end": 80.253
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "in",
+      "start": 80.249,
+      "end": 80.382
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "twenty",
+      "start": 80.382,
+      "end": 80.698
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "twelve",
+      "start": 80.71,
+      "end": 81.183
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "it",
+      "start": 81.438,
+      "end": 81.535
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "punched",
+      "start": 81.535,
+      "end": 81.935
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "cleanly",
+      "start": 81.948,
+      "end": 82.445
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "past",
+      "start": 82.445,
+      "end": 82.967
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "the",
+      "start": 82.967,
+      "end": 83.027
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "heliopause",
+      "start": 83.016,
+      "end": 83.95
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "leaving",
+      "start": 84.387,
+      "end": 84.69
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "the",
+      "start": 84.69,
+      "end": 84.763
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "Sun's",
+      "start": 84.763,
+      "end": 85.067
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "protective",
+      "start": 85.067,
+      "end": 85.588
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "magnetic",
+      "start": 85.588,
+      "end": 86.171
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "bubble",
+      "start": 86.183,
+      "end": 86.474
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "forever",
+      "start": 86.717,
+      "end": 87.384
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "to",
+      "start": 87.384,
+      "end": 87.53
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "enter",
+      "start": 87.603,
+      "end": 87.882
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "true",
+      "start": 87.894,
+      "end": 88.392
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "interstellar",
+      "start": 88.452,
+      "end": 89.011
+    },
+    {
+      "line_idx": 9,
+      "shot": "s04",
+      "word": "space",
+      "start": 89.011,
+      "end": 89.618
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "Out",
+      "start": 90.083,
+      "end": 90.251
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "here",
+      "start": 90.228,
+      "end": 90.601
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "sunlight",
+      "start": 90.853,
+      "end": 91.43
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "is",
+      "start": 91.502,
+      "end": 91.659
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "thirty",
+      "start": 91.671,
+      "end": 92.067
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "thousand",
+      "start": 92.079,
+      "end": 92.62
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "times",
+      "start": 92.62,
+      "end": 93.029
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "dimmer",
+      "start": 93.041,
+      "end": 93.353
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "making",
+      "start": 93.834,
+      "end": 94.099
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "solar",
+      "start": 94.111,
+      "end": 94.471
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "panels",
+      "start": 94.483,
+      "end": 94.832
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "completely",
+      "start": 94.844,
+      "end": 95.361
+    },
+    {
+      "line_idx": 10,
+      "shot": "s05",
+      "word": "useless",
+      "start": 95.361,
+      "end": 96.07
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "Instead",
+      "start": 96.379,
+      "end": 96.92
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "Voyager",
+      "start": 97.156,
+      "end": 97.673
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "runs",
+      "start": 97.685,
+      "end": 98.045
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "on",
+      "start": 98.045,
+      "end": 98.177
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "a",
+      "start": 98.177,
+      "end": 98.238
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "decaying",
+      "start": 98.238,
+      "end": 98.766
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "core",
+      "start": 98.766,
+      "end": 99.283
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "of",
+      "start": 99.463,
+      "end": 99.548
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "plutonium-two-thirty-eight",
+      "start": 99.56,
+      "end": 100.846
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "losing",
+      "start": 101.326,
+      "end": 101.711
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "roughly",
+      "start": 101.711,
+      "end": 102.072
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "four",
+      "start": 102.072,
+      "end": 102.456
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "watts",
+      "start": 102.456,
+      "end": 102.709
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "of",
+      "start": 102.709,
+      "end": 102.793
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "power",
+      "start": 102.805,
+      "end": 103.286
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "every",
+      "start": 103.55,
+      "end": 103.79
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "single",
+      "start": 103.802,
+      "end": 104.079
+    },
+    {
+      "line_idx": 11,
+      "shot": "s05",
+      "word": "year",
+      "start": 104.079,
+      "end": 104.427
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "To",
+      "start": 104.756,
+      "end": 104.829
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "squeeze",
+      "start": 104.82,
+      "end": 105.192
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "out",
+      "start": 105.192,
+      "end": 105.3
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "a",
+      "start": 105.3,
+      "end": 105.36
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "few",
+      "start": 105.348,
+      "end": 105.793
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "final",
+      "start": 105.805,
+      "end": 106.202
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "years",
+      "start": 106.202,
+      "end": 106.598
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "of",
+      "start": 106.61,
+      "end": 106.683
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "science",
+      "start": 106.683,
+      "end": 107.332
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "NASA",
+      "start": 107.584,
+      "end": 108.005
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "engineers",
+      "start": 108.005,
+      "end": 108.57
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "keep",
+      "start": 108.654,
+      "end": 108.942
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "shutting",
+      "start": 108.954,
+      "end": 109.387
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "down",
+      "start": 109.387,
+      "end": 109.663
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "heaters",
+      "start": 109.663,
+      "end": 110.276
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "and",
+      "start": 110.433,
+      "end": 110.577
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "instruments",
+      "start": 110.589,
+      "end": 111.106
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "one",
+      "start": 111.106,
+      "end": 111.334
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "by",
+      "start": 111.334,
+      "end": 111.502
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "one",
+      "start": 111.514,
+      "end": 111.827
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "nursing",
+      "start": 112.356,
+      "end": 112.824
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "a",
+      "start": 112.836,
+      "end": 112.896
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "fifty-year-old",
+      "start": 112.896,
+      "end": 113.606
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "heartbeat",
+      "start": 113.606,
+      "end": 114.05
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "through",
+      "start": 114.158,
+      "end": 114.363
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "freezing",
+      "start": 114.363,
+      "end": 114.94
+    },
+    {
+      "line_idx": 12,
+      "shot": "s05",
+      "word": "darkness",
+      "start": 114.94,
+      "end": 115.601
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "Bolted",
+      "start": 116.07,
+      "end": 116.438
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "quietly",
+      "start": 116.434,
+      "end": 117.01
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "to",
+      "start": 117.01,
+      "end": 117.157
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "its",
+      "start": 117.157,
+      "end": 117.267
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "flank",
+      "start": 117.267,
+      "end": 117.709
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "rides",
+      "start": 117.88,
+      "end": 118.248
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "a",
+      "start": 118.321,
+      "end": 118.383
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "twelve-inch",
+      "start": 118.383,
+      "end": 119.216
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "gold-plated",
+      "start": 119.216,
+      "end": 119.89
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "copper",
+      "start": 119.902,
+      "end": 120.245
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "disc",
+      "start": 120.258,
+      "end": 120.76
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "the",
+      "start": 121.189,
+      "end": 121.263
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "Voyager",
+      "start": 121.263,
+      "end": 121.838
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "Golden",
+      "start": 121.838,
+      "end": 122.182
+    },
+    {
+      "line_idx": 13,
+      "shot": "s06",
+      "word": "Record",
+      "start": 122.182,
+      "end": 122.562
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "Inside",
+      "start": 122.914,
+      "end": 123.306
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "are",
+      "start": 123.291,
+      "end": 123.389
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "greetings",
+      "start": 123.401,
+      "end": 124.038
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "in",
+      "start": 124.051,
+      "end": 124.234
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "fifty-five",
+      "start": 124.283,
+      "end": 125.068
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "languages",
+      "start": 125.068,
+      "end": 125.681
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "whalesong",
+      "start": 126.048,
+      "end": 126.734
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "ocean",
+      "start": 127.151,
+      "end": 127.482
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "waves",
+      "start": 127.482,
+      "end": 127.886
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "Bach",
+      "start": 127.899,
+      "end": 128.303
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "Chuck",
+      "start": 128.511,
+      "end": 128.806
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "Berry",
+      "start": 128.818,
+      "end": 129.222
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "and",
+      "start": 129.516,
+      "end": 129.602
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "a",
+      "start": 129.602,
+      "end": 129.663
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "pulsar",
+      "start": 129.663,
+      "end": 130.19
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "map",
+      "start": 130.203,
+      "end": 130.57
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "pointing",
+      "start": 130.583,
+      "end": 131.011
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "directly",
+      "start": 131.024,
+      "end": 131.538
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "back",
+      "start": 131.538,
+      "end": 131.882
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "to",
+      "start": 131.894,
+      "end": 131.967
+    },
+    {
+      "line_idx": 14,
+      "shot": "s06",
+      "word": "Earth",
+      "start": 131.967,
+      "end": 132.311
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "When",
+      "start": 132.661,
+      "end": 132.759
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "Voyager's",
+      "start": 132.753,
+      "end": 133.243
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "last",
+      "start": 133.256,
+      "end": 133.758
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "watt",
+      "start": 133.77,
+      "end": 133.868
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "finally",
+      "start": 133.881,
+      "end": 134.359
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "fades",
+      "start": 134.371,
+      "end": 134.738
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "to",
+      "start": 134.751,
+      "end": 134.837
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "zero",
+      "start": 134.837,
+      "end": 135.29
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "the",
+      "start": 135.707,
+      "end": 135.78
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "spacecraft",
+      "start": 135.78,
+      "end": 136.479
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "won't",
+      "start": 136.491,
+      "end": 136.724
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "burn",
+      "start": 136.724,
+      "end": 136.932
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "up",
+      "start": 136.932,
+      "end": 137.104
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "or",
+      "start": 137.263,
+      "end": 137.361
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "stop",
+      "start": 137.361,
+      "end": 137.839
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "It",
+      "start": 138.243,
+      "end": 138.305
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "will",
+      "start": 138.305,
+      "end": 138.403
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "drift",
+      "start": 138.403,
+      "end": 138.832
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "silently",
+      "start": 138.844,
+      "end": 139.653
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "as",
+      "start": 139.873,
+      "end": 140.008
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "an",
+      "start": 140.008,
+      "end": 140.069
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "intact",
+      "start": 140.069,
+      "end": 140.535
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "human",
+      "start": 140.535,
+      "end": 140.878
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "artifact",
+      "start": 140.878,
+      "end": 141.515
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "for",
+      "start": 141.675,
+      "end": 141.859
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "billions",
+      "start": 141.871,
+      "end": 142.361
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "of",
+      "start": 142.361,
+      "end": 142.421
+    },
+    {
+      "line_idx": 15,
+      "shot": "s06",
+      "word": "years",
+      "start": 142.41,
+      "end": 143.035
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "On",
+      "start": 143.545,
+      "end": 143.655
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "its",
+      "start": 143.637,
+      "end": 143.735
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "escape",
+      "start": 143.735,
+      "end": 144.2
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "path",
+      "start": 144.2,
+      "end": 144.642
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "toward",
+      "start": 144.654,
+      "end": 144.899
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "the",
+      "start": 144.911,
+      "end": 144.973
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "constellation",
+      "start": 144.973,
+      "end": 145.769
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "Ophiuchus",
+      "start": 145.781,
+      "end": 146.639
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "in",
+      "start": 147.019,
+      "end": 147.178
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "roughly",
+      "start": 147.178,
+      "end": 147.546
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "forty",
+      "start": 147.546,
+      "end": 147.926
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "thousand",
+      "start": 147.926,
+      "end": 148.428
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "years",
+      "start": 148.428,
+      "end": 148.71
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "Voyager",
+      "start": 148.723,
+      "end": 149.164
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "One",
+      "start": 149.176,
+      "end": 149.409
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "will",
+      "start": 149.409,
+      "end": 149.531
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "glide",
+      "start": 149.544,
+      "end": 149.936
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "past",
+      "start": 149.948,
+      "end": 150.365
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "another",
+      "start": 150.426,
+      "end": 150.781
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "star",
+      "start": 150.794,
+      "end": 151.21
+    },
+    {
+      "line_idx": 16,
+      "shot": "s07",
+      "word": "entirely",
+      "start": 151.223,
+      "end": 151.911
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "We",
+      "start": 152.291,
+      "end": 152.402
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "are",
+      "start": 152.388,
+      "end": 152.498
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "still",
+      "start": 152.51,
+      "end": 152.951
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "anchored",
+      "start": 153.074,
+      "end": 153.527
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "right",
+      "start": 153.772,
+      "end": 154.067
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "here",
+      "start": 154.067,
+      "end": 154.483
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "on",
+      "start": 154.63,
+      "end": 154.753
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "that",
+      "start": 154.753,
+      "end": 154.9
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "fragile",
+      "start": 154.9,
+      "end": 155.427
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "blue",
+      "start": 155.439,
+      "end": 155.794
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "dot",
+      "start": 155.807,
+      "end": 156.04
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "while",
+      "start": 156.554,
+      "end": 156.714
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "our",
+      "start": 156.714,
+      "end": 156.861
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "oldest",
+      "start": 156.91,
+      "end": 157.437
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "messenger",
+      "start": 157.437,
+      "end": 157.927
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "carries",
+      "start": 158.013,
+      "end": 158.417
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "humanity's",
+      "start": 158.417,
+      "end": 159.018
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "voice",
+      "start": 159.03,
+      "end": 159.557
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "into",
+      "start": 159.655,
+      "end": 159.777
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "the",
+      "start": 159.777,
+      "end": 159.875
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "dark",
+      "start": 159.888,
+      "end": 160.157
+    },
+    {
+      "line_idx": 17,
+      "shot": "s07",
+      "word": "forever",
+      "start": 160.157,
+      "end": 160.746
+    }
+  ],
+  "number_cues": [
+    {
+      "shot": "s02",
+      "line_idx": 3,
+      "label": "25.9B km",
+      "value": 25900000000,
+      "spoken": "twenty-five point nine billion kilometers",
+      "start": 27.918,
+      "end": 30.064
+    },
+    {
+      "shot": "s02",
+      "line_idx": 3,
+      "label": "173 AU",
+      "value": 173,
+      "spoken": "one hundred seventy-three",
+      "start": 30.878,
+      "end": 31.774
+    },
+    {
+      "shot": "s02",
+      "line_idx": 4,
+      "label": "24 hours",
+      "value": 24,
+      "spoken": "twenty-four straight hours",
+      "start": 37.965,
+      "end": 39.109
+    },
+    {
+      "shot": "s02",
+      "line_idx": 4,
+      "label": "48 hours",
+      "value": 48,
+      "spoken": "forty-eight hours",
+      "start": 41.444,
+      "end": 42.576
+    },
+    {
+      "shot": "s03",
+      "line_idx": 5,
+      "label": "1977",
+      "value": 1977,
+      "spoken": "nineteen seventy-seven",
+      "start": 45.913,
+      "end": 47.105
+    },
+    {
+      "shot": "s03",
+      "line_idx": 6,
+      "label": "176 years",
+      "value": 176,
+      "spoken": "hundred seventy-six years",
+      "start": 55.077,
+      "end": 56.514
+    },
+    {
+      "shot": "s03",
+      "line_idx": 7,
+      "label": "61,000 km/h",
+      "value": 61000,
+      "spoken": "sixty-one thousand kilometers per hour",
+      "start": 64.706,
+      "end": 66.972
+    },
+    {
+      "shot": "s05",
+      "line_idx": 10,
+      "label": "30,000x",
+      "value": 30000,
+      "spoken": "thirty thousand times",
+      "start": 91.671,
+      "end": 93.029
+    },
+    {
+      "shot": "s05",
+      "line_idx": 11,
+      "label": "4 watts",
+      "value": 4,
+      "spoken": "four watts",
+      "start": 102.072,
+      "end": 102.709
+    },
+    {
+      "shot": "s06",
+      "line_idx": 14,
+      "label": "55 languages",
+      "value": 55,
+      "spoken": "fifty-five languages",
+      "start": 124.283,
+      "end": 125.681
+    },
+    {
+      "shot": "s07",
+      "line_idx": 16,
+      "label": "40,000 years",
+      "value": 40000,
+      "spoken": "forty thousand years",
+      "start": 147.546,
+      "end": 148.71
+    }
+  ]
+}

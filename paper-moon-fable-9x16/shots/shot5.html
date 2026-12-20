@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #161D42; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting, toonMat, addPart,
+      createKing3D, createSage3D, createPalaceHall3D, createFoldingPaper3D, createRoofBurst3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 37.607;
+    const { clamp, lerp, easeInOut, easeOutCubic, easeOutBack, drawPillBadge, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x161D42);
+
+    const hall = createPalaceHall3D();
+    scene.add(hall.group);
+
+    const king = createKing3D();
+    scene.add(king.root);
+
+    const sage = createSage3D();
+    scene.add(sage.root);
+
+    const paper = createFoldingPaper3D();
+    scene.add(paper.group);
+
+    // 3D Heavy leather book beside Fold 7 stack
+    const book = new THREE.Group();
+    addPart(book, new THREE.BoxGeometry(0.68, 0.34, 0.90), toonMat(0xEDE6D2), 1.03).position.y = 0.17;
+    addPart(book, new THREE.BoxGeometry(0.74, 0.05, 0.96), toonMat(0x9A2B38), 1.03).position.y = 0.36;
+    addPart(book, new THREE.BoxGeometry(0.74, 0.05, 0.96), toonMat(0x9A2B38), 1.03).position.y = 0.025;
+    book.position.set(-0.52, 1.12, 1.48);
+    scene.add(book);
+
+    const roof = createRoofBurst3D();
+    scene.add(roof.group);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        hall.flame.scale.y = 0.9 + 0.15 * Math.sin(t * 16.0);
+
+        let label = '';
+        let bScale = 0;
+        let bY = 300;
+
+        if (t < 3.63) {
+          // POV 1: Fold 7 — 3D paper stack rising beside heavy leather book
+          scene.background = new THREE.Color(0x161D42);
+          king.root.visible = false;
+          sage.root.visible = false;
+          book.visible = true;
+          roof.group.visible = false;
+          paper.group.visible = true;
+          paper.group.position.set(0.50, 1.12, 1.48);
+
+          const grow = easeOutCubic(clamp(t / 1.4));
+          paper.setStack(lerp(0.08, 0.38, grow), 0.65, 0.85);
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(0.25, 0.0, t / 3.63), lerp(2.35, 2.18, t / 3.63), lerp(4.25, 3.95, t / 3.63));
+          camera.lookAt(0, 1.25, 1.48);
+
+          label = 'FOLD 7 · 128 LAYERS';
+          bScale = easeOutBack(clamp(t / 0.35));
+          bY = 340;
+        } else if (t < 7.30) {
+          // POV 2: Fold 14 — Low-angle palace hall tilt-up beside royal throne!
+          scene.background = new THREE.Color(0x161D42);
+          const lt = t - 3.63;
+          king.root.visible = true;
+          king.root.position.set(-0.35, 0.28, -1.25);
+          king.root.rotation.set(0, 0.25, 0);
+          king.pose({ t, talk: false, blink: false, mood: 'shock', headPitch: -0.35 });
+          sage.root.visible = false;
+          book.visible = false;
+          roof.group.visible = false;
+          paper.group.visible = true;
+          paper.group.position.set(0.85, 1.12, 0.2);
+
+          const grow = easeOutCubic(clamp((lt - 0.35) / 2.2));
+          paper.setStack(lerp(0.6, 4.4, grow), 0.78, 0.88);
+
+          camera.fov = 44;
+          camera.updateProjectionMatrix();
+          camera.position.set(0.15, lerp(1.55, 2.85, easeInOut(lt / 3.67)), lerp(3.9, 4.8, lt / 3.67));
+          camera.lookAt(0.35, lerp(1.8, 3.2, easeInOut(lt / 3.67)), -0.35);
+
+          label = 'FOLD 14 · 16,384 LAYERS';
+          bScale = easeOutBack(clamp(lt / 0.35));
+          bY = 280;
+        } else {
+          // POV 3: Fold 20 — Blasts straight through the 3D palace roof dome into blue sky!
+          scene.background = new THREE.Color(0x63AEE8);
+          const lt = t - 7.30;
+          const blast = easeOutCubic(clamp((lt - 1.55) / 1.4));
+          king.root.visible = true;
+          king.root.position.set(-1.3, 0.28, -1.1);
+          king.root.rotation.set(0, 0.45, 0);
+          king.pose({ t, talk: false, blink: false, mood: 'shock', headPitch: -0.45 });
+
+          sage.root.visible = true;
+          sage.root.position.set(1.45, 0, -0.8);
+          sage.root.rotation.set(0, -0.45, 0);
+          sage.pose({ t, talk: false, blink: false, headPitch: -0.45 });
+
+          book.visible = false;
+          roof.group.visible = true;
+          roof.animate(blast);
+
+          paper.group.visible = true;
+          paper.group.position.set(0, 1.12, 0.1);
+          paper.setStack(lerp(3.2, 9.5, blast), 0.85, 0.85);
+
+          let sx = 0, sy = 0;
+          if (lt >= 1.55 && lt <= 2.95) {
+            const dec = 1 - (lt - 1.55) / 1.40;
+            sx = Math.sin(lt * 65) * 0.14 * dec;
+            sy = Math.cos(lt * 52) * 0.14 * dec;
+          }
+          camera.fov = 48;
+          camera.updateProjectionMatrix();
+          camera.position.set(sx, lerp(2.6, 4.8, easeInOut(lt / 4.27)) + sy, lerp(6.2, 7.6, lt / 4.27));
+          camera.lookAt(0, lerp(3.4, 5.2, easeInOut(lt / 4.27)), -0.3);
+
+          label = 'FOLD 20 · 1,048,576 LAYERS';
+          bScale = easeOutBack(clamp(lt / 0.35));
+          bY = 180;
+        }
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+        drawVignette(ctx2d, 0.22);
+
+        if (label) drawPillBadge(ctx2d, 540, bY, label, bScale);
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #02040a; }
+    canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+    #hud { z-index: 2; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="bg" width="1080" height="1920"></canvas>
+  <canvas id="hud" width="1080" height="1920"></canvas>
+  <script type="module">
+    import * as S from './shared.js';
+    const W = S.W, H = S.H;
+    const bg = document.getElementById('bg').getContext('2d');
+    const hud = document.getElementById('hud').getContext('2d');
+
+    let imgIce = null, _initP = null;
+    function loadImg(src) {
+      return new Promise((res) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = src;
+      });
+    }
+    async function init() {
+      if (_initP) return _initP;
+      _initP = (async () => { imgIce = await loadImg('../assets/images/astronaut_ice.jpg'); })();
+      return _initP;
+    }
+
+    const s01Start = S.BEATS.shots.s01.start;
+
+    function drawIceShards(ctx, u) {
+      if (u <= 0.01) return;
+      ctx.save();
+      for (let i = 0; i < 28; i++) {
+        const ang = S.hash(i * 11.7) * Math.PI * 2;
+        const dist = (40 + S.hash(i * 23.1) * 580) * u;
+        const sx = W * 0.5 + Math.cos(ang) * dist;
+        const sy = H * 0.5 + Math.sin(ang) * dist + u * u * 180;
+        const sz = 14 + S.hash(i * 5.3) * 34;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(ang + u * 2.4);
+        ctx.globalAlpha = (1.0 - u * 0.65) * 0.85;
+        ctx.fillStyle = i % 2 === 0 ? '#BAE6FD' : '#38BDF8';
+        ctx.beginPath();
+        ctx.moveTo(0, -sz);
+        ctx.lineTo(sz * 0.55, sz * 0.4);
+        ctx.lineTo(-sz * 0.45, sz * 0.7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    window.film = {
+      width: W, height: H,
+      async frame(localT) {
+        await init();
+        const t = Math.max(0, localT);
+        const absT = s01Start + t;
+
+        bg.fillStyle = '#02040a';
+        bg.fillRect(0, 0, W, H);
+
+        // Pattern break shake at t = 4.75s ("HOLLYWOOD LIE")
+        const shatterU = S.clamp((t - 4.75) / 1.4);
+        const shake = (t >= 4.75 && t <= 5.25) ? Math.sin(t * 75) * 14 * (1 - (t - 4.75) / 0.5) : 0;
+
+        if (imgIce && imgIce.width) {
+          S.drawCover(bg, imgIce, imgIce.width, imgIce.height, 1.04 + t * 0.015, shake, shake * 0.5, 1.0);
+        }
+
+        // Cool frost wash before shatter -> hot crimson shift after shatter
+        if (t < 4.75) {
+          bg.fillStyle = 'rgba(14, 116, 144, 0.20)';
+          bg.fillRect(0, 0, W, H);
+        } else {
+          bg.fillStyle = `rgba(185, 28, 28, ${0.26 * S.smoothstep(4.75, 5.2, t)})`;
+          bg.fillRect(0, 0, W, H);
+          drawIceShards(bg, shatterU);
+        }
+
+        // "HOLLYWOOD LIE" angled stamp at 4.75s
+        const stampAlpha = S.smoothstep(4.75, 4.92, t);
+        if (stampAlpha > 0.02) {
+          const sc = S.lerp(1.45, 1.0, S.easeOutCubic(S.clamp((t - 4.75) / 0.25)));
+          bg.save();
+          bg.globalAlpha = stampAlpha;
+          bg.translate(W * 0.5, H * 0.54);
+          bg.rotate(-0.12);
+          bg.scale(sc, sc);
+          bg.fillStyle = 'rgba(127, 29, 29, 0.88)';
+          bg.strokeStyle = '#EF4444';
+          bg.lineWidth = 7;
+          bg.beginPath();
+          bg.roundRect(-340, -76, 680, 152, 16);
+          bg.fill();
+          bg.stroke();
+          bg.fillStyle = '#FFFFFF';
+          bg.font = '900 72px Jost, sans-serif';
+          bg.textAlign = 'center';
+          bg.textBaseline = 'middle';
+          bg.fillText('HOLLYWOOD LIE', 0, 2);
+          bg.restore();
+        }
+
+        const isShattered = t >= 4.75;
+        const callout = isShattered ? {
+          kicker: 'NASA BIO-VACUUM TEST // 1965',
+          title: 'YOU DON’T FREEZE',
+          tag: 'PATTERN BREAK',
+          accent: '#EF4444',
+          alpha: S.smoothstep(4.75, 5.05, t),
+          y: 255,
+        } : {
+          kicker: 'MOVIE MYTH // DEEP SPACE',
+          title: 'INSTANT ICE STATUE?',
+          tag: '-270°C VACUUM',
+          accent: '#38BDF8',
+          alpha: 1.0 - S.smoothstep(4.5, 4.75, t),
+          y: 255,
+        };
+
+        S.drawHUD(hud, absT, callout);
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050816; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+  <script src="../assets/shared.js"></script>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const C = document.getElementById('c');
+    const ctx = C.getContext('2d');
+    const SHOT_START = 20.980;
+    const {
+      W, H, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawCosmosBg, drawDiamond, drawGlassCard, drawAlertPill,
+      drawStarFlare, drawVignette, drawCaption
+    } = window.Cosmos;
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        // Morph smoothly from deep pressure teal into blazing 5,000C superionic crimson-gold
+        const heatFrac = easeInOut(clamp((t - 1.8) / 3.8));
+        drawCosmosBg(ctx, absT, heatFrac > 0.45 ? 'inferno' : 'pressure');
+
+        // Upward scrolling blazing superionic current bands (giving hypersonic descent feel)
+        ctx.save();
+        for (let i = 0; i < 16; i++) {
+          const bandY = 1920 - (((i * 195 + t * 880) % 2300) - 200);
+          const bx = ((i * 257 + 90) % 900) + 90;
+          const bw = 180 + (i % 4) * 70;
+          const bg = ctx.createLinearGradient(bx, bandY - 90, bx, bandY + 90);
+          bg.addColorStop(0, 'rgba(249,115,22,0)');
+          bg.addColorStop(0.5, heatFrac > 0.35 ? 'rgba(251,146,60,0.22)' : 'rgba(56,189,248,0.20)');
+          bg.addColorStop(1, 'rgba(249,115,22,0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.ellipse(bx, bandY, bw, 46, Math.sin(t * 2 + i) * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // High-speed plasma streaks shooting upward past camera
+        for (let i = 0; i < 28; i++) {
+          const sx = ((i * 197 + 45) % 990) + 45;
+          const spd = 1250 + (i % 5) * 320;
+          const sy = 2100 - (((i * 233 + t * spd) % 2300));
+          const len = 140 + (i % 4) * 55;
+          ctx.save();
+          const lg = ctx.createLinearGradient(sx, sy, sx, sy + len);
+          lg.addColorStop(0, heatFrac > 0.4 ? 'rgba(253,186,116,0.68)' : 'rgba(125,211,252,0.62)');
+          lg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.strokeStyle = lg;
+          ctx.lineWidth = 4 + (i % 3) * 2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx, sy + len);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Far-layer smaller plunging hailstones
+        for (let d = 0; d < 12; d++) {
+          const dx = 100 + ((d * 227) % 880) + Math.sin(t * 2.5 + d) * 16;
+          const dy = (((d * 290 + t * (480 + (d % 4) * 120)) % 1850) - 120);
+          drawDiamond(ctx, dx, dy, 26 + (d % 3) * 10, t * (d % 2 ? 1.6 : -1.6), 0);
+        }
+
+        // Giant hero crystal hailstone plunging & bobbing center frame, framed by glowing plasma shockwave
+        const heroX = W * 0.5 + Math.sin(t * 2.4) * 26;
+        const heroY = 740 + Math.cos(t * 3.1) * 22;
+        const heroRot = Math.sin(t * 1.9) * 0.24;
+
+        // Glowing aerodynamic plasma shock-cone underneath the plummeting diamond
+        ctx.save();
+        ctx.translate(heroX, heroY + 135);
+        const coneG = ctx.createRadialGradient(0, -35, 10, 0, 0, 210);
+        coneG.addColorStop(0, heatFrac > 0.3 ? 'rgba(253,224,71,0.85)' : 'rgba(103,232,249,0.75)');
+        coneG.addColorStop(0.55, heatFrac > 0.3 ? 'rgba(249,115,22,0.45)' : 'rgba(14,165,233,0.35)');
+        coneG.addColorStop(1, 'rgba(249,115,22,0)');
+        ctx.fillStyle = coneG;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 210, 72, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const heroGlint = Math.max(0, Math.sin(absT * 6.5));
+        drawDiamond(ctx, heroX, heroY, 175, heroRot, heroGlint);
+        if (heroGlint > 0.55) {
+          drawStarFlare(ctx, heroX - 65, heroY - 75, 95 * (heroGlint - 0.55) * 2.2, '#FEF08A', 0.9);
+        }
+
+        // Two mid-ground companion diamonds tumbling alongside
+        drawDiamond(ctx, 210, 560 + Math.sin(t * 3.4) * 35, 62, -0.4 + t * 0.7, 0.4);
+        drawDiamond(ctx, 870, 960 + Math.cos(t * 3.0) * 35, 74, 0.3 - t * 0.6, 0.6);
+
+        // Live Thermal Gauge HUD at top (away from 1515 captions)
+        const cardS = easeOutBack(clamp((t - 0.12) / 0.40));
+        drawGlassCard(ctx, 140, 130, 800, 155, heatFrac > 0.45 ? '#F97316' : '#38BDF8', cardS);
+        ctx.save();
+        ctx.translate(W * 0.5, 207);
+        ctx.scale(cardS, cardS);
+        const tempC = Math.round(lerp(1800, 5240, easeOutCubic(clamp(t / 5.4))));
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FDBA74';
+        ctx.font = '800 22px Jost, sans-serif';
+        ctx.fillText('SUPERIONIC OCEAN · THERMAL READOUT', 0, -34);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 50px Jost, sans-serif';
+        ctx.fillText(tempC.toLocaleString('en-US') + ' °C', 0, 16);
+        ctx.restore();
+
+        drawAlertPill(ctx, W * 0.5, 325, 'PLUNGE VELOCITY: 4,200 KM/H', '#EA580C', '#FFFFFF', easeOutBack(clamp((t - 0.38) / 0.40)));
+
+        drawVignette(ctx, 0.25);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050A1F; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+  <script src="../assets/shared.js"></script>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const C = document.getElementById('c');
+    const ctx = C.getContext('2d');
+    const SHOT_START = 26.023;
+    const {
+      W, H, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawCartoonPerson, drawGlassCard,
+      drawAlertPill, drawStarFlare, drawVignette, drawCaption
+    } = window.JumpFX;
+
+    const SHIRTS = ['#F43F5E', '#F59E0B', '#10B981', '#38BDF8', '#A855F7'];
+
+    function drawDecibelMeter(ctx, cx, cy, dbFrac, dbNum) {
+      drawGlassCard(ctx, cx - 390, cy - 115, 780, 230, dbFrac > 0.7 ? '#EF4444' : '#F59E0B', 1);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FCA5A5';
+      ctx.font = '800 22px Jost, sans-serif';
+      ctx.fillText('ACOUSTIC SHOCKWAVE · LOUDNESS', 0, -76);
+
+      // Bar track
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.roundRect(-320, -26, 640, 42, 16);
+      ctx.fill();
+
+      const fillW = Math.max(24, 632 * clamp(dbFrac));
+      const bg = ctx.createLinearGradient(-316, 0, 316, 0);
+      bg.addColorStop(0, '#22C55E');
+      bg.addColorStop(0.55, '#F59E0B');
+      bg.addColorStop(1, '#EF4444');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.roundRect(-316, -22, fillW, 34, 12);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 42px Jost, sans-serif';
+      const tail = dbNum >= 150 ? ' dB  (>200 JET ENGINES)' : ' dB  (IMPACT SHOCKWAVE...)';
+      ctx.fillText(dbNum + tail, 0, 58);
+      ctx.restore();
+    }
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const isBlackout = t > 4.65;
+        drawSpaceBg(ctx, absT, 'boom');
+
+        // Screen shake on initial landing boom (0.15s -> 1.8s) and blackout zap (4.7s -> 5.5s)
+        let shake = 0;
+        if (t > 0.12 && t < 1.65) shake = Math.sin(t * 62) * 18 * (1 - (t - 0.12) / 1.53);
+        else if (t > 4.65 && t < 5.35) shake = Math.sin(t * 54) * 10 * (1 - (t - 4.65) / 0.70);
+
+        ctx.save();
+        ctx.translate(shake, Math.cos(t * 49) * Math.abs(shake) * 0.45);
+
+        const groundY = 1140;
+        const dropFrac = clamp(t / 0.35);
+        const crowdY = lerp(groundY - 260, groundY - 22, easeOutCubic(dropFrac));
+
+        // Expanding seismic & sonic shockwave rings radiating out from impact!
+        if (t > 0.25) {
+          for (let r = 0; r < 5; r++) {
+            const rp = ((t - 0.25) * 0.85 + r * 0.22) % 1.0;
+            const rx = lerp(70, 680, rp);
+            const ry = lerp(24, 240, rp);
+            ctx.save();
+            ctx.strokeStyle = `rgba(248,113,113,${(1 - rp) * 0.75})`;
+            ctx.lineWidth = (1 - rp) * 12;
+            ctx.beginPath();
+            ctx.ellipse(W * 0.5, groundY - 15, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Ground & local power grid poles snapping off at t=4.65s ("nuking the local power grid")
+        const gg = ctx.createLinearGradient(0, groundY, 0, 1410);
+        gg.addColorStop(0, isBlackout ? '#334155' : '#DC2626');
+        gg.addColorStop(0.5, isBlackout ? '#1E293B' : '#7F1D1D');
+        gg.addColorStop(1, '#090D16');
+        ctx.fillStyle = gg;
+        ctx.fillRect(-50, groundY, 1180, 280);
+
+        // Two stylized power grid pylons & cables flanking the jumping crowd
+        [155, 925].forEach((px, idx) => {
+          ctx.save();
+          ctx.strokeStyle = isBlackout ? '#475569' : '#FDE68A';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(px - 24, groundY);
+          ctx.lineTo(px, groundY - 165);
+          ctx.lineTo(px + 24, groundY);
+          ctx.moveTo(px - 36, groundY - 125);
+          ctx.lineTo(px + 36, groundY - 125);
+          ctx.stroke();
+
+          // Glowing transformer bulb -> dead after blackout!
+          ctx.fillStyle = isBlackout ? '#1E293B' : '#FEF08A';
+          ctx.beginPath();
+          ctx.arc(px, groundY - 175, 16, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (isBlackout && t < 5.65) {
+            drawStarFlare(ctx, px, groundY - 175, 58 * Math.sin(clamp((t - 4.65) / 1.0) * Math.PI), '#F59E0B', 0.9);
+          }
+          ctx.restore();
+        });
+
+        // Crowd slamming feet down onto planet
+        for (let i = 0; i < 7; i++) {
+          const cx = 250 + i * 96;
+          drawCartoonPerson(ctx, cx, crowdY, 1.05, SHIRTS[i % SHIRTS.length], t < 0.35 ? 1 : 0, 0.85, absT + i);
+        }
+
+        // Giant comic "BOOM / THUD!" pop badge right above crowd
+        if (t > 0.30 && t < 4.55) {
+          const bp = easeOutBack(clamp((t - 0.30) / 0.35));
+          drawAlertPill(ctx, W * 0.5, 755, '200+ DB SONIC CLAPBACK!!', '#EF4444', '#FFFFFF', bp);
+        } else if (isBlackout) {
+          const bp = easeOutBack(clamp((t - 4.65) / 0.35));
+          drawAlertPill(ctx, W * 0.5, 755, 'POWER GRID: BLACKOUT · NO SIGNAL', '#0F172A', '#F87171', bp);
+        }
+
+        // Top Decibel Gauge Card
+        const dbFrac = easeOutCubic(clamp((t - 0.35) / 2.2));
+        const dbNum = Math.round(lerp(65, 214, dbFrac));
+        drawDecibelMeter(ctx, W * 0.5, 270, dbFrac, dbNum);
+
+        ctx.restore();
+        drawVignette(ctx, 0.25);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

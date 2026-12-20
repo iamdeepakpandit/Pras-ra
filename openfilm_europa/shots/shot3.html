@@ -1,0 +1,101 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>*{margin:0;padding:0}body{background:#050a14;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=1080,H=1920,cx=W/2,cy=H/2;
+const DUR=12;
+
+window.film={frame(t){
+  ctx.clearRect(0,0,W,H);
+  const scale=1+t/DUR*0.05; ctx.save(); ctx.translate(cx,cy); ctx.scale(scale,scale); ctx.translate(-cx,-cy);
+
+  // Ocean sub-surface cutaway (Skill 3 — mechanized / Skill 4 — environment)
+  // Dark ice ceiling
+  const iceGrad=ctx.createLinearGradient(0,0,0,H*0.35);
+  iceGrad.addColorStop(0,'#0f2a4a'); iceGrad.addColorStop(1,'#1a4a6a');
+  ctx.fillStyle=iceGrad; ctx.fillRect(0,0,W,H*0.35);
+
+  // Ice texture cracks at ceiling
+  for(let c=0;c<8;c++){
+    ctx.beginPath(); ctx.moveTo(W*c/8,0);
+    ctx.bezierCurveTo(W*(c+0.3)/8,H*0.1, W*(c+0.1)/8,H*0.25, W*(c+0.4)/8,H*0.35);
+    ctx.strokeStyle=`rgba(56,189,248,${0.2+Math.sin(t+c)*0.15})`; ctx.lineWidth=1.5;
+    ctx.shadowBlur=8; ctx.shadowColor='#38bdf8'; ctx.stroke(); ctx.shadowBlur=0;
+  }
+
+  // Ocean water (Skill 4 — large scale fluid environment)
+  const waterGrad=ctx.createLinearGradient(0,H*0.35,0,H);
+  waterGrad.addColorStop(0,'#1a4a7a'); waterGrad.addColorStop(0.4,'#0f3060'); waterGrad.addColorStop(1,'#050a1e');
+  ctx.fillStyle=waterGrad; ctx.fillRect(0,H*0.35,W,H*0.65);
+
+  // Bioluminescent particles (Skill 5 — micro-scale particles)
+  for(let p=0;p<120;p++){
+    const px2=(Math.sin(p*7.3+t*0.3)*500+cx);
+    const py2=H*0.4 + ((p*179)%((H*0.6))) + Math.cos(p*3.1+t*0.5)*40;
+    const size=1+Math.random()*3;
+    const glow=['#38bdf8','#22c55e','#a78bfa','#fbbf24'][p%4];
+    ctx.beginPath(); ctx.arc(px2,py2,size,0,Math.PI*2);
+    ctx.shadowBlur=20; ctx.shadowColor=glow;
+    ctx.fillStyle=glow; ctx.fill(); ctx.shadowBlur=0;
+  }
+
+  // Hydrothermal vent at bottom
+  const ventX=cx-100;
+  for(let v=0;v<5;v++){
+    const vx=ventX+v*50; const vt=(t*0.8+v*0.4)%1;
+    const smokeY=H - vt*(H*0.4);
+    const smokeR=20+vt*60;
+    ctx.beginPath(); ctx.arc(vx,smokeY,smokeR,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,160,30,${(1-vt)*0.15})`; ctx.fill();
+  }
+  ctx.fillStyle='#78350f';
+  ctx.fillRect(ventX-30,H-30,200,30);
+
+  // Probe submersible vehicle
+  const probeY=H*0.4+Math.sin(t*0.5)*30;
+  ctx.save(); ctx.translate(cx+Math.sin(t*0.3)*20, probeY);
+  ctx.fillStyle='#e2e8f0'; ctx.beginPath(); ctx.roundRect(-35,-20,70,40,20); ctx.fill();
+  ctx.fillStyle='#f97316'; ctx.fillRect(-35,-5,70,10);
+  // Probe lights
+  const lightColors=[['#38bdf8','rgba(56,189,248,0.8)'],['#fbbf24','rgba(251,191,36,0.8)']];
+  lightColors.forEach(([lc,lcA],i)=>{
+    const lx=i===0?-20:20;
+    const lg=ctx.createRadialGradient(lx,0,0,lx,0,80);
+    lg.addColorStop(0,lcA); lg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=lg; ctx.beginPath(); ctx.arc(lx,0,80,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(lx,0,5,0,Math.PI*2); ctx.fillStyle=lc; ctx.fill();
+    ctx.shadowBlur=30; ctx.shadowColor=lc; ctx.fill(); ctx.shadowBlur=0;
+  });
+  // Thrusters
+  for(let th=0;th<4;th++){
+    const thx=-30+th*20; const thPulse=Math.sin(t*6+th)*4;
+    ctx.fillStyle='rgba(56,189,248,0.6)';
+    ctx.beginPath(); ctx.arc(thx,-25-thPulse,4,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+
+  // HUD
+  const hudA=Math.min(1,t/0.8); ctx.save(); ctx.globalAlpha=hudA;
+  ctx.fillStyle='rgba(5,10,20,0.85)'; ctx.fillRect(40,60,W-80,90);
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1.5; ctx.strokeRect(40,60,W-80,90);
+  ctx.shadowBlur=15; ctx.shadowColor='#38bdf8';
+  ctx.fillStyle='#38bdf8'; ctx.font='900 34px "Arial Black", sans-serif'; ctx.textAlign='center';
+  ctx.fillText('THE OCEAN BENEATH', cx, 110);
+  ctx.shadowBlur=0; ctx.fillStyle='#7dd3fc'; ctx.font='bold 20px sans-serif';
+  ctx.fillText('LIFE MAY EXIST IN EUROPA\'S OCEAN', cx, 140);
+
+  ctx.fillStyle='rgba(5,10,20,0.85)'; ctx.fillRect(40,H-230,W-80,180);
+  ctx.strokeStyle='#22c55e'; ctx.lineWidth=1; ctx.strokeRect(40,H-230,W-80,180);
+  ctx.textAlign='left'; ctx.fillStyle='#22c55e'; ctx.font='bold 20px sans-serif';
+  ctx.fillText(`🌊 DEPTH: ${Math.floor(t/DUR*4200+100)} m below ice`, 70, H-192);
+  ctx.fillStyle='#38bdf8';
+  ctx.fillText(`🌡 WATER TEMP: ${(2+Math.sin(t*0.3)*1.5).toFixed(1)}°C`, 70, H-158);
+  ctx.fillStyle='#a78bfa';
+  ctx.fillText(`✨ BIOLUMINESCENCE: DETECTED`, 70, H-124);
+  ctx.fillStyle='#f59e0b';
+  ctx.fillText(`⚡ HYDROTHERMAL VENTS: ACTIVE`, 70, H-90);
+  ctx.restore(); ctx.restore();
+}};
+</script></body></html>

@@ -1,0 +1,15 @@
+{
+  "id": "badass_voice",
+  "name": "BadAss voice",
+  "engine": "omnivoice",
+  "model": "k2-fsa/OmniVoice",
+  "reference_wav": "voices/badass_voice/reference_5s.wav",
+  "reference_text_file": "voices/badass_voice/reference_5s.txt",
+  "full_reference_wav": "voices/badass_voice/reference.wav",
+  "sample_output_wav": "voices/badass_voice/test_clone_sample.wav",
+  "measured_reference_f0_hz": 74.3,
+  "measured_clone_f0_hz": 82.5,
+  "default_speed": 1.02,
+  "default_steps": 20,
+  "script": "narrator_voice.py"
+}

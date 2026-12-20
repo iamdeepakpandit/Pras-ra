@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 12: Through the Glass</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #030508;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 80px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(3, 5, 8, 0.85);
+      border-left: 4px solid #ea580c;
+      padding: 16px 36px;
+      border-radius: 4px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+      max-width: 1400px;
+    }
+    .subtitle-text {
+      color: #f1f5f9;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">I stared at him through the glass. 'You're not coming in?' Walt glanced past my shoulder down the dimly lit lobby...</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    ctx.fillStyle = '#020408';
+    ctx.fillRect(0, 0, W, H);
+
+    // Glass pane border & reflections
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(W * 0.2, H * 0.1, W * 0.6, H * 0.8);
+
+    // Parking lot reflections rippling across glass
+    const refGrad = ctx.createLinearGradient(W * 0.2, H * 0.1, W * 0.8, H * 0.9);
+    refGrad.addColorStop(0, 'rgba(56, 189, 248, 0.15)');
+    refGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.08)');
+    refGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = refGrad;
+    ctx.fillRect(W * 0.2, H * 0.1, W * 0.6, H * 0.8);
+
+    // Walt seen through glass (CU)
+    ctx.save();
+    ctx.translate(W * 0.52, H * 0.48);
+    ctx.fillStyle = '#334155';
+    ctx.beginPath(); ctx.ellipse(0, 0, 140, 190, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Eyes shifting past narrator's shoulder into dark lobby
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(-45, -20, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(45, -20, 16, 0, Math.PI * 2); ctx.fill();
+    // Pupils aimed hard to the side (toward dark lobby depths)
+    ctx.fillStyle = '#020617';
+    ctx.beginPath(); ctx.arc(-55, -20, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(35, -20, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+};
+
+
+    // Auto-preview loop for browser debugging
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = ((now - st) / 1000);
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

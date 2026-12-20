@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 13: Walt's Warning</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #030508;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 80px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(3, 5, 8, 0.85);
+      border-left: 4px solid #ea580c;
+      padding: 16px 36px;
+      border-radius: 4px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+      max-width: 1400px;
+    }
+    .subtitle-text {
+      color: #f1f5f9;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">Walt didn't smile. He just looked at me and said, 'Do your rounds fast, keep your radio on, and if you ever hear footsteps on the fourth floor... don't go up to check.'</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    const p = Math.min(t / 10.0, 1.0);
+    // Imperceptible slow dolly-in to heighten psychological dread
+    const push = 1.0 + p * 0.18;
+
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(push, push);
+    ctx.translate(-W / 2, -H / 2);
+
+    ctx.fillStyle = '#010204';
+    ctx.fillRect(0, 0, W, H);
+
+    // High chiaroscuro lighting on Walt's stone-cold face
+    const faceLight = ctx.createRadialGradient(W * 0.48, H * 0.45, 40, W * 0.5, H * 0.5, 380);
+    faceLight.addColorStop(0, '#64748b');
+    faceLight.addColorStop(0.6, '#1e293b');
+    faceLight.addColorStop(1, '#020617');
+    ctx.fillStyle = faceLight;
+    ctx.beginPath();
+    ctx.ellipse(W / 2, H * 0.48, 180, 240, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Deep shadowed eye sockets
+    ctx.fillStyle = '#020617';
+    ctx.beginPath(); ctx.ellipse(W / 2 - 60, H * 0.42, 40, 25, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(W / 2 + 60, H * 0.42, 40, 25, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Intense pale gaze locking onto viewer
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(W / 2 - 60, H * 0.42, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W / 2 + 60, H * 0.42, 10, 0, Math.PI * 2); ctx.fill();
+
+    ctx.restore();
+  }
+};
+
+
+    // Auto-preview loop for browser debugging
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = ((now - st) / 1000);
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

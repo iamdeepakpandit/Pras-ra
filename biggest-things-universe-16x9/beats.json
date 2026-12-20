@@ -1,0 +1,519 @@
+{
+  "voice": "en-US-AndrewMultilingualNeural",
+  "total_duration": 136.014,
+  "shots": {
+    "s01": {
+      "start": 0.0,
+      "end": 10.4
+    },
+    "s02": {
+      "start": 10.4,
+      "end": 27.419
+    },
+    "s03": {
+      "start": 27.419,
+      "end": 56.5
+    },
+    "s04": {
+      "start": 56.5,
+      "end": 71.838
+    },
+    "s05": {
+      "start": 71.838,
+      "end": 87.725
+    },
+    "s06": {
+      "start": 87.725,
+      "end": 113.413
+    },
+    "s07": {
+      "start": 113.413,
+      "end": 123.073
+    },
+    "s08": {
+      "start": 123.073,
+      "end": 136.014
+    }
+  },
+  "lines": [
+    {
+      "idx": 0,
+      "shot": "s01",
+      "text": "Everything you've ever known, every person, every city, every ocean, lives on this one small dot.",
+      "start": 0.45,
+      "end": 7.415,
+      "duration": 6.965
+    },
+    {
+      "idx": 1,
+      "shot": "s01",
+      "text": "Now watch how small it really is.",
+      "start": 7.765,
+      "end": 9.55,
+      "duration": 1.785
+    },
+    {
+      "idx": 2,
+      "shot": "s02",
+      "text": "Earth is about 12,700 kilometers wide. Big enough for us.",
+      "start": 10.4,
+      "end": 15.213,
+      "duration": 4.813
+    },
+    {
+      "idx": 3,
+      "shot": "s02",
+      "text": "But the Sun is 109 times wider, and you could fit around 1 million Earths inside it.",
+      "start": 15.563,
+      "end": 20.91,
+      "duration": 5.347
+    },
+    {
+      "idx": 4,
+      "shot": "s02",
+      "text": "That Sun holds 99.8% of all the mass in our solar system.",
+      "start": 21.29,
+      "end": 26.699,
+      "duration": 5.409
+    },
+    {
+      "idx": 5,
+      "shot": "s03",
+      "text": "But the Sun is just an average star. Meet VY Canis Majoris, a red hypergiant about 3,000 light-years away.",
+      "start": 27.419,
+      "end": 36.338,
+      "duration": 8.919
+    },
+    {
+      "idx": 6,
+      "shot": "s03",
+      "text": "Estimates vary, but it's roughly 1,400 times wider than our Sun.",
+      "start": 36.688,
+      "end": 41.253,
+      "duration": 4.564
+    },
+    {
+      "idx": 7,
+      "shot": "s03",
+      "text": "If you put it at the center of our solar system, it would swallow everything out to the orbit of Saturn.",
+      "start": 41.573,
+      "end": 47.125,
+      "duration": 5.553
+    },
+    {
+      "idx": 8,
+      "shot": "s03",
+      "text": "Light, the fastest thing in the universe, circles our Sun in 15 seconds.",
+      "start": 47.505,
+      "end": 52.635,
+      "duration": 5.13
+    },
+    {
+      "idx": 9,
+      "shot": "s03",
+      "text": "Around this star, it would take about 6 hours.",
+      "start": 52.935,
+      "end": 55.72,
+      "duration": 2.785
+    },
+    {
+      "idx": 10,
+      "shot": "s04",
+      "text": "And that giant star? It's one speck in our galaxy, the Milky Way, which holds hundreds of billions of stars and stretches 100,000 light-years across.",
+      "start": 56.5,
+      "end": 66.244,
+      "duration": 9.745
+    },
+    {
+      "idx": 11,
+      "shot": "s04",
+      "text": "Even at the speed of light, crossing it would take you 100,000 years.",
+      "start": 66.664,
+      "end": 71.058,
+      "duration": 4.393
+    },
+    {
+      "idx": 12,
+      "shot": "s05",
+      "text": "Yet our galaxy is tiny too.",
+      "start": 71.838,
+      "end": 73.892,
+      "duration": 2.054
+    },
+    {
+      "idx": 13,
+      "shot": "s05",
+      "text": "IC 1101, a giant galaxy about a billion light-years away, may be around 4 million light-years wide\u2014dozens of times wider than the Milky Way, and holds trillions of stars.",
+      "start": 74.192,
+      "end": 86.945,
+      "duration": 12.753
+    },
+    {
+      "idx": 14,
+      "shot": "s06",
+      "text": "Galaxies gather into clusters, and clusters into superclusters.",
+      "start": 87.725,
+      "end": 92.747,
+      "duration": 5.022
+    },
+    {
+      "idx": 15,
+      "shot": "s06",
+      "text": "Our home, the Laniakea Supercluster, is over 500 million light-years across and holds about 100,000 galaxies.",
+      "start": 93.067,
+      "end": 101.823,
+      "duration": 8.755
+    },
+    {
+      "idx": 16,
+      "shot": "s06",
+      "text": "Between these giant structures are cosmic voids, like the Bo\u00f6tes Void, a hole 330 million light-years wide with almost nothing in it.",
+      "start": 102.243,
+      "end": 111.863,
+      "duration": 9.621
+    },
+    {
+      "idx": 17,
+      "shot": "s07",
+      "text": "And all of that sits inside the observable universe, about 93 billion light-years wide.",
+      "start": 113.413,
+      "end": 120.337,
+      "duration": 6.924
+    },
+    {
+      "idx": 18,
+      "shot": "s07",
+      "text": "Which is only the part we can see.",
+      "start": 120.687,
+      "end": 122.223,
+      "duration": 1.536
+    },
+    {
+      "idx": 19,
+      "shot": "s08",
+      "text": "Beyond it, the universe may go on far further, maybe forever.",
+      "start": 123.073,
+      "end": 127.489,
+      "duration": 4.417
+    },
+    {
+      "idx": 20,
+      "shot": "s08",
+      "text": "So next time your problems feel huge, remember this dot.",
+      "start": 127.839,
+      "end": 131.101,
+      "duration": 3.262
+    },
+    {
+      "idx": 21,
+      "shot": "s08",
+      "text": "What part of this blew your mind most? Tell me in the comments.",
+      "start": 131.581,
+      "end": 134.864,
+      "duration": 3.284
+    }
+  ],
+  "captions": [
+    {
+      "line": 0,
+      "shot": "s01",
+      "start": 0.45,
+      "end": 2.576,
+      "text": "Everything you've ever known,"
+    },
+    {
+      "line": 0,
+      "shot": "s01",
+      "start": 2.576,
+      "end": 5.362,
+      "text": "every person, every city, every ocean,"
+    },
+    {
+      "line": 0,
+      "shot": "s01",
+      "start": 5.362,
+      "end": 7.415,
+      "text": "lives on this one small dot."
+    },
+    {
+      "line": 1,
+      "shot": "s01",
+      "start": 7.765,
+      "end": 9.55,
+      "text": "Now watch how small it really is."
+    },
+    {
+      "line": 2,
+      "shot": "s02",
+      "start": 10.4,
+      "end": 13.666,
+      "text": "Earth is about 12,700 kilometers wide."
+    },
+    {
+      "line": 2,
+      "shot": "s02",
+      "start": 13.666,
+      "end": 15.213,
+      "text": "Big enough for us."
+    },
+    {
+      "line": 3,
+      "shot": "s02",
+      "start": 15.563,
+      "end": 17.56,
+      "text": "But the Sun is 109 times wider,"
+    },
+    {
+      "line": 3,
+      "shot": "s02",
+      "start": 17.56,
+      "end": 20.91,
+      "text": "and you could fit around 1 million Earths inside it."
+    },
+    {
+      "line": 4,
+      "shot": "s02",
+      "start": 21.29,
+      "end": 26.699,
+      "text": "That Sun holds 99.8% of all the mass in our solar system."
+    },
+    {
+      "line": 5,
+      "shot": "s03",
+      "start": 27.419,
+      "end": 30.477,
+      "text": "But the Sun is just an average star."
+    },
+    {
+      "line": 5,
+      "shot": "s03",
+      "start": 30.477,
+      "end": 36.338,
+      "text": "Meet VY Canis Majoris, a red hypergiant about 3,000 light-years away."
+    },
+    {
+      "line": 6,
+      "shot": "s03",
+      "start": 36.688,
+      "end": 40.311,
+      "text": "Estimates vary, but it's roughly 1,400 times wider"
+    },
+    {
+      "line": 6,
+      "shot": "s03",
+      "start": 40.311,
+      "end": 41.253,
+      "text": "than our Sun."
+    },
+    {
+      "line": 7,
+      "shot": "s03",
+      "start": 41.573,
+      "end": 44.16,
+      "text": "If you put it at the center of our solar system,"
+    },
+    {
+      "line": 7,
+      "shot": "s03",
+      "start": 44.16,
+      "end": 47.125,
+      "text": "it would swallow everything out to the orbit of Saturn."
+    },
+    {
+      "line": 8,
+      "shot": "s03",
+      "start": 47.505,
+      "end": 50.467,
+      "text": "Light, the fastest thing in the universe,"
+    },
+    {
+      "line": 8,
+      "shot": "s03",
+      "start": 50.467,
+      "end": 52.635,
+      "text": "circles our Sun in 15 seconds."
+    },
+    {
+      "line": 9,
+      "shot": "s03",
+      "start": 52.935,
+      "end": 55.72,
+      "text": "Around this star, it would take about 6 hours."
+    },
+    {
+      "line": 10,
+      "shot": "s04",
+      "start": 56.5,
+      "end": 59.814,
+      "text": "And that giant star? It's one speck in our galaxy,"
+    },
+    {
+      "line": 10,
+      "shot": "s04",
+      "start": 59.814,
+      "end": 63.129,
+      "text": "the Milky Way, which holds hundreds of billions of"
+    },
+    {
+      "line": 10,
+      "shot": "s04",
+      "start": 63.129,
+      "end": 66.244,
+      "text": "stars and stretches 100,000 light-years across."
+    },
+    {
+      "line": 11,
+      "shot": "s04",
+      "start": 66.664,
+      "end": 68.409,
+      "text": "Even at the speed of light,"
+    },
+    {
+      "line": 11,
+      "shot": "s04",
+      "start": 68.409,
+      "end": 71.058,
+      "text": "crossing it would take you 100,000 years."
+    },
+    {
+      "line": 12,
+      "shot": "s05",
+      "start": 71.838,
+      "end": 73.892,
+      "text": "Yet our galaxy is tiny too."
+    },
+    {
+      "line": 13,
+      "shot": "s05",
+      "start": 74.192,
+      "end": 78.087,
+      "text": "IC 1101, a giant galaxy about a billion light-years"
+    },
+    {
+      "line": 13,
+      "shot": "s05",
+      "start": 78.087,
+      "end": 82.134,
+      "text": "away, may be around 4 million light-years wide\u2014dozens"
+    },
+    {
+      "line": 13,
+      "shot": "s05",
+      "start": 82.134,
+      "end": 84.731,
+      "text": "of times wider than the Milky Way,"
+    },
+    {
+      "line": 13,
+      "shot": "s05",
+      "start": 84.731,
+      "end": 86.945,
+      "text": "and holds trillions of stars."
+    },
+    {
+      "line": 14,
+      "shot": "s06",
+      "start": 87.725,
+      "end": 90.155,
+      "text": "Galaxies gather into clusters,"
+    },
+    {
+      "line": 14,
+      "shot": "s06",
+      "start": 90.155,
+      "end": 92.747,
+      "text": "and clusters into superclusters."
+    },
+    {
+      "line": 15,
+      "shot": "s06",
+      "start": 93.067,
+      "end": 95.986,
+      "text": "Our home, the Laniakea Supercluster,"
+    },
+    {
+      "line": 15,
+      "shot": "s06",
+      "start": 95.986,
+      "end": 101.823,
+      "text": "is over 500 million light-years across and holds about 100,000 galaxies."
+    },
+    {
+      "line": 16,
+      "shot": "s06",
+      "start": 102.243,
+      "end": 105.768,
+      "text": "Between these giant structures are cosmic voids,"
+    },
+    {
+      "line": 16,
+      "shot": "s06",
+      "start": 105.768,
+      "end": 109.587,
+      "text": "like the Bo\u00f6tes Void, a hole 330 million light-years"
+    },
+    {
+      "line": 16,
+      "shot": "s06",
+      "start": 109.587,
+      "end": 111.863,
+      "text": "wide with almost nothing in it."
+    },
+    {
+      "line": 17,
+      "shot": "s07",
+      "start": 113.413,
+      "end": 117.6,
+      "text": "And all of that sits inside the observable universe,"
+    },
+    {
+      "line": 17,
+      "shot": "s07",
+      "start": 117.6,
+      "end": 120.337,
+      "text": "about 93 billion light-years wide."
+    },
+    {
+      "line": 18,
+      "shot": "s07",
+      "start": 120.687,
+      "end": 122.223,
+      "text": "Which is only the part we can see."
+    },
+    {
+      "line": 19,
+      "shot": "s08",
+      "start": 123.073,
+      "end": 127.489,
+      "text": "Beyond it, the universe may go on far further, maybe forever."
+    },
+    {
+      "line": 20,
+      "shot": "s08",
+      "start": 127.839,
+      "end": 130.033,
+      "text": "So next time your problems feel huge,"
+    },
+    {
+      "line": 20,
+      "shot": "s08",
+      "start": 130.033,
+      "end": 131.101,
+      "text": "remember this dot."
+    },
+    {
+      "line": 21,
+      "shot": "s08",
+      "start": 131.581,
+      "end": 133.593,
+      "text": "What part of this blew your mind most?"
+    },
+    {
+      "line": 21,
+      "shot": "s08",
+      "start": 133.593,
+      "end": 134.864,
+      "text": "Tell me in the comments."
+    }
+  ]
+}

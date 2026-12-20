@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #0B1028; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createAriaAlchemist3D, createBinaryCosmos3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 62.744;
+    const { clamp, lerp, easeInOut, easeOutCubic, easeOutBack, isTalking, drawPillBadge, drawBinaryBar, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x0B1028);
+
+    const cosmos = createBinaryCosmos3D();
+    scene.add(cosmos.group);
+
+    const aria = createAriaAlchemist3D();
+    aria.root.position.set(0, -1.0, 0.4);
+    scene.add(aria.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 3.1) > 2.95;
+
+        if (t < 2.90) {
+          // POV 1: Aria presenting the 10-bit binary lockup
+          scene.background = new THREE.Color(0x161D42);
+          cosmos.group.visible = false;
+          aria.root.visible = true;
+          aria.root.position.set(0, 0, 0);
+          aria.pose({ t, talk, blink, holdChalk: true, pointUp: true });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 1.82, lerp(2.95, 2.65, easeOutCubic(t / 2.90)));
+          camera.lookAt(0, 1.65, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.25);
+          drawBinaryBar(ctx2d, 540, 225, '0101001010', -1, 1.0);
+          drawPillBadge(ctx2d, 540, 365, '10 CLUES → 1,024 ANSWERS', easeOutBack(clamp((t - 0.45) / 0.35)), '#42FF85', '#FFE054');
+        } else {
+          // POV 2: Pulls out to 3D rotating Earth surrounded by glowing binary 0s and 1s!
+          const lt = t - 2.90;
+          scene.background = new THREE.Color(0x080D24);
+          aria.root.visible = false;
+          cosmos.group.visible = true;
+          cosmos.animate(lt);
+
+          camera.fov = 44;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, lerp(0.5, 0.2, easeInOut(lt / 6.61)), lerp(7.6, 6.8, easeInOut(lt / 6.61)));
+          camera.lookAt(0, 0, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.25);
+          drawPillBadge(ctx2d, 540, 290, 'ASK SMARTER QUESTIONS', easeOutBack(clamp((lt - 3.6) / 0.45)));
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

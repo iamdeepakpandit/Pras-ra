@@ -1,0 +1,131 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: transparent;
+      font-family: "Inter", sans-serif;
+    }
+    .s05-push {
+      position: absolute;
+      left: 88px;
+      right: 144px;
+      top: 265px;
+      border-radius: 26px;
+      background: rgba(20, 26, 36, 0.94);
+      border: 2px solid #06c167;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+    .s05-ue-badge {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      background: #06c167;
+      color: #052e16;
+      font-weight: 900;
+      font-size: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .s05-push-title {
+      font-size: 30px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .s05-push-sub {
+      font-size: 28px;
+      color: #94a3b8;
+    }
+    .s05-dist-hud {
+      position: absolute;
+      left: 88px;
+      right: 144px;
+      top: 405px;
+      padding: 14px 22px;
+      border-radius: 18px;
+      background: rgba(220, 38, 38, 0.25);
+      border: 2px solid #ef4444;
+      color: #fecaca;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .s05-chat-card {
+      position: absolute;
+      left: 88px;
+      right: 144px;
+      top: 495px;
+      border-radius: 32px;
+      background: rgba(17, 24, 39, 0.94);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 36px 90px rgba(0, 0, 0, 0.9);
+    }
+    .s05-proof-img {
+      width: 100%;
+      height: 340px;
+      border-radius: 22px;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+    }
+    .s05-msg-driver {
+      align-self: flex-start;
+      padding: 18px 24px;
+      border-radius: 22px 22px 22px 6px;
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 30px;
+      font-weight: 700;
+    }
+    .s05-msg-you {
+      align-self: flex-end;
+      padding: 16px 26px;
+      border-radius: 22px 22px 6px 22px;
+      background: #ef4444;
+      color: #ffffff;
+      font-family: "Archivo Black", sans-serif;
+      font-size: 34px;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s05" data-width="1080" data-height="1920">
+    <div id="s05-push" class="s05-push">
+      <div class="s05-ue-badge">UE</div>
+      <div>
+        <div class="s05-push-title">UberEats • 7 Months Later</div>
+        <div class="s05-push-sub">Dropoff photo attached</div>
+      </div>
+    </div>
+
+    <div id="s05-dist" class="s05-dist-hud">📡 DRIVER: 225,000,000 KM AWAY</div>
+
+    <div id="s05-chat" class="s05-chat-card">
+      <img class="s05-proof-img" src="assets/plates/mars_proof_drop.jpg" alt="Pizza left on wrong planet" />
+      <div id="s05-m1" class="s05-msg-driver">"Contactless drop complete! ✅"</div>
+      <div id="s05-m2" class="s05-msg-you">BRO. WRONG PLANET.</div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s05-push", { y: -36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.24, ease: "back.out(1.7)" }, 0.1);
+    tl.fromTo("#s05-dist", { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22 }, 0.9);
+    tl.fromTo("#s05-chat", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.26, ease: "power3.out" }, 1.4);
+    tl.fromTo("#s05-m1", { x: -20, opacity: 0 }, { x: 0, opacity: 1, duration: 0.2 }, 2.25);
+    tl.fromTo("#s05-m2", { scale: 0.78, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22, ease: "back.out(1.8)" }, 3.95);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["s05"] = tl;
+  </script>
+</template>

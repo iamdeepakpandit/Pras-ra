@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #161D42; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createKing3D, createSage3D, createPalaceHall3D, createFoldingPaper3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 0.0;
+    const { clamp, lerp, easeInOut, easeInCubic, isTalking, drawWhiteWash, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x161D42);
+
+    const hall = createPalaceHall3D();
+    scene.add(hall.group);
+
+    const king = createKing3D();
+    scene.add(king.root);
+
+    const sage = createSage3D();
+    scene.add(sage.root);
+
+    const paper = createFoldingPaper3D();
+    scene.add(paper.group);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 3.1) > 2.94;
+        hall.flame.scale.y = 0.9 + 0.15 * Math.sin(t * 16.0);
+
+        if (t < 1.55) {
+          // POV 1 (ref 00:00-00:01): King seated on throne spreading arms wide generously
+          king.root.visible = true;
+          king.root.position.set(0, 0.28, -1.25);
+          king.root.rotation.set(0, 0, 0);
+          sage.root.visible = false;
+          paper.group.visible = false;
+
+          const p = easeInOut(t / 1.55);
+          king.pose({
+            t, talk, blink, mood: 'neutral',
+            armSpread: lerp(0.75, 1.05, p),
+            armLX: -0.65, armRX: -0.65,
+            elbowLX: -0.25, elbowRX: -0.25,
+            headPitch: -0.04
+          });
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(0.18, 0.0, p), lerp(1.75, 1.85, p), lerp(3.40, 2.35, p));
+          camera.lookAt(0, 1.62, -1.15);
+        } else if (t < 2.60) {
+          // POV 2 (ref 00:02): Medium close-up on Old Sage chest-up
+          king.root.visible = false;
+          sage.root.visible = true;
+          sage.root.position.set(0, 0, 0.2);
+          sage.root.rotation.set(0, 0, 0);
+          paper.group.visible = false;
+
+          const lt = t - 1.55;
+          const p = easeInOut(lt / 1.05);
+          sage.pose({ t, talk, blink, holdPaper: true, headYaw: lerp(-0.08, 0.04, p), headPitch: -0.02 });
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(0.08, 2.02, lerp(2.58, 2.28, p));
+          camera.lookAt(0.04, 1.92, 0.22);
+        } else {
+          // POV 3 (ref 00:03-00:04): Macro tabletop looking down at Sage hand + 3D white paper, zooming into white!
+          king.root.visible = false;
+          sage.root.visible = true;
+          sage.root.position.set(-0.22, 0.28, 0.92);
+          sage.root.rotation.set(0, 0.18, 0);
+          paper.group.visible = true;
+          paper.group.position.set(0.0, 1.13, 1.55);
+
+          sage.pose({ t, talk, blink: false, holdPaper: false, armRX: -1.15, elbowRX: -0.35, armSpread: 0.10 });
+          paper.setFold(0, 0.014, 0.62);
+
+          const lt = t - 2.60;
+          const zoomP = easeInCubic(clamp((lt - 1.15) / 1.05));
+          camera.fov = lerp(38, 12, zoomP);
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(0.28, 0.04, zoomP), lerp(2.52, 1.48, zoomP), lerp(2.92, 1.62, zoomP));
+          camera.lookAt(lerp(0.0, 0.04, zoomP), 1.13, 1.55);
+        }
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+
+        if (t >= 2.60) {
+          drawWhiteWash(ctx2d, easeInCubic(clamp((t - 4.15) / 0.72)));
+        } else {
+          drawVignette(ctx2d, 0.22);
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

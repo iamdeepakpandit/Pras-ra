@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #161D42; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createKing3D, createPalaceHall3D, createEverest3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 49.182;
+    const { clamp, lerp, easeInOut, easeOutCubic, easeOutBack, drawPillBadge, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x4E91D8);
+
+    const everest = createEverest3D();
+    scene.add(everest.group);
+
+    const hall = createPalaceHall3D();
+    scene.add(hall.group);
+
+    const king = createKing3D();
+    king.root.position.set(0, 0.28, -1.25);
+    scene.add(king.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+
+        if (t < 3.55) {
+          // POV 1: Aerial 3D mountain orbit around Everest + rising 3D paper pillar
+          scene.background = new THREE.Color(0x5A9DE0);
+          everest.group.visible = true;
+          hall.group.visible = false;
+          king.root.visible = false;
+
+          const p = easeInOut(t / 3.55);
+          everest.animate(t, easeOutCubic(clamp(t / 2.2)));
+
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-1.8, 0.8, p), lerp(3.4, 5.2, p), lerp(8.5, 7.2, p));
+          camera.lookAt(0.1, lerp(3.1, 4.6, p), -0.3);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.20);
+          drawPillBadge(ctx2d, 540, 235, 'FOLD 27 · 13.4 KM HIGH', easeOutBack(clamp(t / 0.35)));
+        } else {
+          // POV 2 (ref 00:51): Tight frontal close-up of King stopping his laugh in dead silence!
+          scene.background = new THREE.Color(0x141B3E);
+          everest.group.visible = false;
+          hall.group.visible = true;
+          king.root.visible = true;
+
+          const lt = t - 3.55;
+          const trembleX = lt < 0.45 ? Math.sin(lt * 55) * 0.04 * (1 - lt / 0.45) : 0;
+          king.root.position.set(trembleX, 0.28, -1.25);
+          king.pose({ t, talk: false, blink: (lt > 1.1 && lt < 1.25), mood: 'shock', headPitch: -0.02 });
+
+          camera.fov = 36;
+          camera.updateProjectionMatrix();
+          camera.position.set(0.0, 2.55, lerp(1.55, 1.32, easeOutCubic(clamp(lt / 2.2))));
+          camera.lookAt(0, 2.48, -1.12);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+
+          // Cartoon sweat drop sliding down temple
+          const dropY = 740 + lt * 55;
+          ctx2d.save();
+          ctx2d.fillStyle = '#8FE3FF';
+          ctx2d.strokeStyle = '#161118';
+          ctx2d.lineWidth = 4;
+          ctx2d.beginPath();
+          ctx2d.moveTo(745, dropY - 22);
+          ctx2d.quadraticCurveTo(768, dropY + 10, 745, dropY + 24);
+          ctx2d.quadraticCurveTo(722, dropY + 10, 745, dropY - 22);
+          ctx2d.closePath();
+          ctx2d.fill();
+          ctx2d.stroke();
+          ctx2d.restore();
+
+          drawVignette(ctx2d, 0.34);
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

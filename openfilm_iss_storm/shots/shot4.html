@@ -1,0 +1,106 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>*{margin:0;padding:0}body{background:#050a14;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=1080,H=1920,cx=W/2,cy=H/2;
+const DUR=14;
+
+window.film={frame(t){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+
+  // Resolution — Storm passes, ISS survives (Skill 6 — habitat restoration)
+  ctx.fillStyle='#030810'; ctx.fillRect(0,0,W,H);
+
+  // Stars returning as storm clears
+  for(let s=0;s<300;s++){
+    const sx=(s*137.5)%W, sy=(s*73.1)%H;
+    const starA=Math.min(0.6,t/8*(0.1+Math.random()*0.5));
+    ctx.beginPath(); ctx.arc(sx,sy,0.5+Math.random()*1,0,Math.PI*2);
+    ctx.fillStyle=`rgba(200,218,245,${starA})`; ctx.fill();
+  }
+
+  // Fading storm (Skill 2 — clearing)
+  const stormFade=Math.max(0,1-t/8);
+  const solarGlow=ctx.createLinearGradient(0,0,W,H*0.4);
+  solarGlow.addColorStop(0,`rgba(249,115,22,${stormFade*0.2})`); solarGlow.addColorStop(1,'rgba(249,115,22,0)');
+  ctx.fillStyle=solarGlow; ctx.fillRect(0,0,W,H);
+
+  // ISS fully intact (Meta-Skill — identity preservation)
+  const issY=cy-50;
+  ctx.save(); ctx.translate(cx,issY);
+  // Emergency repair: some panels bent
+  ctx.fillStyle='#b0bec5'; ctx.fillRect(-220,-10,440,22);
+  // Modules
+  ctx.fillStyle='#e2e8f0'; ctx.beginPath(); ctx.roundRect(-70,-40,140,80,8); ctx.fill();
+  ctx.fillStyle='#f97316'; ctx.fillRect(-70,-20,140,12);
+  // Solar arrays (partly damaged)
+  ctx.fillStyle='#1e40af'; ctx.fillRect(-380,-22,160,44);
+  ctx.save(); ctx.translate(220,-5); ctx.rotate(Math.PI*0.05); // slightly bent
+  ctx.fillStyle='#1e40af'; ctx.fillRect(0,-17,150,34); ctx.restore();
+  for(let p=0;p<10;p++){
+    ctx.strokeStyle='rgba(255,255,255,0.15)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(-380+p*16,-22); ctx.lineTo(-380+p*16,22); ctx.stroke();
+  }
+
+  // ISS glow — solar panel power restored
+  const powerRestore=Math.min(1,t/6);
+  for(let g=0;g<3;g++){
+    const gr=ctx.createRadialGradient(0,0,20+g*10,0,0,120+g*40);
+    gr.addColorStop(0,`rgba(56,189,248,${0.03*powerRestore})`); gr.addColorStop(1,'rgba(56,189,248,0)');
+    ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(0,0,120+g*40,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+
+  // Earth below (Skill 6 — habitat — Earth is home)
+  const earthY=H*0.78;
+  const earthGrad=ctx.createRadialGradient(cx,earthY,0,cx,earthY,350);
+  earthGrad.addColorStop(0,'#1d4ed8'); earthGrad.addColorStop(0.3,'#0369a1'); earthGrad.addColorStop(0.6,'#15803d'); earthGrad.addColorStop(0.8,'#166534'); earthGrad.addColorStop(1,'rgba(5,10,20,0)');
+  ctx.fillStyle=earthGrad; ctx.beginPath(); ctx.arc(cx,earthY,350,0,Math.PI*2); ctx.fill();
+  // Cloud wisps
+  for(let c2=0;c2<5;c2++){
+    ctx.beginPath(); ctx.arc(cx+(-200+c2*100),earthY+(-80+c2*30),40+c2*20,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,0.1)'; ctx.fill();
+  }
+  // Atmosphere glow
+  const atm=ctx.createRadialGradient(cx,earthY,330,cx,earthY,380);
+  atm.addColorStop(0,'rgba(56,189,248,0.0)'); atm.addColorStop(0.5,'rgba(56,189,248,0.1)'); atm.addColorStop(1,'rgba(56,189,248,0)');
+  ctx.fillStyle=atm; ctx.beginPath(); ctx.arc(cx,earthY,380,0,Math.PI*2); ctx.fill();
+
+  // Kinetic finale text
+  if(t>8){
+    const kProg=Math.min(1,(t-8)/3);
+    ctx.save(); ctx.globalAlpha=kProg;
+    ctx.shadowBlur=30; ctx.shadowColor='#22c55e';
+    ctx.fillStyle='#22c55e'; ctx.font='900 54px "Arial Black", sans-serif'; ctx.textAlign='center';
+    ctx.fillText('CREW SURVIVED.', cx, H*0.45);
+    ctx.shadowBlur=0; ctx.fillStyle='#38bdf8'; ctx.font='bold 26px sans-serif';
+    ctx.fillText('The ISS weathered the worst solar storm', cx, H*0.45+60);
+    ctx.fillText('in recorded history — X9.8 class flare.', cx, H*0.45+96);
+    ctx.restore();
+  }
+
+  // HUD
+  const hudA=Math.min(1,t/0.8); ctx.save(); ctx.globalAlpha=hudA;
+  ctx.fillStyle='rgba(5,10,20,0.85)'; ctx.fillRect(40,60,W-80,90);
+  ctx.strokeStyle='#22c55e'; ctx.lineWidth=2; ctx.strokeRect(40,60,W-80,90);
+  ctx.shadowBlur=15; ctx.shadowColor='#22c55e';
+  ctx.fillStyle='#22c55e'; ctx.font='900 36px "Arial Black", sans-serif'; ctx.textAlign='center';
+  ctx.fillText('STORM SUBSIDING', cx, 110);
+  ctx.shadowBlur=0; ctx.fillStyle='#86efac'; ctx.font='bold 20px sans-serif';
+  ctx.fillText('POWER RESTORED — ALL CREW ACCOUNTED FOR', cx, 140);
+
+  ctx.fillStyle='rgba(5,10,20,0.85)'; ctx.fillRect(40,H-230,W-80,180);
+  ctx.strokeStyle='#22c55e'; ctx.lineWidth=1; ctx.strokeRect(40,H-230,W-80,180);
+  ctx.textAlign='left'; ctx.font='bold 20px sans-serif';
+  const powerPct=Math.floor(Math.min(100,t/DUR*120));
+  ctx.fillStyle='#22c55e'; ctx.fillText(`⚡ POWER: ${powerPct}% restored`, 70, H-192);
+  ctx.fillStyle='#38bdf8'; ctx.fillText(`📡 COMMS: ${t>7?'ONLINE':'RESTORING...'}`, 70, H-158);
+  ctx.fillStyle='#86efac'; ctx.fillText(`👨‍🚀 CREW STATUS: 7/7 SAFE`, 70, H-124);
+  ctx.fillStyle='#f59e0b'; ctx.fillText(`🛰 ISS ORBIT: STABLE — 408 km`, 70, H-90);
+  ctx.restore(); ctx.restore();
+}};
+</script></body></html>
+

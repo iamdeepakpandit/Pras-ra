@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Shot 5 — Freezing Darkness &amp; Plutonium RTG Decay (s05)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #02040A;
+      font-family: 'Jost', 'Segoe UI', system-ui, sans-serif;
+    }
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #02040A;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: block;
+    }
+    #bg  { z-index: 1; }
+    #gl  { z-index: 2; pointer-events: none; }
+    #hud { z-index: 3; pointer-events: none; }
+    #vidSun {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 16px;
+      height: 16px;
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="bg" width="1920" height="1080"></canvas>
+    <canvas id="gl" width="1920" height="1080"></canvas>
+    <canvas id="hud" width="1920" height="1080"></canvas>
+  </div>
+  <video
+    id="vidSun"
+    muted
+    preload="metadata"
+    playsinline
+    src="../assets/clips/real_sun_heliosphere.mp4"
+  ></video>
+
+  <script type="module">
+    import * as THREE from '../assets/lib/three.module.js';
+    import * as S from './shared.js';
+
+    const W = S.W;
+    const H = S.H;
+    const SHOT_START = 89.923;
+    const SHOT_END = 115.910;
+    const DUR = SHOT_END - SHOT_START; // 25.987s
+    const ACCENT = '#F59E0B';
+
+    const bgCanvas = document.getElementById('bg');
+    const bgCtx = bgCanvas.getContext('2d');
+    const glCanvas = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud');
+    const hudCtx = hudCanvas.getContext('2d');
+    const vidSun = document.getElementById('vidSun');
+
+    let renderer, scene, camera, starfield, voyager, rtgLight, keyWarm, rimCold, hemiLight;
+    let imgInterstellar = null;
+    let imgLoaded = false;
+    let vidLoaded = false;
+
+    const rtgWorldPos = new THREE.Vector3();
+    const busWorldPos = new THREE.Vector3();
+    const camLookTarget = new THREE.Vector3();
+
+    // Deterministic background star positions for 2D deep-space backdrop
+    const BG_STARS = Array.from({ length: 160 }, (_, i) => ({
+      x: S.hash(i * 3.17 + 0.9) * W,
+      y: S.hash(i * 7.43 + 1.4) * H,
+      r: 0.6 + S.hash(i * 11.19) * 1.4,
+      a: 0.18 + S.hash(i * 17.53) * 0.55,
+      tw: 1.4 + S.hash(i * 23.11) * 2.8,
+      ph: S.hash(i * 29.37) * Math.PI * 2,
+    }));
+
+    async function seekVid(vid, targetT) {
+      if (!vid || vid.readyState < 1) return;
+      const dur = Number.isFinite(vid.duration) && vid.duration > 0.1 ? vid.duration : 10.0;
+      const clamped = S.clamp(targetT, 0, Math.max(0, dur - 0.05));
+      if (Math.abs(vid.currentTime - clamped) <= 0.025 && !vid.seeking) return;
+
+      await new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          vid.removeEventListener('seeked', done);
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(done, 280);
+        vid.addEventListener('seeked', done, { once: true });
+        vid.currentTime = clamped;
+      });
+    }
+
+    function drawCover(ctx, src, wSrc, hSrc, dx, dy, dw, dh, scale = 1.0, panX = 0, panY = 0) {
+      if (!wSrc || !hSrc) return;
+      const srcAsp = wSrc / hSrc;
+      const dstAsp = dw / dh;
+      let drawW, drawH;
+      if (srcAsp > dstAsp) {
+        drawH = dh * scale;
+        drawW = drawH * srcAsp;
+      } else {
+        drawW = dw * scale;
+        drawH = drawW / srcAsp;
+      }
+      const x = dx + (dw - drawW) * 0.5 + panX;
+      const y = dy + (dh - drawH) * 0.5 + panY;
+      ctx.drawImage(src, x, y, drawW, drawH);
+    }
+
+    function drawDeepSpaceBackdrop(ctx, lt, warmGlowAlpha = 0, warmX = W * 0.34, warmY = H * 0.52) {
+      const grad = ctx.createRadialGradient(W * 0.42, H * 0.48, 40, W * 0.5, H * 0.5, W * 0.78);
+      grad.addColorStop(0.0, '#070E1F');
+      grad.addColorStop(0.55, '#030712');
+      grad.addColorStop(1.0, '#010206');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle deterministic background stars
+      for (let i = 0; i < BG_STARS.length; i++) {
+        const st = BG_STARS[i];
+        const twk = 0.65 + 0.35 * Math.sin(lt * st.tw + st.ph);
+        ctx.fillStyle = `rgba(215, 232, 255, ${(st.a * twk).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (warmGlowAlpha > 0.005) {
+        const wg = ctx.createRadialGradient(warmX, warmY, 12, warmX, warmY, 520);
+        wg.addColorStop(0.0, `rgba(245, 158, 11, ${(warmGlowAlpha * 0.45).toFixed(3)})`);
+        wg.addColorStop(0.42, `rgba(234, 88, 12, ${(warmGlowAlpha * 0.16).toFixed(3)})`);
+        wg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    function drawAct1SolarFluxHUD(ctx, lt) {
+      const alpha = S.smoothstep(1.3, 1.9, lt) * (1.0 - S.smoothstep(6.1, 6.55, lt));
+      if (alpha <= 0.02) return;
+
+      const x = 1320;
+      const y = 92;
+      const w = 508;
+      const h = 216;
+      const dropU = S.easeInOutCubic(S.clamp((lt - 1.5) / 3.8, 0, 1));
+      const panelsUseless = S.smoothstep(4.0, 4.45, lt);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Frosted dark panel
+      ctx.fillStyle = 'rgba(6, 10, 22, 0.84)';
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = ACCENT;
+      ctx.font = '800 17px Jost, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('SOLAR IRRADIANCE COMPARISON', x + 24, y + 36);
+
+      // Bar 1: Earth (1 AU)
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
+      ctx.font = '700 18px Jost, sans-serif';
+      ctx.fillText('EARTH (1 AU)', x + 24, y + 72);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#FDE68A';
+      ctx.fillText('1,361 W/m²', x + w - 24, y + 72);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+      ctx.beginPath();
+      ctx.roundRect(x + 24, y + 84, w - 48, 12, 6);
+      ctx.fill();
+
+      const barGrad = ctx.createLinearGradient(x + 24, 0, x + w - 24, 0);
+      barGrad.addColorStop(0.0, '#F59E0B');
+      barGrad.addColorStop(1.0, '#FDE047');
+      ctx.fillStyle = barGrad;
+      ctx.beginPath();
+      ctx.roundRect(x + 24, y + 84, w - 48, 12, 6);
+      ctx.fill();
+
+      // Bar 2: Voyager 1 (173 AU)
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
+      ctx.font = '700 18px Jost, sans-serif';
+      ctx.fillText('VOYAGER 1 (173 AU)', x + 24, y + 132);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = ACCENT;
+      const curFlux = S.lerp(1.2, 0.045, dropU);
+      ctx.fillText(`${curFlux.toFixed(3)} W/m²`, x + w - 24, y + 132);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+      ctx.beginPath();
+      ctx.roundRect(x + 24, y + 144, w - 48, 12, 6);
+      ctx.fill();
+
+      const tinyW = Math.max(4, (w - 48) * S.lerp(0.18, 0.008, dropU));
+      ctx.fillStyle = ACCENT;
+      ctx.beginPath();
+      ctx.roundRect(x + 24, y + 144, tinyW, 12, 4);
+      ctx.fill();
+
+      // Solar panels useless indicator
+      const pillAlpha = 0.28 + 0.72 * panelsUseless;
+      ctx.fillStyle = panelsUseless > 0.2 ? 'rgba(239, 68, 68, 0.20)' : 'rgba(148, 163, 184, 0.12)';
+      ctx.strokeStyle = panelsUseless > 0.2 ? '#EF4444' : 'rgba(148, 163, 184, 0.32)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(x + 24, y + 170, w - 48, 30, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.globalAlpha = alpha * pillAlpha;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '800 16px Jost, sans-serif';
+      ctx.fillStyle = panelsUseless > 0.2 ? '#FCA5A5' : '#94A3B8';
+      ctx.fillText('SOLAR PANELS: COMPLETELY USELESS', x + w * 0.5, y + 186);
+
+      ctx.restore();
+    }
+
+    function drawAct2RTGPowerHUD(ctx, lt, absT) {
+      const alpha = S.smoothstep(6.6, 7.05, lt) * (1.0 - S.smoothstep(14.85, 15.2, lt));
+      if (alpha <= 0.02) return;
+
+      const x = 1176;
+      const y = 236;
+      const w = 652;
+      const h = 446;
+
+      // Decay curve: 470W (1977) -> 220W (2026), reaching 220W right as "four watts" hits
+      const decayProgress = S.easeInOutCubic(S.clamp((lt - 6.9) / 5.1, 0, 1));
+      const watts = S.lerp(470, 220, decayProgress);
+      const year = Math.round(S.lerp(1977, 2026, decayProgress));
+      const frac = S.clamp(watts / 470, 0, 1);
+
+      // Sync flashing "-4 WATTS / YEAR" at absT = 102.072s (lt = 12.149s)
+      const flashStart = 102.072;
+      const isFlashing = absT >= flashStart - 0.05;
+      const flashIn = S.smoothstep(flashStart - 0.06, flashStart + 0.14, absT);
+      const pulse = isFlashing ? (0.55 + 0.45 * Math.sin((absT - flashStart) * 14.0)) : 0.0;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Card container
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.80)';
+      ctx.shadowBlur = 28;
+      ctx.fillStyle = 'rgba(6, 10, 22, 0.88)';
+      ctx.strokeStyle = isFlashing
+        ? `rgba(245, 158, 11, ${(0.55 + 0.45 * pulse).toFixed(3)})`
+        : 'rgba(245, 158, 11, 0.45)';
+      ctx.lineWidth = isFlashing ? 2.2 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 16);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+
+      // Header
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = '800 18px Jost, sans-serif';
+      ctx.fillStyle = ACCENT;
+      ctx.fillText('MHW-RTG  ·  PLUTONIUM-238 DECAY', x + 32, y + 42);
+
+      ctx.textAlign = 'right';
+      ctx.font = '800 20px Jost, sans-serif';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
+      ctx.fillText(`YEAR ${year}`, x + w - 32, y + 42);
+
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+      ctx.fillRect(x + 32, y + 58, w - 64, 1.5);
+
+      // Big live wattage readout
+      ctx.textAlign = 'left';
+      ctx.font = '900 72px Jost, sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.shadowColor = 'rgba(245, 158, 11, 0.35)';
+      ctx.shadowBlur = 18;
+      ctx.fillText(`${Math.round(watts)} W`, x + 32, y + 144);
+      ctx.shadowColor = 'transparent';
+
+      ctx.textAlign = 'right';
+      ctx.font = '700 21px Jost, sans-serif';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+      ctx.fillText(`LAUNCH: 470 W  (${Math.round(frac * 100)}%)`, x + w - 32, y + 136);
+
+      // RTG Power Decay Bar
+      const bx = x + 32;
+      const by = y + 178;
+      const bw = w - 64;
+      const bh = 42;
+
+      // 470W Launch ghost reference track
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.20)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Active thermal gradient bar
+      const fillW = Math.max(14, bw * frac);
+      const barGrad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+      barGrad.addColorStop(0.0, '#DC2626');
+      barGrad.addColorStop(0.45, '#EA580C');
+      barGrad.addColorStop(1.0, '#F59E0B');
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 10);
+      ctx.clip();
+
+      ctx.fillStyle = barGrad;
+      ctx.fillRect(bx, by, fillW, bh);
+
+      // Subtle diagonal telemetry hatch inside bar
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1.5;
+      for (let hx = -40; hx < fillW + 40; hx += 20) {
+        ctx.beginPath();
+        ctx.moveTo(bx + hx, by + bh);
+        ctx.lineTo(bx + hx + 18, by);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Glowing needle marker at current power edge
+      const nx = bx + fillW;
+      ctx.fillStyle = '#FFFBEB';
+      ctx.shadowColor = ACCENT;
+      ctx.shadowBlur = 14;
+      ctx.fillRect(nx - 2, by - 6, 4, bh + 12);
+      ctx.shadowColor = 'transparent';
+
+      // Scale ticks under bar
+      ctx.font = '700 15px Jost, sans-serif';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const ticks = [0, 100, 200, 300, 400, 470];
+      for (const tv of ticks) {
+        const tx = bx + bw * (tv / 470);
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.fillRect(tx - 1, by + bh + 4, 2, 7);
+        ctx.fillStyle = tv === 200 ? ACCENT : 'rgba(148, 163, 184, 0.85)';
+        const labelX = tv === 0 ? tx + 10 : (tv === 470 ? tx - 14 : tx);
+        ctx.fillText(`${tv}W`, labelX, by + bh + 15);
+      }
+
+      // Flashing "-4 WATTS / YEAR" Alert Banner synced at absT = 102.072s
+      const alertY = y + 290;
+      const alertH = 68;
+      const alertGlow = isFlashing ? (0.20 + 0.25 * pulse) * flashIn : 0.06;
+
+      ctx.fillStyle = isFlashing
+        ? `rgba(245, 158, 11, ${(0.14 + 0.18 * pulse * flashIn).toFixed(3)})`
+        : 'rgba(15, 23, 42, 0.72)';
+      ctx.strokeStyle = isFlashing
+        ? `rgba(245, 158, 11, ${(0.65 + 0.35 * pulse).toFixed(3)})`
+        : 'rgba(245, 158, 11, 0.28)';
+      ctx.lineWidth = isFlashing ? 2.4 : 1.2;
+      if (isFlashing) {
+        ctx.shadowColor = ACCENT;
+        ctx.shadowBlur = 22 * (0.4 + 0.6 * pulse);
+      }
+      ctx.beginPath();
+      ctx.roundRect(bx, alertY, bw, alertH, 12);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = isFlashing ? '900 32px Jost, sans-serif' : '800 26px Jost, sans-serif';
+      ctx.fillStyle = isFlashing ? '#FFFBEB' : 'rgba(245, 158, 11, 0.78)';
+      if (isFlashing) {
+        ctx.shadowColor = ACCENT;
+        ctx.shadowBlur = 16 * (0.4 + 0.6 * pulse);
+      }
+      ctx.fillText('-4 WATTS / YEAR', bx + bw * 0.5, alertY + alertH * 0.5 + 1);
+      ctx.shadowColor = 'transparent';
+
+      // Footer note
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = '600 17px Jost, sans-serif';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.80)';
+      ctx.fillText('HALF-LIFE: 87.7 YRS  ·  3 RTG MODULES', bx, y + h - 26);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = ACCENT;
+      ctx.fillText('SOLAR INPUT: 0%', x + w - 32, y + h - 26);
+
+      ctx.restore();
+    }
+
+    function drawAct3ShutdownChecklistHUD(ctx, lt) {
+      const alpha = S.smoothstep(15.2, 15.7, lt);
+      if (alpha <= 0.02) return;
+
+      const x = 1104;
+      const y = 232;
+      const w = 724;
+      const h = 508;
+
+      // Synced checklist states to Line 12:
+      // "shutting down heaters" -> 108.95..110.28s (lt = 19.03..20.35s)
+      // "and instruments one by one" -> 110.43..111.83s (lt = 20.51..21.90s)
+      // "nursing a fifty-year-old heartbeat" -> 112.36..114.05s (lt = 22.43..24.13s)
+      const heatersOffU = S.smoothstep(18.6, 19.4, lt);
+      const lecpOffU = S.smoothstep(20.4, 21.2, lt);
+      const heartbeatFocusU = S.smoothstep(22.1, 22.9, lt);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Dark telemetry card
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.84)';
+      ctx.shadowBlur = 32;
+      ctx.fillStyle = 'rgba(5, 9, 20, 0.88)';
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.48)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 16);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+
+      // Corner accent ticks
+      ctx.fillStyle = ACCENT;
+      ctx.fillRect(x + 24, y, 88, 3.5);
+
+      // Header
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = '800 18px Jost, sans-serif';
+      ctx.fillStyle = ACCENT;
+      ctx.fillText('POWER CONSERVATION CHECKLIST', x + 32, y + 44);
+
+      ctx.textAlign = 'right';
+      ctx.font = '700 18px Jost, sans-serif';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+      ctx.fillText('BUS: 220 W  ·  -79°C', x + w - 32, y + 44);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.fillRect(x + 32, y + 60, w - 64, 1.5);
+
+      const rows = [
+        {
+          label: 'HEATERS',
+          sub: 'Thermal blankets & propellant lines',
+          isOff: true,
+          transU: heatersOffU,
+          statusText: 'OFF',
+        },
+        {
+          label: 'LECP INSTRUMENT',
+          sub: 'Low-Energy Charged Particle sensor',
+          isOff: true,
+          transU: lecpOffU,
+          statusText: 'OFF',
+        },
+        {
+          label: 'RADIO HEARTBEAT',
+          sub: 'S/X-Band Deep Space Network carrier',
+          isOff: false,
+          transU: heartbeatFocusU,
+          statusText: 'ON',
+        },
+      ];
+
+      const rowX = x + 32;
+      const rowW = w - 64;
+      const rowH = 104;
+      const gap = 18;
+
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const ry = y + 82 + i * (rowH + gap);
+
+        if (row.isOff) {
+          const offDone = row.transU > 0.35;
+          const dimAlpha = S.lerp(1.0, 0.78, row.transU);
+          ctx.save();
+          ctx.globalAlpha = alpha * dimAlpha;
+
+          ctx.fillStyle = offDone ? 'rgba(30, 14, 18, 0.72)' : 'rgba(15, 23, 42, 0.68)';
+          ctx.strokeStyle = offDone ? 'rgba(239, 68, 68, 0.55)' : 'rgba(148, 163, 184, 0.28)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(rowX, ry, rowW, rowH, 12);
+          ctx.fill();
+          ctx.stroke();
+
+          // Left status dot
+          ctx.fillStyle = offDone ? '#EF4444' : '#94A3B8';
+          ctx.beginPath();
+          ctx.arc(rowX + 28, ry + rowH * 0.5, 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Label & subtitle
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          ctx.font = '800 28px Jost, sans-serif';
+          ctx.fillStyle = offDone ? 'rgba(226, 232, 240, 0.84)' : '#FFFFFF';
+          ctx.fillText(`${row.label}: ${row.statusText}`, rowX + 52, ry + 48);
+
+          ctx.font = '600 18px Jost, sans-serif';
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+          ctx.fillText(row.sub, rowX + 52, ry + 78);
+
+          // Right OFF pill
+          const pillW = 106;
+          const pillH = 42;
+          const px = rowX + rowW - pillW - 20;
+          const py = ry + (rowH - pillH) * 0.5;
+          ctx.fillStyle = offDone ? 'rgba(239, 68, 68, 0.22)' : 'rgba(148, 163, 184, 0.14)';
+          ctx.strokeStyle = offDone ? '#EF4444' : 'rgba(148, 163, 184, 0.40)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.roundRect(px, py, pillW, pillH, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '900 22px Jost, sans-serif';
+          ctx.fillStyle = offDone ? '#FCA5A5' : '#CBD5E1';
+          ctx.fillText('OFF', px + pillW * 0.5, py + pillH * 0.5 + 1);
+          ctx.restore();
+        } else {
+          // RADIO HEARTBEAT: ON — glowing #F59E0B amber with live deterministic waveform
+          const beat = Math.pow(0.5 + 0.5 * Math.sin(lt * 5.2), 2.2);
+          const glowBoost = S.lerp(0.55, 1.0, row.transU);
+
+          ctx.save();
+          ctx.fillStyle = `rgba(245, 158, 11, ${(0.12 + 0.08 * beat * glowBoost).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(245, 158, 11, ${(0.65 + 0.35 * beat * glowBoost).toFixed(3)})`;
+          ctx.lineWidth = 2.2;
+          ctx.shadowColor = ACCENT;
+          ctx.shadowBlur = 18 * glowBoost;
+          ctx.beginPath();
+          ctx.roundRect(rowX, ry, rowW, rowH, 12);
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+          ctx.stroke();
+
+          // Pulsing amber beacon dot
+          ctx.fillStyle = ACCENT;
+          ctx.shadowColor = ACCENT;
+          ctx.shadowBlur = 14 + 12 * beat;
+          ctx.beginPath();
+          ctx.arc(rowX + 28, ry + rowH * 0.5, 7 + 2.2 * beat, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+
+          // Label & subtitle
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          ctx.font = '900 28px Jost, sans-serif';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(`${row.label}: ${row.statusText}`, rowX + 52, ry + 48);
+
+          ctx.font = '600 18px Jost, sans-serif';
+          ctx.fillStyle = '#FDE68A';
+          ctx.fillText(row.sub, rowX + 52, ry + 78);
+
+          // Deterministic carrier heartbeat waveform before ON badge
+          const wfX = rowX + 412;
+          const wfW = 128;
+          const wfCy = ry + rowH * 0.5;
+          ctx.strokeStyle = ACCENT;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let s = 0; s <= 40; s++) {
+            const u = s / 40;
+            const phase = (u * 3.0 - lt * 1.45) % 1.0;
+            const pNorm = phase < 0 ? phase + 1.0 : phase;
+            const spike = Math.exp(-Math.pow((pNorm - 0.5) / 0.075, 2)) * Math.sin(pNorm * Math.PI * 10);
+            const wy = wfCy - spike * 22 * (0.65 + 0.35 * glowBoost);
+            const wx = wfX + u * wfW;
+            if (s === 0) ctx.moveTo(wx, wy);
+            else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+
+          // Right ON pill
+          const pillW = 106;
+          const pillH = 42;
+          const px = rowX + rowW - pillW - 20;
+          const py = ry + (rowH - pillH) * 0.5;
+          ctx.fillStyle = ACCENT;
+          ctx.shadowColor = ACCENT;
+          ctx.shadowBlur = 16 * (0.5 + 0.5 * beat);
+          ctx.beginPath();
+          ctx.roundRect(px, py, pillW, pillH, 8);
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '900 22px Jost, sans-serif';
+          ctx.fillStyle = '#090D16';
+          ctx.fillText('ON', px + pillW * 0.5, py + pillH * 0.5 + 1);
+          ctx.restore();
+        }
+      }
+
+      // Footer summary line inside checklist card
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = '700 17px Jost, sans-serif';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+      ctx.fillText('49+ YEARS ACTIVE  ·  25.9B KM FROM EARTH', x + 32, y + h - 26);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = ACCENT;
+      ctx.fillText('24H LIGHT DELAY', x + w - 32, y + h - 26);
+
+      ctx.restore();
+    }
+
+    let _initP = null;
+
+    window.film = {
+      ready: false,
+      async init() {
+        if (_initP) return _initP;
+        _initP = (async () => {
+          // 1. Preload real_sun_heliosphere.mp4 metadata
+          const vidPromise = new Promise((resolve) => {
+            try {
+              vidSun.pause();
+            } catch (_) {}
+            if (vidSun.readyState >= 1) {
+              vidLoaded = true;
+              resolve(true);
+              return;
+            }
+            const onReady = () => {
+              vidLoaded = true;
+              resolve(true);
+            };
+            const onErr = () => {
+              vidLoaded = false;
+              resolve(false);
+            };
+            vidSun.addEventListener('loadedmetadata', onReady, { once: true });
+            vidSun.addEventListener('error', onErr, { once: true });
+            setTimeout(() => resolve(vidSun.readyState >= 1), 1500);
+          });
+
+          // 2. Preload voyager_interstellar.jpg
+          imgInterstellar = new Image();
+          const imgPromise = new Promise((resolve) => {
+            imgInterstellar.onload = () => {
+              imgLoaded = true;
+              resolve(true);
+            };
+            imgInterstellar.onerror = () => {
+              imgLoaded = false;
+              resolve(false);
+            };
+            imgInterstellar.src = '../assets/images/voyager_interstellar.jpg';
+            if (imgInterstellar.complete && imgInterstellar.naturalWidth > 0) {
+              imgLoaded = true;
+              resolve(true);
+            }
+          });
+
+          // 3. Wait for fonts if available
+          const fontsPromise = (document.fonts && document.fonts.ready)
+            ? document.fonts.ready.catch(() => {})
+            : Promise.resolve();
+
+          await Promise.all([vidPromise, imgPromise, fontsPromise]);
+
+          // 4. Three.js transparent WebGL setup on #gl
+          renderer = new THREE.WebGLRenderer({
+            canvas: glCanvas,
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance',
+          });
+          renderer.setPixelRatio(1);
+          renderer.setSize(W, H, false);
+          renderer.setClearColor(0x000000, 0);
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.22;
+
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(44, W / H, 0.1, 400);
+
+          starfield = S.createStarfield(THREE, 2000, 38, 155);
+          scene.add(starfield);
+
+          voyager = S.createVoyagerMesh(THREE, 1.35);
+          scene.add(voyager);
+
+          // Cinema 4:1+ high-contrast lighting: warm amber 3200K key + cool 6500K rim + RTG local point light
+          hemiLight = new THREE.HemisphereLight(0x60A5FA, 0x050814, 0.28);
+          scene.add(hemiLight);
+
+          keyWarm = new THREE.DirectionalLight(0xF59E0B, 1.75);
+          keyWarm.position.set(-7, 4, 6);
+          scene.add(keyWarm);
+
+          rimCold = new THREE.DirectionalLight(0x7DD3FC, 1.45);
+          rimCold.position.set(8, 5, -7);
+          scene.add(rimCold);
+
+          rtgLight = new THREE.PointLight(0xFF6B2B, 4.4, 11.0, 1.5);
+          scene.add(rtgLight);
+
+          // Pre-seek Sun video to start point
+          await seekVid(vidSun, 0.5);
+
+          this.ready = true;
+        })();
+        return _initP;
+      },
+
+      async frame(t) {
+        await this.init();
+
+        const lt = S.clamp(t, 0, DUR);
+        const absT = SHOT_START + lt;
+
+        // =====================================================================
+        // SEGMENT 1 (0.0 -> 6.6s): Real Sun clip shrinking/dimming into void
+        // SEGMENT 2 (6.6 -> 15.2s): 3D orbital close-up on Voyager RTG + decay
+        // SEGMENT 3 (15.2 -> 25.987s): Dark Ken Burns on voyager_interstellar.jpg
+        // =====================================================================
+
+        if (lt < 6.6) {
+          // --- ACT 1: Shrinking & Dimming Sun ---
+          const u = S.clamp(lt / 6.6, 0, 1);
+          const vidT = S.lerp(0.5, 5.0, u);
+          await seekVid(vidSun, vidT);
+
+          // Background base
+          drawDeepSpaceBackdrop(bgCtx, lt, 0);
+
+          // Dramatic shrink + dim of real_sun_heliosphere.mp4
+          // Cut/acceleration shift at 3.3s for crisp pacing
+          const shrinkEase = Math.pow(u, 1.25);
+          const sunScale = S.lerp(1.14, 0.11, shrinkEase);
+          const sunBright = S.lerp(1.0, 0.26, Math.pow(u, 0.9));
+          const cx = S.lerp(W * 0.50, W * 0.48, u);
+          const cy = S.lerp(H * 0.50, H * 0.47, u);
+
+          if (vidLoaded && vidSun.readyState >= 2) {
+            const vw = vidSun.videoWidth || 1280;
+            const vh = vidSun.videoHeight || 720;
+            const minHalfDim = Math.min(W, H) * sunScale * 0.5;
+            const maskRadius = S.lerp(W * 0.95, minHalfDim * 0.88, S.smoothstep(0.05, 0.32, u));
+
+            bgCtx.save();
+            // Soft circular mask stays strictly inside the scaled video bounds so edges dissolve cleanly into space
+            if (u > 0.04) {
+              bgCtx.beginPath();
+              bgCtx.arc(cx, cy, maskRadius, 0, Math.PI * 2);
+              bgCtx.clip();
+            }
+
+            bgCtx.globalAlpha = sunBright;
+            const panX = cx - W * 0.5;
+            const panY = cy - H * 0.5;
+            drawCover(bgCtx, vidSun, vw, vh, 0, 0, W, H, sunScale, panX, panY);
+            bgCtx.restore();
+
+            // Feather edge of the shrinking circular orb into #02040A void
+            if (u > 0.04) {
+              const feather = bgCtx.createRadialGradient(
+                cx, cy, maskRadius * 0.35,
+                cx, cy, maskRadius * 0.98
+              );
+              feather.addColorStop(0.0, 'rgba(2, 4, 10, 0)');
+              feather.addColorStop(0.68, `rgba(2, 4, 10, ${S.lerp(0.18, 0.88, u).toFixed(3)})`);
+              feather.addColorStop(1.0, 'rgba(2, 4, 10, 1)');
+              bgCtx.fillStyle = feather;
+              bgCtx.fillRect(0, 0, W, H);
+            }
+
+            // Tiny distant star pinpoint core as Sun shrinks to 173 AU
+            const starCoreA = S.smoothstep(0.45, 0.92, u) * (1.0 - S.smoothstep(6.2, 6.6, lt));
+            if (starCoreA > 0.01) {
+              const cg = bgCtx.createRadialGradient(cx, cy, 0, cx, cy, 48);
+              cg.addColorStop(0.0, `rgba(255, 250, 230, ${(0.9 * starCoreA).toFixed(3)})`);
+              cg.addColorStop(0.22, `rgba(245, 158, 11, ${(0.45 * starCoreA).toFixed(3)})`);
+              cg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+              bgCtx.fillStyle = cg;
+              bgCtx.fillRect(cx - 56, cy - 56, 112, 112);
+            }
+          }
+
+          // Cold freezing darkness vignette closing in + clean cut fade at 6.2..6.6s
+          const freezeDark = S.lerp(0.18, 0.68, u);
+          const cutOut = S.smoothstep(6.2, 6.6, lt);
+          const vig = bgCtx.createRadialGradient(cx, cy, W * 0.14, cx, cy, W * 0.72);
+          vig.addColorStop(0.0, 'rgba(2, 4, 10, 0)');
+          vig.addColorStop(1.0, `rgba(2, 5, 14, ${freezeDark.toFixed(3)})`);
+          bgCtx.fillStyle = vig;
+          bgCtx.fillRect(0, 0, W, H);
+
+          if (cutOut > 0.005) {
+            bgCtx.fillStyle = `rgba(2, 4, 10, ${cutOut.toFixed(3)})`;
+            bgCtx.fillRect(0, 0, W, H);
+          }
+
+          // Three.js starfield pullback
+          voyager.visible = false;
+          starfield.visible = true;
+          starfield.material.opacity = S.lerp(0.30, 0.86, S.smoothstep(0.4, 5.2, lt)) * (1.0 - cutOut);
+          camera.fov = S.lerp(42, 52, u);
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 0, S.lerp(4.0, 24.0, u));
+          camera.lookAt(0, 0, -40);
+          starfield.rotation.y = lt * 0.015;
+          renderer.render(scene, camera);
+
+          // HUD: 30,000× DIMMER SUNLIGHT synced at absT = 91.671s (lt = 1.748s)
+          const callIn = S.smoothstep(1.30, 1.75, lt) * (1.0 - S.smoothstep(6.05, 6.50, lt));
+          const callout = callIn > 0.02 ? {
+            align: 'left',
+            x: 92,
+            y: 128,
+            kicker: 'SOLAR IRRADIANCE AT 173 AU',
+            title: '30,000× DIMMER SUNLIGHT',
+            sub: 'Making solar panels completely useless',
+            numberTag: '30,000× DIMMER',
+            accent: ACCENT,
+            alpha: callIn,
+          } : null;
+
+          S.drawHUD(hudCtx, absT, S.BEATS, callout, {
+            accent: ACCENT,
+            customDraw: (ctx) => drawAct1SolarFluxHUD(ctx, lt),
+          });
+        } else if (lt < 15.2) {
+          // --- ACT 2: 3D Orbital Close-Up on Voyager RTG Cylinder ---
+          const actU = S.clamp((lt - 6.6) / 8.6, 0, 1);
+          const fadeIn = S.smoothstep(6.6, 7.05, lt);
+          const fadeOut = 1.0 - S.smoothstep(14.8, 15.2, lt);
+          const shotVis = fadeIn * fadeOut;
+
+          // Background with subtle warm thermal amber halo behind RTG area (left-center)
+          drawDeepSpaceBackdrop(bgCtx, lt, 0.46 * shotVis, W * 0.34, H * 0.54);
+
+          voyager.visible = true;
+          starfield.visible = true;
+          starfield.material.opacity = 0.88 * shotVis;
+
+          // Subtle deterministic attitude drift
+          voyager.rotation.set(
+            0.07 * Math.sin(lt * 0.24),
+            -0.18 + (lt - 6.6) * 0.035,
+            0.03 * Math.cos(lt * 0.20)
+          );
+          voyager.updateMatrixWorld(true);
+
+          // Exact world coordinates of the RTG core & spacecraft bus
+          voyager.userData.rtgGlow.getWorldPosition(rtgWorldPos);
+          voyager.userData.bus.getWorldPosition(busWorldPos);
+
+          // Pulse RTG glow & local thermal point light
+          const rtgPulse = 0.5 + 0.5 * Math.sin(lt * 4.2);
+          voyager.userData.rtgGlow.material.opacity = (0.16 + 0.14 * rtgPulse) * shotVis;
+          voyager.userData.rtgGlow.scale.set(
+            1.85 + 0.12 * rtgPulse,
+            0.85 + 0.08 * rtgPulse,
+            0.85 + 0.08 * rtgPulse
+          );
+          rtgLight.position.copy(rtgWorldPos);
+          rtgLight.intensity = (3.8 + 1.5 * rtgPulse) * shotVis;
+          keyWarm.intensity = 1.75 * shotVis;
+          rimCold.intensity = 1.45 * shotVis;
+          hemiLight.intensity = 0.28 * shotVis;
+
+          // Clean camera cut at lt = 10.8s (maintaining 3-4s cut rhythm):
+          // Cut 2A (6.6 -> 10.8s): Orbital close-up sweeping around RTG boom & bus
+          // Cut 2B (10.8 -> 15.2s): Tight macro close-up on glowing finned Pu-238 core
+          let dist, az, elev, lookMix;
+          if (lt < 10.8) {
+            const subU = S.clamp((lt - 6.6) / 4.2, 0, 1);
+            dist = S.lerp(5.2, 4.15, S.easeInOutCubic(subU));
+            az = S.lerp(2.58, 3.08, subU);
+            elev = S.lerp(0.32, 0.14, subU);
+            lookMix = 0.24; // slight bias toward bus so dish/bus frame behind RTG
+            camera.fov = 40;
+          } else {
+            const subU = S.clamp((lt - 10.8) / 4.4, 0, 1);
+            dist = S.lerp(2.75, 2.22, S.easeInOutCubic(subU));
+            az = S.lerp(3.48, 3.92, subU);
+            elev = S.lerp(-0.14, 0.16, subU);
+            lookMix = 0.12; // tight focus on RTG cylinder
+            camera.fov = 36;
+          }
+          camera.updateProjectionMatrix();
+
+          camLookTarget.lerpVectors(rtgWorldPos, busWorldPos, lookMix);
+          // Shift camera look target slightly right so Voyager RTG frames cleanly left-center,
+          // leaving right side clear for the RTG Power Decay HUD card!
+          const camX = camLookTarget.x + Math.cos(az) * dist * Math.cos(elev);
+          const camY = camLookTarget.y + Math.sin(elev) * dist;
+          const camZ = camLookTarget.z + Math.sin(az) * dist * Math.cos(elev);
+          camera.position.set(camX, camY, camZ);
+
+          // Offset lookAt along camera's right vector so subject sits at x ~ 36% of frame
+          const fwd = new THREE.Vector3().subVectors(camLookTarget, camera.position).normalize();
+          const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+          const framedLook = camLookTarget.clone().addScaledVector(right, dist * 0.24);
+          camera.lookAt(framedLook);
+
+          starfield.rotation.y = 0.12 + actU * 0.04;
+          renderer.render(scene, camera);
+
+          // Fade veil on #bg at cut boundaries
+          if (shotVis < 0.999) {
+            bgCtx.fillStyle = `rgba(2, 4, 10, ${(1.0 - shotVis).toFixed(3)})`;
+            bgCtx.fillRect(0, 0, W, H);
+          }
+
+          const isRateFlash = absT >= 102.072;
+          const callIn = S.smoothstep(6.75, 7.20, lt) * (1.0 - S.smoothstep(14.75, 15.15, lt));
+          const callout = callIn > 0.02 ? {
+            align: 'left',
+            x: 92,
+            y: 124,
+            kicker: 'MHW-RTG NUCLEAR POWER SOURCE',
+            title: 'PLUTONIUM-238 CORE',
+            sub: isRateFlash ? 'Steady isotopic power loss every year' : 'Thermal decay powers deep-space telemetry',
+            numberTag: isRateFlash ? '-4 WATTS / YEAR' : '470W → 220W',
+            accent: ACCENT,
+            alpha: callIn,
+          } : null;
+
+          S.drawHUD(hudCtx, absT, S.BEATS, callout, {
+            accent: ACCENT,
+            customDraw: (ctx) => drawAct2RTGPowerHUD(ctx, lt, absT),
+          });
+        } else {
+          // --- ACT 3 (15.2 -> 25.987s): Dark Ken Burns on voyager_interstellar.jpg + Checklist ---
+          const actU = S.clamp((lt - 15.2) / (DUR - 15.2), 0, 1);
+          const fadeIn = S.smoothstep(15.2, 15.75, lt);
+
+          drawDeepSpaceBackdrop(bgCtx, lt, 0);
+
+          if (imgLoaded && imgInterstellar && imgInterstellar.naturalWidth > 0) {
+            // Subtle framing shift / Ken Burns push: slow zoom 1.03 -> 1.15, gentle leftward pan
+            // keeping the spacecraft subject visible on the left-center while checklist sits on right
+            const kbScale = S.lerp(1.03, 1.15, S.easeInOutCubic(actU));
+            const kbPanX = S.lerp(20, -48, actU);
+            const kbPanY = S.lerp(10, -22, actU);
+
+            bgCtx.save();
+            bgCtx.globalAlpha = fadeIn;
+            drawCover(
+              bgCtx,
+              imgInterstellar,
+              imgInterstellar.naturalWidth,
+              imgInterstellar.naturalHeight,
+              0,
+              0,
+              W,
+              H,
+              kbScale,
+              kbPanX,
+              kbPanY
+            );
+            bgCtx.restore();
+
+            // Dark freezing interstellar color grade & contrast vignette
+            const coldGrade = bgCtx.createLinearGradient(0, 0, W, 0);
+            coldGrade.addColorStop(0.0, 'rgba(2, 6, 18, 0.28)');
+            coldGrade.addColorStop(0.50, 'rgba(2, 6, 18, 0.42)');
+            coldGrade.addColorStop(1.0, 'rgba(2, 5, 14, 0.68)');
+            bgCtx.fillStyle = coldGrade;
+            bgCtx.fillRect(0, 0, W, H);
+
+            // Subtle amber heartbeat pulse glow on the left spacecraft silhouette after 22.1s
+            const hbGlow = S.smoothstep(22.0, 23.0, lt) * (0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(lt * 5.2), 2));
+            if (hbGlow > 0.01) {
+              const ag = bgCtx.createRadialGradient(W * 0.32, H * 0.48, 8, W * 0.32, H * 0.48, 280);
+              ag.addColorStop(0.0, `rgba(245, 158, 11, ${(0.22 * hbGlow).toFixed(3)})`);
+              ag.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+              bgCtx.fillStyle = ag;
+              bgCtx.fillRect(0, 0, W, H);
+            }
+          }
+
+          // Subtle faint 3D drifting starfield parallax on #gl over the dark Ken Burns still
+          voyager.visible = false;
+          starfield.visible = true;
+          starfield.material.opacity = 0.24 * fadeIn;
+          camera.fov = 44;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 0, S.lerp(18, 6, actU));
+          camera.lookAt(0, 0, -40);
+          starfield.rotation.y = 0.20 + actU * 0.03;
+          renderer.render(scene, camera);
+
+          const hbPhase = lt >= 22.1;
+          const callIn = S.smoothstep(15.35, 15.85, lt);
+          const callout = callIn > 0.02 ? {
+            align: 'left',
+            x: 92,
+            y: 124,
+            kicker: 'INTERSTELLAR SURVIVAL PROTOCOL',
+            title: hbPhase ? '50-YEAR RADIO HEARTBEAT' : 'SHUTTING DOWN SYSTEMS',
+            sub: hbPhase ? 'Nursing a faint signal through freezing darkness' : 'Engineers disable heaters & sensors one by one',
+            numberTag: hbPhase ? 'HEARTBEAT: ACTIVE' : 'TRIAGE MODE',
+            accent: ACCENT,
+            alpha: callIn,
+          } : null;
+
+          S.drawHUD(hudCtx, absT, S.BEATS, callout, {
+            accent: ACCENT,
+            customDraw: (ctx) => drawAct3ShutdownChecklistHUD(ctx, lt),
+          });
+        }
+      },
+    };
+
+    window.film.init();
+  </script>
+</body>
+</html>

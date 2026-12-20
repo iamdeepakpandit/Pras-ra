@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #02040a; }
+    canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+    #hud { z-index: 2; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="bg" width="1080" height="1920"></canvas>
+  <canvas id="hud" width="1080" height="1920"></canvas>
+  <script type="module">
+    import * as S from './shared.js';
+    const W = S.W, H = S.H;
+    const bg = document.getElementById('bg').getContext('2d');
+    const hud = document.getElementById('hud').getContext('2d');
+
+    let vidEva = null, _initP = null;
+    function loadVid(src) {
+      return new Promise((res) => {
+        const v = document.createElement('video');
+        v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = src;
+        let done = false;
+        const ok = () => { if (!done) { done = true; res(v); } };
+        v.addEventListener('loadeddata', ok, { once: true });
+        v.addEventListener('error', () => ok(), { once: true });
+        setTimeout(ok, 2500);
+      });
+    }
+    async function init() {
+      if (_initP) return _initP;
+      _initP = (async () => { vidEva = await loadVid('../assets/clips/real_eva_spacewalk.mp4'); })();
+      return _initP;
+    }
+
+    const s02Start = S.BEATS.shots.s02.start;
+
+    function drawBoilingPhysics(ctx, t, alpha) {
+      if (alpha <= 0.01) return;
+      const u = S.clamp((t - 7.8) / 8.5);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.56, 40, W * 0.5, H * 0.56, 720);
+      g.addColorStop(0, 'rgba(153, 27, 27, 0.34)');
+      g.addColorStop(1, '#02040a');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // Boiling point meter card (top-mid)
+      const cardY = 470;
+      ctx.fillStyle = 'rgba(8, 13, 26, 0.88)';
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(110, cardY, W - 220, 290, 22);
+      ctx.fill();
+      ctx.stroke();
+
+      const boilTemp = Math.round(S.lerp(100, 31, S.easeOutCubic(S.clamp(u * 1.4))));
+      const atm = (1.0 - S.easeOutCubic(S.clamp(u * 1.4))).toFixed(2);
+
+      ctx.textAlign = 'center';
+      ctx.font = '800 24px Jost, sans-serif';
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillText(`AIR PRESSURE: ${atm} ATM`, W * 0.5, cardY + 58);
+
+      ctx.font = '900 76px Jost, sans-serif';
+      ctx.fillStyle = boilTemp <= 37 ? '#EF4444' : '#F59E0B';
+      ctx.fillText(`BOILS AT ${boilTemp}°C`, W * 0.5, cardY + 150);
+
+      ctx.font = '700 26px Jost, sans-serif';
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillText('HUMAN BODY HEAT: 37°C (98.6°F)', W * 0.5, cardY + 212);
+
+      // Progress bar
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(170, cardY + 242, W - 340, 12);
+      ctx.fillStyle = boilTemp <= 37 ? '#EF4444' : '#F59E0B';
+      ctx.fillRect(170, cardY + 242, (W - 340) * S.clamp(u * 1.4), 12);
+
+      // Rising boiling saliva/vapor bubbles below card
+      for (let i = 0; i < 32; i++) {
+        const bx = 160 + S.hash(i * 19.7) * (W - 320);
+        const spd = 160 + S.hash(i * 7.1) * 260;
+        const by = 1440 - ((S.hash(i * 13.3) * 600 + t * spd) % 600);
+        const br = 8 + S.hash(i * 3.9) * 22;
+        const bgGrad = ctx.createRadialGradient(bx - br * 0.25, by - br * 0.25, 1, bx, by, br);
+        bgGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+        bgGrad.addColorStop(0.55, 'rgba(248, 113, 113, 0.65)');
+        bgGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = bgGrad;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 10s Boil -> 15s Blackout timeline strip
+      ctx.fillStyle = 'rgba(8, 13, 26, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(140, 1360, W - 280, 110, 18);
+      ctx.fill();
+      ctx.font = '900 34px Jost, sans-serif';
+      ctx.fillStyle = '#FACC15';
+      ctx.fillText('10s: SALIVA BOILS   •   15s: BLACKOUT', W * 0.5, 1425);
+
+      ctx.restore();
+    }
+
+    window.film = {
+      width: W, height: H,
+      async frame(localT) {
+        await init();
+        const t = Math.max(0, localT);
+        const absT = s02Start + t;
+
+        bg.fillStyle = '#02040a';
+        bg.fillRect(0, 0, W, H);
+
+        // 0.0 -> 8.2s: Real ISS Spacewalk footage + thermal explanation
+        if (t < 8.6) {
+          const a = 1.0 - S.smoothstep(7.5, 8.5, t);
+          if (vidEva && vidEva.videoWidth) {
+            await S.seekVideoSafe(vidEva, t * 0.85);
+            S.drawCover(bg, vidEva, vidEva.videoWidth, vidEva.videoHeight, 1.03 + t * 0.015, 0, 0, a);
+          }
+          bg.fillStyle = `rgba(2, 8, 22, ${0.24 * a})`;
+          bg.fillRect(0, 0, W, H);
+        }
+
+        // 7.5 -> 17.94s: Boiling-point pressure drop + ebullism bubbles
+        if (t >= 7.5) {
+          drawBoilingPhysics(bg, t, S.smoothstep(7.5, 8.4, t));
+        }
+
+        const isBoil = t >= 7.8;
+        const callout = isBoil ? {
+          kicker: 'EBULLISM // ZERO AIR PRESSURE',
+          title: 'YOUR TONGUE BOILS',
+          tag: '10 SECONDS TO FIZZ',
+          accent: '#EF4444',
+          alpha: S.smoothstep(7.8, 8.3, t),
+          y: 255,
+        } : {
+          kicker: 'NASA ISS ARCHIVE // VACUUM',
+          title: 'NO AIR = NO CHILL',
+          tag: 'HOURS TO FREEZE',
+          accent: '#38BDF8',
+          alpha: 1.0,
+          y: 255,
+        };
+
+        S.drawHUD(hud, absT, callout);
+      }
+    };
+  </script>
+</body>
+</html>

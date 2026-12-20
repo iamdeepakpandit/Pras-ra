@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Shot 4 — The Last Day: Tsunamis, Quakes, Volcanoes</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #02040a;
+    }
+    #stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #02040a;
+    }
+    #frame {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      overflow: hidden;
+      background: #02040a;
+    }
+    #frame canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+    #preload-bank {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 4px;
+      height: 4px;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="frame">
+      <canvas id="bg" width="1920" height="1080"></canvas>
+      <canvas id="gl" width="1920" height="1080"></canvas>
+      <canvas id="hud" width="1920" height="1080"></canvas>
+    </div>
+  </div>
+
+  <div id="preload-bank" aria-hidden="true">
+    <video id="vid-storm" src="../assets/clips/real_ocean_storm.mp4" muted preload="auto" playsinline></video>
+    <video id="vid-magma" src="../assets/clips/ref_crust_magma.mp4" muted preload="auto" playsinline></video>
+    <video id="vid-volcano" src="../assets/clips/real_volcano.mp4" muted preload="auto" playsinline></video>
+  </div>
+
+  <script type="module">
+    import * as THREE from '../assets/lib/three.module.js';
+    import * as S from './shared.js';
+
+    const W = S.W;
+    const H = S.H;
+
+    // Beat boundaries (local shot time, s04 = 65.701 -> 87.762, dur = 22.061s)
+    const B1_END = 5.4;
+    const B2_END = 10.4;
+    const B3_END = 15.8;
+
+    const bgCanvas = document.getElementById('bg');
+    const bgCtx = bgCanvas.getContext('2d');
+    const glCanvas = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud');
+    const hudCtx = hudCanvas.getContext('2d');
+
+    const vidStorm = document.getElementById('vid-storm');
+    const vidMagma = document.getElementById('vid-magma');
+    const vidVolcano = document.getElementById('vid-volcano');
+
+    let imgTsunami = null;
+    let shotStart = 65.701;
+    let shotEnd = 87.762;
+    let shotDur = 22.061;
+
+    // Three.js scene state
+    let renderer, scene, camera;
+    let sprayGroup, sprayPoints, sprayData;
+    let stormHaloGroup, stormDustPoints, stormDustData;
+    let quakeGroup, quakeSparks, quakeSparkData, rockShards, rockShardData, rockDummy;
+    let volcanoGroup, emberPoints, emberData, ashPoints, ashData;
+    let warmKeyLight, rimLight;
+
+    // -------------------------------------------------------------------------
+    // Deterministic Media Preload & Seek Helpers
+    // -------------------------------------------------------------------------
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = async () => {
+          try {
+            if (typeof img.decode === 'function') await img.decode();
+          } catch (_) {
+            // Image is already loaded via onload
+          }
+          resolve(img);
+        };
+        img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+        img.src = src;
+      });
+    }
+
+    function waitVideoReady(vid) {
+      return new Promise((resolve) => {
+        try { vid.pause(); } catch (_) {}
+        if (vid.readyState >= 2) {
+          resolve(vid);
+          return;
+        }
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          vid.removeEventListener('loadeddata', finish);
+          vid.removeEventListener('canplay', finish);
+          vid.removeEventListener('error', finish);
+          try { vid.pause(); } catch (_) {}
+          resolve(vid);
+        };
+        vid.addEventListener('loadeddata', finish, { once: true });
+        vid.addEventListener('canplay', finish, { once: true });
+        vid.addEventListener('error', finish, { once: true });
+        vid.load();
+      });
+    }
+
+    function seekVid(vid, targetT) {
+      return new Promise((resolve) => {
+        const dur = Number.isFinite(vid.duration) && vid.duration > 0.1 ? vid.duration : 10.0;
+        const clamped = S.clamp(targetT, 0, Math.max(0, dur - 0.05));
+        if (vid.readyState >= 2 && Math.abs(vid.currentTime - clamped) < 0.004) {
+          resolve();
+          return;
+        }
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          vid.removeEventListener('seeked', done);
+          vid.removeEventListener('error', done);
+          resolve();
+        };
+        const timer = setTimeout(done, 1500);
+        vid.addEventListener('seeked', done, { once: true });
+        vid.addEventListener('error', done, { once: true });
+        try {
+          vid.currentTime = clamped;
+        } catch (_) {
+          done();
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2D Background Compositing Helpers
+    // -------------------------------------------------------------------------
+    function drawMediaCover(ctx, media, scale = 1.0, panX = 0, panY = 0, rot = 0, alpha = 1.0) {
+      if (!media || alpha <= 0.001) return;
+      const mw = media.videoWidth || media.naturalWidth || W;
+      const mh = media.videoHeight || media.naturalHeight || H;
+      if (mw <= 0 || mh <= 0) return;
+
+      const baseScale = Math.max(W / mw, H / mh);
+      const dw = mw * baseScale * scale;
+      const dh = mh * baseScale * scale;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(W * 0.5 + panX, H * 0.5 + panY);
+      if (rot !== 0) ctx.rotate(rot);
+      ctx.drawImage(media, -dw * 0.5, -dh * 0.5, dw, dh);
+      ctx.restore();
+    }
+
+    function drawCutFlash(ctx, t, cutT, color = 'rgba(255, 220, 165, 1)') {
+      const dt = t - cutT;
+      if (dt < -0.08 || dt > 0.26) return;
+      const env = dt < 0
+        ? S.smoothstep(-0.08, 0.0, dt) * 0.35
+        : (1.0 - S.smoothstep(0.0, 0.26, dt)) * 0.52;
+      if (env <= 0.005) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = env;
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.5, 40, W * 0.5, H * 0.5, W * 0.65);
+      g.addColorStop(0.0, color);
+      g.addColorStop(1.0, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // Procedural Deterministic Sprites for Three.js Particles
+    // -------------------------------------------------------------------------
+    function makeSoftSprite(innerRGBA, midRGBA) {
+      const cv = document.createElement('canvas');
+      cv.width = 64;
+      cv.height = 64;
+      const c = cv.getContext('2d');
+      const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0.0, innerRGBA);
+      g.addColorStop(0.42, midRGBA);
+      g.addColorStop(1.0, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function buildThreeScene() {
+      renderer = new THREE.WebGLRenderer({
+        canvas: glCanvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.setSize(W, H, false);
+      renderer.setPixelRatio(1);
+      renderer.setClearColor(0x000000, 0);
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(46, W / H, 0.1, 120);
+      camera.position.set(0, 0, 12);
+
+      const amb = new THREE.AmbientLight(0x28354a, 0.9);
+      scene.add(amb);
+
+      warmKeyLight = new THREE.DirectionalLight(0xff7b29, 2.4);
+      warmKeyLight.position.set(6, 5, 8);
+      scene.add(warmKeyLight);
+
+      rimLight = new THREE.DirectionalLight(0xf59e0b, 1.8);
+      rimLight.position.set(-7, -3, 4);
+      scene.add(rimLight);
+
+      const mistTex = makeSoftSprite('rgba(240, 250, 255, 0.95)', 'rgba(175, 225, 245, 0.45)');
+      const emberTex = makeSoftSprite('rgba(255, 248, 210, 1.0)', 'rgba(255, 110, 25, 0.55)');
+      const ashTex = makeSoftSprite('rgba(42, 30, 26, 0.72)', 'rgba(22, 14, 12, 0.35)');
+
+      // -----------------------------------------------------------------------
+      // Beat 1: Tsunami Mist & High-Velocity Ocean Spray Particles
+      // -----------------------------------------------------------------------
+      sprayGroup = new THREE.Group();
+      const sprayCount = 950;
+      const sPos = new Float32Array(sprayCount * 3);
+      const sCol = new Float32Array(sprayCount * 3);
+      sprayData = [];
+      const tmpC = new THREE.Color();
+
+      for (let i = 0; i < sprayCount; i++) {
+        const isFrontDrop = i < 240;
+        const x0 = (S.hash(i * 1.37 + 2.1) - 0.5) * 20.0;
+        const y0 = S.lerp(-5.6, 3.8, Math.pow(S.hash(i * 2.93 + 5.7), 1.35));
+        const z0 = isFrontDrop
+          ? S.lerp(4.0, 9.2, S.hash(i * 4.11))
+          : S.lerp(-4.5, 4.5, S.hash(i * 5.73));
+        const vx = S.lerp(0.55, 2.15, S.hash(i * 7.19)) * (isFrontDrop ? 1.45 : 0.85);
+        const vy = S.lerp(0.25, 1.45, S.hash(i * 9.41));
+        const vz = S.lerp(0.15, 1.15, S.hash(i * 11.13));
+        const phase = S.hash(i * 13.71) * Math.PI * 2;
+        sprayData.push({ x0, y0, z0, vx, vy, vz, phase });
+
+        sPos[i * 3] = x0;
+        sPos[i * 3 + 1] = y0;
+        sPos[i * 3 + 2] = z0;
+
+        const tint = S.hash(i * 17.3);
+        if (tint > 0.78) {
+          tmpC.setHex(0xfde68a); // Warm amber Mars rim reflection on mist
+        } else if (tint > 0.32) {
+          tmpC.setHex(0xe0f2fe);
+        } else {
+          tmpC.setHex(0x67e8f9);
+        }
+        sCol[i * 3] = tmpC.r;
+        sCol[i * 3 + 1] = tmpC.g;
+        sCol[i * 3 + 2] = tmpC.b;
+      }
+
+      const sGeo = new THREE.BufferGeometry();
+      sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+      sGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
+      const sMat = new THREE.PointsMaterial({
+        size: 0.42,
+        map: mistTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      sprayPoints = new THREE.Points(sGeo, sMat);
+      sprayGroup.add(sprayPoints);
+      scene.add(sprayGroup);
+
+      // -----------------------------------------------------------------------
+      // Beat 2: Crimson Orbital Rim Dust & Storm Halo
+      // -----------------------------------------------------------------------
+      stormHaloGroup = new THREE.Group();
+      const stCount = 520;
+      const stPos = new Float32Array(stCount * 3);
+      const stCol = new Float32Array(stCount * 3);
+      stormDustData = [];
+
+      for (let i = 0; i < stCount; i++) {
+        const ang = S.hash(i * 2.13 + 1.1) * Math.PI * 2;
+        const rad = S.lerp(4.2, 9.6, S.hash(i * 3.77 + 4.3));
+        const z0 = S.lerp(-2.5, 5.5, S.hash(i * 6.19));
+        const spd = S.lerp(0.08, 0.28, S.hash(i * 8.43));
+        const phase = S.hash(i * 12.11) * Math.PI * 2;
+        stormDustData.push({ ang, rad, z0, spd, phase });
+
+        stPos[i * 3] = Math.cos(ang) * rad * 1.45;
+        stPos[i * 3 + 1] = Math.sin(ang) * rad * 0.88;
+        stPos[i * 3 + 2] = z0;
+
+        const hot = S.hash(i * 19.7);
+        tmpC.setHex(hot > 0.45 ? 0xef4444 : 0xf59e0b);
+        stCol[i * 3] = tmpC.r;
+        stCol[i * 3 + 1] = tmpC.g;
+        stCol[i * 3 + 2] = tmpC.b;
+      }
+
+      const stGeo = new THREE.BufferGeometry();
+      stGeo.setAttribute('position', new THREE.BufferAttribute(stPos, 3));
+      stGeo.setAttribute('color', new THREE.BufferAttribute(stCol, 3));
+      stormDustPoints = new THREE.Points(
+        stGeo,
+        new THREE.PointsMaterial({
+          size: 0.48,
+          map: emberTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.45,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      stormHaloGroup.add(stormDustPoints);
+      scene.add(stormHaloGroup);
+
+      // -----------------------------------------------------------------------
+      // Beat 3: Crust Fracture Rock Shards + Glowing Magma Sparks
+      // -----------------------------------------------------------------------
+      quakeGroup = new THREE.Group();
+      const qCount = 780;
+      const qPos = new Float32Array(qCount * 3);
+      const qCol = new Float32Array(qCount * 3);
+      quakeSparkData = [];
+
+      for (let i = 0; i < qCount; i++) {
+        const x0 = (S.hash(i * 1.91 + 0.7) - 0.5) * 18.0;
+        const y0 = (S.hash(i * 3.47 + 2.3) - 0.5) * 11.0;
+        const z0 = S.lerp(-2.5, 7.5, S.hash(i * 5.13));
+        const vy = S.lerp(0.6, 2.8, S.hash(i * 7.89));
+        const vx = (S.hash(i * 9.17) - 0.5) * 1.4;
+        const phase = S.hash(i * 11.41) * Math.PI * 2;
+        quakeSparkData.push({ x0, y0, z0, vx, vy, phase });
+
+        qPos[i * 3] = x0;
+        qPos[i * 3 + 1] = y0;
+        qPos[i * 3 + 2] = z0;
+
+        const heat = S.hash(i * 15.3);
+        if (heat > 0.72) tmpC.setHex(0xfef08a);
+        else if (heat > 0.32) tmpC.setHex(0xf59e0b);
+        else tmpC.setHex(0xff4500);
+        qCol[i * 3] = tmpC.r;
+        qCol[i * 3 + 1] = tmpC.g;
+        qCol[i * 3 + 2] = tmpC.b;
+      }
+
+      const qGeo = new THREE.BufferGeometry();
+      qGeo.setAttribute('position', new THREE.BufferAttribute(qPos, 3));
+      qGeo.setAttribute('color', new THREE.BufferAttribute(qCol, 3));
+      quakeSparks = new THREE.Points(
+        qGeo,
+        new THREE.PointsMaterial({
+          size: 0.32,
+          map: emberTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      quakeGroup.add(quakeSparks);
+
+      const shardCount = 96;
+      const shardGeo = new THREE.DodecahedronGeometry(1.0, 0);
+      const shardMat = new THREE.MeshStandardMaterial({
+        color: 0x261a16,
+        roughness: 0.85,
+        metalness: 0.12,
+        emissive: new THREE.Color(0xff5a1f),
+        emissiveIntensity: 0.45,
+      });
+      rockShards = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
+      rockShardData = [];
+      rockDummy = new THREE.Object3D();
+
+      for (let i = 0; i < shardCount; i++) {
+        const x0 = (S.hash(i * 2.71 + 4.1) - 0.5) * 16.5;
+        const y0 = (S.hash(i * 4.33 + 1.9) - 0.5) * 9.5;
+        const z0 = S.lerp(-1.5, 6.2, S.hash(i * 6.77));
+        const sc = S.lerp(0.05, 0.16, S.hash(i * 8.13));
+        const rx = (S.hash(i * 10.31) - 0.5) * 4.0;
+        const ry = (S.hash(i * 12.79) - 0.5) * 4.0;
+        const vy = S.lerp(0.25, 1.35, S.hash(i * 14.53));
+        const phase = S.hash(i * 16.9) * Math.PI * 2;
+        rockShardData.push({ x0, y0, z0, sc, rx, ry, vy, phase });
+      }
+      quakeGroup.add(rockShards);
+      scene.add(quakeGroup);
+
+      // -----------------------------------------------------------------------
+      // Beat 4: Volcanic Ash Clouds & Rising Incandescent Magma Embers
+      // -----------------------------------------------------------------------
+      volcanoGroup = new THREE.Group();
+      const eCount = 1050;
+      const ePos = new Float32Array(eCount * 3);
+      const eCol = new Float32Array(eCount * 3);
+      emberData = [];
+
+      for (let i = 0; i < eCount; i++) {
+        const x0 = (S.hash(i * 1.43 + 8.1) - 0.5) * 18.0;
+        const y0 = S.lerp(-6.0, 5.5, S.hash(i * 3.19 + 4.7));
+        const z0 = S.lerp(-3.0, 8.2, S.hash(i * 5.61));
+        const vy = S.lerp(0.85, 3.4, S.hash(i * 7.23));
+        const sway = S.lerp(0.3, 1.4, S.hash(i * 9.81));
+        const phase = S.hash(i * 12.47) * Math.PI * 2;
+        emberData.push({ x0, y0, z0, vy, sway, phase });
+
+        ePos[i * 3] = x0;
+        ePos[i * 3 + 1] = y0;
+        ePos[i * 3 + 2] = z0;
+
+        const pick = S.hash(i * 18.13);
+        if (pick > 0.78) tmpC.setHex(0xfef08a);
+        else if (pick > 0.35) tmpC.setHex(0xf59e0b);
+        else tmpC.setHex(0xff3b00);
+        eCol[i * 3] = tmpC.r;
+        eCol[i * 3 + 1] = tmpC.g;
+        eCol[i * 3 + 2] = tmpC.b;
+      }
+
+      const eGeo = new THREE.BufferGeometry();
+      eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+      eGeo.setAttribute('color', new THREE.BufferAttribute(eCol, 3));
+      emberPoints = new THREE.Points(
+        eGeo,
+        new THREE.PointsMaterial({
+          size: 0.38,
+          map: emberTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      volcanoGroup.add(emberPoints);
+
+      const aCount = 260;
+      const aPos = new Float32Array(aCount * 3);
+      ashData = [];
+      for (let i = 0; i < aCount; i++) {
+        const x0 = (S.hash(i * 2.31 + 3.3) - 0.5) * 20.0;
+        const y0 = S.lerp(-5.5, 5.5, S.hash(i * 4.71));
+        const z0 = S.lerp(-2.0, 6.5, S.hash(i * 6.91));
+        const vy = S.lerp(0.35, 1.1, S.hash(i * 8.17));
+        const phase = S.hash(i * 10.63) * Math.PI * 2;
+        ashData.push({ x0, y0, z0, vy, phase });
+        aPos[i * 3] = x0;
+        aPos[i * 3 + 1] = y0;
+        aPos[i * 3 + 2] = z0;
+      }
+      const aGeo = new THREE.BufferGeometry();
+      aGeo.setAttribute('position', new THREE.BufferAttribute(aPos, 3));
+      ashPoints = new THREE.Points(
+        aGeo,
+        new THREE.PointsMaterial({
+          size: 1.45,
+          map: ashTex,
+          transparent: true,
+          opacity: 0.42,
+          depthWrite: false,
+        })
+      );
+      volcanoGroup.add(ashPoints);
+      scene.add(volcanoGroup);
+    }
+
+    function updateThreeScene(t, quakeAmp) {
+      // Camera framing & deterministic seismic tremor
+      const baseCamZ = t < B1_END
+        ? S.lerp(12.2, 11.4, S.easeInOutCubic(t / B1_END))
+        : (t < B2_END
+          ? S.lerp(12.0, 11.6, (t - B1_END) / (B2_END - B1_END))
+          : (t < B3_END
+            ? S.lerp(11.9, 11.1, (t - B2_END) / (B3_END - B2_END))
+            : S.lerp(11.8, 10.9, (t - B3_END) / Math.max(0.1, shotDur - B3_END))));
+
+      const camShakeX = Math.sin(t * 42) * 0.015 * 5.0 * quakeAmp;
+      const camShakeY = Math.cos(t * 37.3 + 0.8) * 0.012 * 4.0 * quakeAmp;
+      const camRoll = Math.sin(t * 42) * 0.015 * 0.85 * quakeAmp;
+
+      camera.position.set(camShakeX, camShakeY, baseCamZ);
+      camera.rotation.set(0, 0, camRoll);
+
+      // 1. Beat 1 Mist & Spray Visibility + Motion
+      const b1Weight = 1.0 - S.smoothstep(B1_END - 0.15, B1_END + 0.35, t);
+      sprayGroup.visible = b1Weight > 0.01;
+      if (sprayGroup.visible) {
+        sprayPoints.material.opacity = 0.72 * b1Weight;
+        const pos = sprayPoints.geometry.attributes.position.array;
+        for (let i = 0; i < sprayData.length; i++) {
+          const d = sprayData[i];
+          const px = ((d.x0 + d.vx * t + 11.0) % 22.0) - 11.0;
+          const py = ((d.y0 + d.vy * t + 6.0) % 11.5) - 6.0 + Math.sin(t * 2.6 + d.phase) * 0.18;
+          const pz = d.z0 + Math.sin(t * 1.4 + d.phase) * 0.35 + d.vz * 0.18 * t;
+          pos[i * 3] = px;
+          pos[i * 3 + 1] = py;
+          pos[i * 3 + 2] = pz;
+        }
+        sprayPoints.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // 2. Beat 2 Crimson Storm Rim Dust
+      const b2Weight = S.smoothstep(B1_END - 0.15, B1_END + 0.25, t) * (1.0 - S.smoothstep(B2_END - 0.15, B2_END + 0.25, t));
+      stormHaloGroup.visible = b2Weight > 0.01;
+      if (stormHaloGroup.visible) {
+        const dt = t - B1_END;
+        stormDustPoints.material.opacity = 0.48 * b2Weight;
+        const pos = stormDustPoints.geometry.attributes.position.array;
+        for (let i = 0; i < stormDustData.length; i++) {
+          const d = stormDustData[i];
+          const a = d.ang + d.spd * dt;
+          const r = d.rad + Math.sin(dt * 1.5 + d.phase) * 0.22;
+          pos[i * 3] = Math.cos(a) * r * 1.48;
+          pos[i * 3 + 1] = Math.sin(a) * r * 0.88;
+          pos[i * 3 + 2] = d.z0;
+        }
+        stormDustPoints.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // 3. Beat 3 Crust Fracture Shards & Magma Sparks
+      const b3Weight = S.smoothstep(B2_END - 0.15, B2_END + 0.25, t) * (1.0 - S.smoothstep(B3_END - 0.15, B3_END + 0.30, t));
+      quakeGroup.visible = b3Weight > 0.01;
+      if (quakeGroup.visible) {
+        const dt = t - B2_END;
+        quakeSparks.material.opacity = 0.92 * b3Weight;
+        const qArr = quakeSparks.geometry.attributes.position.array;
+        for (let i = 0; i < quakeSparkData.length; i++) {
+          const d = quakeSparkData[i];
+          const x = d.x0 + d.vx * dt + Math.sin(t * 42 + d.phase) * 0.09 * quakeAmp;
+          const y = ((d.y0 + d.vy * dt + 6.0) % 12.0) - 6.0;
+          const z = d.z0 + Math.cos(dt * 3.1 + d.phase) * 0.28;
+          qArr[i * 3] = x;
+          qArr[i * 3 + 1] = y;
+          qArr[i * 3 + 2] = z;
+        }
+        quakeSparks.geometry.attributes.position.needsUpdate = true;
+
+        rockShards.material.opacity = b3Weight;
+        rockShards.material.transparent = b3Weight < 0.99;
+        for (let i = 0; i < rockShardData.length; i++) {
+          const s = rockShardData[i];
+          const y = ((s.y0 + s.vy * dt + 5.5) % 11.0) - 5.5;
+          rockDummy.position.set(
+            s.x0 + Math.sin(t * 42 + s.phase) * 0.06 * quakeAmp,
+            y,
+            s.z0
+          );
+          rockDummy.rotation.set(s.phase + s.rx * dt, s.phase * 1.2 + s.ry * dt, s.phase * 0.5);
+          const sc = s.sc * (0.65 + 0.35 * b3Weight);
+          rockDummy.scale.set(sc, sc * 0.78, sc * 1.15);
+          rockDummy.updateMatrix();
+          rockShards.setMatrixAt(i, rockDummy.matrix);
+        }
+        rockShards.instanceMatrix.needsUpdate = true;
+      }
+
+      // 4. Beat 4 Volcano Ash & Incandescent Magma Embers
+      const b4Weight = S.smoothstep(B3_END - 0.15, B3_END + 0.25, t);
+      volcanoGroup.visible = b4Weight > 0.01;
+      if (volcanoGroup.visible) {
+        const dt = Math.max(0, t - B3_END);
+        const pulse = 0.78 + 0.22 * Math.sin(dt * 4.2);
+        const endBoost = S.smoothstep(19.5, shotDur, t);
+        emberPoints.material.opacity = S.clamp((0.88 * pulse + 0.12 * endBoost) * b4Weight);
+        emberPoints.material.size = S.lerp(0.38, 0.56, endBoost);
+
+        const eArr = emberPoints.geometry.attributes.position.array;
+        for (let i = 0; i < emberData.length; i++) {
+          const d = emberData[i];
+          const x = d.x0 + Math.sin(dt * 1.8 + d.phase) * d.sway;
+          const y = ((d.y0 + d.vy * dt * (1.0 + 0.45 * endBoost) + 6.5) % 13.0) - 6.5;
+          const z = d.z0 + Math.cos(dt * 1.3 + d.phase) * 0.4;
+          eArr[i * 3] = x;
+          eArr[i * 3 + 1] = y;
+          eArr[i * 3 + 2] = z;
+        }
+        emberPoints.geometry.attributes.position.needsUpdate = true;
+
+        ashPoints.material.opacity = 0.40 * b4Weight * (1.0 - 0.35 * endBoost);
+        const aArr = ashPoints.geometry.attributes.position.array;
+        for (let i = 0; i < ashData.length; i++) {
+          const d = ashData[i];
+          aArr[i * 3] = d.x0 + Math.sin(dt * 0.9 + d.phase) * 0.65;
+          aArr[i * 3 + 1] = ((d.y0 + d.vy * dt + 6.0) % 12.0) - 6.0;
+          aArr[i * 3 + 2] = d.z0;
+        }
+        ashPoints.geometry.attributes.position.needsUpdate = true;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // -------------------------------------------------------------------------
+    // HUD Callout Timeline (Synced to s04 narration lines 7 & 8)
+    // -------------------------------------------------------------------------
+    function buildCallout(t) {
+      if (t >= 0.15 && t < B1_END - 0.1) {
+        const a = S.smoothstep(0.15, 0.50, t) * (1.0 - S.smoothstep(B1_END - 0.55, B1_END - 0.1, t));
+        return {
+          kicker: 'GRAVITATIONAL TIDES • PHASE 01',
+          title: 'GLOBAL MEGATSUNAMIS',
+          sub: '500M WALLS OF WATER SWEEP EVERY COASTLINE',
+          numberTag: '500 m WALL',
+          align: 'left',
+          x: 92,
+          y: 132,
+          size: 62,
+          alpha: a,
+        };
+      }
+
+      if (t >= B1_END + 0.15 && t < B2_END - 0.1) {
+        const a = S.smoothstep(B1_END + 0.15, B1_END + 0.50, t) * (1.0 - S.smoothstep(B2_END - 0.55, B2_END - 0.1, t));
+        return {
+          kicker: 'ORBITAL VIEW • CONTINENTAL FLOOD',
+          title: 'HIGHER GROUND IS GONE',
+          sub: 'OCEANS BULGE TOWARD INCOMING MARS',
+          align: 'center',
+          y: 128,
+          size: 64,
+          alpha: a,
+        };
+      }
+
+      if (t >= B2_END + 0.15 && t < B3_END - 0.1) {
+        const a = S.smoothstep(B2_END + 0.15, B2_END + 0.50, t) * (1.0 - S.smoothstep(B3_END - 0.55, B3_END - 0.1, t));
+        return {
+          kicker: 'TIDAL SHEAR • LITHOSPHERE RUPTURE',
+          title: 'CRUST FRACTURE • GLOBAL QUAKES',
+          sub: 'GRAVITY STRETCHES AND CRACKS THE PLANET',
+          numberTag: 'GLOBAL QUAKES',
+          align: 'center',
+          y: 128,
+          size: 56,
+          alpha: a,
+        };
+      }
+
+      if (t >= B3_END + 0.15 && t <= shotDur - 0.15) {
+        const a = S.smoothstep(B3_END + 0.15, B3_END + 0.50, t) * (1.0 - S.smoothstep(shotDur - 0.65, shotDur - 0.15, t));
+        return {
+          kicker: 'MANTLE OVERPRESSURE • PHASE 04',
+          title: 'DORMANT VOLCANOES ERUPT',
+          sub: 'MILLIONS OF YEARS OF PRESSURE RELEASED AT ONCE',
+          align: 'right',
+          x: W - 92,
+          y: 132,
+          size: 58,
+          alpha: a,
+        };
+      }
+
+      return null;
+    }
+
+    // -------------------------------------------------------------------------
+    // OpenFilm Contract: window.film
+    // -------------------------------------------------------------------------
+    window.film = {
+      ready: false,
+      _initP: null,
+
+      init() {
+        if (!this._initP) {
+          this._initP = (async () => {
+            await S.loadBeats('../beats.json');
+            const s04 = S.BEATS?.shots?.s04;
+            if (s04) {
+              shotStart = s04.start;
+              shotEnd = s04.end;
+              shotDur = Math.max(0.1, shotEnd - shotStart);
+            }
+
+            const [img] = await Promise.all([
+              loadImage('../assets/images/mars_tsunami_city.jpg'),
+              waitVideoReady(vidStorm),
+              waitVideoReady(vidMagma),
+              waitVideoReady(vidVolcano),
+              document.fonts.ready,
+            ]);
+            imgTsunami = img;
+
+            buildThreeScene();
+            renderer.render(scene, camera);
+            this.ready = true;
+          })();
+        }
+        return this._initP;
+      },
+
+      async frame(t) {
+        await this.init();
+        const localT = S.clamp(t, 0, shotDur);
+        const absT = shotStart + localT;
+        const speech = S.getSpeechLevel(absT, S.BEATS);
+
+        bgCtx.clearRect(0, 0, W, H);
+        bgCtx.fillStyle = '#02040a';
+        bgCtx.fillRect(0, 0, W, H);
+
+        let quakeAmp = 0;
+
+        if (localT < B1_END) {
+          // Beat 1 (0.0 -> 5.4s): Dramatic slow push-in over mars_tsunami_city.jpg
+          const u = localT / B1_END;
+          const easeU = S.easeInOutCubic(u);
+          const midKick = S.smoothstep(2.7, 5.4, localT);
+          const scale = S.lerp(1.01, 1.125, easeU) + midKick * 0.02;
+          const panX = S.lerp(12, -22, easeU);
+          const panY = S.lerp(10, -16, easeU);
+          drawMediaCover(bgCtx, imgTsunami, scale, panX, panY, 0, 1.0);
+
+          // Red Mars sky glow + cold cyan wave base contrast
+          bgCtx.save();
+          const skyGlow = bgCtx.createRadialGradient(W * 0.62, H * 0.16, 40, W * 0.62, H * 0.16, W * 0.56);
+          skyGlow.addColorStop(0.0, `rgba(239, 68, 68, ${0.14 + 0.08 * speech})`);
+          skyGlow.addColorStop(0.5, 'rgba(245, 158, 11, 0.08)');
+          skyGlow.addColorStop(1.0, 'rgba(2, 4, 10, 0)');
+          bgCtx.globalCompositeOperation = 'screen';
+          bgCtx.fillStyle = skyGlow;
+          bgCtx.fillRect(0, 0, W, H);
+          bgCtx.restore();
+
+          // Subtle water-mist depth haze along lower third
+          bgCtx.save();
+          const mistWash = bgCtx.createLinearGradient(0, H * 0.55, 0, H);
+          mistWash.addColorStop(0.0, 'rgba(186, 230, 253, 0)');
+          mistWash.addColorStop(0.65, 'rgba(186, 230, 253, 0.10)');
+          mistWash.addColorStop(1.0, 'rgba(8, 28, 46, 0.42)');
+          bgCtx.fillStyle = mistWash;
+          bgCtx.fillRect(0, H * 0.55, W, H * 0.45);
+          bgCtx.restore();
+        } else if (localT < B2_END) {
+          // Beat 2 (5.4 -> 10.4s): Real ISS space footage real_ocean_storm.mp4 (0..5.0s)
+          const u = (localT - B1_END) / (B2_END - B1_END);
+          const vidT = S.clamp(localT - B1_END, 0, 5.0);
+          await seekVid(vidStorm, vidT);
+
+          const scale = S.lerp(1.02, 1.08, S.easeInOutCubic(u));
+          const panX = S.lerp(-10, 14, u);
+          const panY = S.lerp(6, -10, u);
+          const rot = S.lerp(-0.006, 0.006, u);
+          drawMediaCover(bgCtx, vidStorm, scale, panX, panY, rot, 1.0);
+
+          // Ominous crimson rim glow around orbital limb & edges
+          bgCtx.save();
+          const rim = bgCtx.createRadialGradient(W * 0.5, H * 0.52, W * 0.22, W * 0.5, H * 0.52, W * 0.65);
+          rim.addColorStop(0.0, 'rgba(127, 29, 29, 0.0)');
+          rim.addColorStop(0.58, 'rgba(185, 28, 28, 0.18)');
+          rim.addColorStop(0.86, `rgba(220, 38, 38, ${0.38 + 0.08 * Math.sin(localT * 3.1)})`);
+          rim.addColorStop(1.0, 'rgba(69, 10, 10, 0.62)');
+          bgCtx.fillStyle = rim;
+          bgCtx.fillRect(0, 0, W, H);
+
+          // Warm amber Mars tidal pull edge highlight from upper-right
+          const marsPull = bgCtx.createRadialGradient(W * 0.92, H * 0.12, 30, W * 0.92, H * 0.12, W * 0.55);
+          marsPull.addColorStop(0.0, 'rgba(245, 158, 11, 0.30)');
+          marsPull.addColorStop(0.45, 'rgba(220, 38, 38, 0.18)');
+          marsPull.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+          bgCtx.globalCompositeOperation = 'screen';
+          bgCtx.fillStyle = marsPull;
+          bgCtx.fillRect(0, 0, W, H);
+          bgCtx.restore();
+        } else if (localT < B3_END) {
+          // Beat 3 (10.4 -> 15.8s): ref_crust_magma.mp4 (0..5.2s) + deterministic camera quake jitter
+          const u = (localT - B2_END) / (B3_END - B2_END);
+          const vidT = S.clamp(u * 5.15, 0, 5.15);
+          await seekVid(vidMagma, vidT);
+
+          quakeAmp = S.smoothstep(B2_END, B2_END + 0.6, localT) * (0.75 + 0.35 * S.smoothstep(13.0, 14.8, localT));
+          const tremorX = Math.sin(localT * 42) * 0.015;
+          const tremorY = Math.cos(localT * 37.3 + 0.9) * 0.012 + Math.sin(localT * 61.5) * 0.004;
+          const scale = S.lerp(1.075, 1.14, u);
+          const panX = tremorX * W * quakeAmp;
+          const panY = tremorY * H * quakeAmp;
+          const rot = Math.sin(localT * 42) * 0.015 * 0.65 * quakeAmp;
+
+          drawMediaCover(bgCtx, vidMagma, scale, panX, panY, rot, 1.0);
+
+          // Fissure magma heat bloom
+          bgCtx.save();
+          bgCtx.globalCompositeOperation = 'screen';
+          const heatPulse = 0.22 + 0.14 * Math.abs(Math.sin(localT * 11.0)) + 0.08 * speech;
+          const magmaGlow = bgCtx.createRadialGradient(W * 0.5, H * 0.56, 30, W * 0.5, H * 0.56, W * 0.58);
+          magmaGlow.addColorStop(0.0, `rgba(255, 125, 35, ${heatPulse})`);
+          magmaGlow.addColorStop(0.55, 'rgba(220, 38, 38, 0.16)');
+          magmaGlow.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+          bgCtx.fillStyle = magmaGlow;
+          bgCtx.fillRect(0, 0, W, H);
+          bgCtx.restore();
+        } else {
+          // Beat 4 (15.8 -> 22.061s): real_volcano.mp4 (0..6.2s) + pulsing warm magma glow into shot5
+          const dur4 = Math.max(0.1, shotDur - B3_END);
+          const u = (localT - B3_END) / dur4;
+          const vidT = S.clamp(localT - B3_END, 0, 6.2);
+          await seekVid(vidVolcano, vidT);
+
+          // Residual seismic decay from Beat 3 into Beat 4
+          quakeAmp = 0.38 * (1.0 - S.smoothstep(B3_END, B3_END + 1.8, localT));
+          const tremorX = Math.sin(localT * 42) * 0.015 * W * quakeAmp;
+          const tremorY = Math.cos(localT * 37.3 + 0.9) * 0.012 * H * quakeAmp;
+          const scale = S.lerp(1.03, 1.11, S.easeInOutCubic(u));
+
+          drawMediaCover(bgCtx, vidVolcano, scale, tremorX, tremorY - u * 12, 0, 1.0);
+
+          // Pulsing warm magma glow into shot5
+          const pulse = 0.5 + 0.5 * Math.sin((localT - B3_END) * 4.2);
+          const intoShot5 = S.smoothstep(shotDur - 2.6, shotDur, localT);
+          const glowAlpha = 0.18 + 0.14 * pulse + 0.36 * intoShot5;
+
+          bgCtx.save();
+          bgCtx.globalCompositeOperation = 'screen';
+          const plumeGlow = bgCtx.createRadialGradient(W * 0.5, H * 0.62, 50, W * 0.5, H * 0.56, W * 0.68);
+          plumeGlow.addColorStop(0.0, `rgba(255, 165, 45, ${glowAlpha})`);
+          plumeGlow.addColorStop(0.45, `rgba(249, 115, 22, ${glowAlpha * 0.72})`);
+          plumeGlow.addColorStop(0.82, `rgba(185, 28, 28, ${0.14 + 0.25 * intoShot5})`);
+          plumeGlow.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+          bgCtx.fillStyle = plumeGlow;
+          bgCtx.fillRect(0, 0, W, H);
+          bgCtx.restore();
+        }
+
+        // Crisp transient flashes at beat cuts
+        drawCutFlash(bgCtx, localT, B1_END, 'rgba(254, 215, 170, 1)');
+        drawCutFlash(bgCtx, localT, B2_END, 'rgba(255, 155, 80, 1)');
+        drawCutFlash(bgCtx, localT, B3_END, 'rgba(255, 190, 95, 1)');
+
+        // 3D particle & rock-shard overlay
+        updateThreeScene(localT, quakeAmp);
+
+        // HUD callout & kinetic word-highlighted captions at y=965
+        const callout = buildCallout(localT);
+        S.drawHUD(hudCtx, absT, S.BEATS, callout, { accent: '#F59E0B' });
+      },
+    };
+    window.film.init();
+  </script>
+</body>
+</html>

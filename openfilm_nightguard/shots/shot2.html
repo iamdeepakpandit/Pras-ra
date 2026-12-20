@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 2: Marcus at the Monitors</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #030508;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 80px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(3, 5, 8, 0.85);
+      border-left: 4px solid #ea580c;
+      padding: 16px 36px;
+      border-radius: 4px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+      max-width: 1400px;
+    }
+    .subtitle-text {
+      color: #f1f5f9;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">Are you sure nobody else has a key to the East Wing?</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    ctx.fillStyle = '#020306';
+    ctx.fillRect(0, 0, W, H);
+
+    // Bank of Monochrome Security Screens on Wall
+    const cols = 3, rows = 2;
+    const startX = 480, startY = 120;
+    const sw = 380, sh = 260, gap = 40;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const sx = startX + c * (sw + gap);
+        const sy = startY + r * (sh + gap);
+
+        // CRT Screen Bezel
+        ctx.fillStyle = '#0a0d14';
+        ctx.fillRect(sx - 10, sy - 10, sw + 20, sh + 20);
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx - 10, sy - 10, sw + 20, sh + 20);
+
+        // Monochrome CCTV Feed
+        const feedGrad = ctx.createLinearGradient(sx, sy, sx + sw, sy + sh);
+        feedGrad.addColorStop(0, '#0f172a');
+        feedGrad.addColorStop(1, '#020617');
+        ctx.fillStyle = feedGrad;
+        ctx.fillRect(sx, sy, sw, sh);
+
+        // Scanlines
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.lineWidth = 1;
+        for (let y = sy; y < sy + sh; y += 6) {
+          ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + sw, y); ctx.stroke();
+        }
+
+        // Camera Label
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.font = '700 13px "Courier New", monospace';
+        const camNum = r * cols + c + 1;
+        ctx.fillText(`CAM 0${camNum} // REC`, sx + 15, sy + 25);
+      }
+    }
+
+    // Cold blue light spill across control room
+    const blueSpill = ctx.createRadialGradient(W * 0.6, H * 0.4, 200, W * 0.6, H * 0.4, 900);
+    blueSpill.addColorStop(0, 'rgba(56, 189, 248, 0.12)');
+    blueSpill.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = blueSpill;
+    ctx.fillRect(0, 0, W, H);
+
+    // Over-The-Shoulder Silhouette of Marcus in swivel chair
+    ctx.save();
+    // Head and shoulders hunched forward
+    ctx.fillStyle = '#05070a';
+    ctx.beginPath();
+    ctx.ellipse(320, H * 0.82, 180, 240, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Head
+    ctx.beginPath();
+    ctx.ellipse(340, H * 0.52, 95, 120, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Edge rim light on Marcus's profile from monitor glow
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(340, H * 0.52, 95, -Math.PI * 0.4, Math.PI * 0.2);
+    ctx.stroke();
+
+    // Hand gripping walkie-talkie
+    ctx.fillStyle = '#080c14';
+    ctx.fillRect(380, H * 0.68, 60, 110);
+    ctx.restore();
+  }
+};
+
+
+    // Auto-preview loop for browser debugging
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = ((now - st) / 1000);
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

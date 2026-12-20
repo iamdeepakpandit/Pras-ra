@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050816; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+  <script src="../assets/shared.js"></script>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const C = document.getElementById('c');
+    const ctx = C.getContext('2d');
+    const SHOT_START = 12.467;
+    const {
+      W, H, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawCosmosBg, drawPressureGauge, drawMethaneHexagon, drawDiamond,
+      drawGlassCard, drawAlertPill, drawStarFlare, drawVignette, drawCaption
+    } = window.Cosmos;
+
+    function drawPressPlates(ctx, cy, gap) {
+      // Top & bottom amber hydraulic compression walls
+      const drawWall = (y, isTop) => {
+        ctx.save();
+        const g = ctx.createLinearGradient(140, y - 40, 940, y + 40);
+        g.addColorStop(0, '#1E293B');
+        g.addColorStop(0.5, '#334155');
+        g.addColorStop(1, '#0F172A');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(140, isTop ? y - 56 : y, 800, 56, 14);
+        ctx.fill();
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Hazard chevrons along rim
+        ctx.fillStyle = '#F59E0B';
+        for (let i = 0; i < 12; i++) {
+          ctx.fillRect(175 + i * 62, isTop ? y - 16 : y + 4, 34, 12);
+        }
+        ctx.restore();
+      };
+      drawWall(cy - gap, true);
+      drawWall(cy + gap, false);
+    }
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawCosmosBg(ctx, absT, 'pressure');
+
+        // Subtle shake right when piston hits peak diamond snap around 4.3s - 6.6s
+        const crushWindow = clamp((t - 4.15) / 2.2);
+        const shakeAmp = t > 4.2 && t < 6.8 ? Math.sin(t * 48) * 6 * (1 - Math.abs(crushWindow - 0.5) * 1.6) : 0;
+
+        ctx.save();
+        ctx.translate(shakeAmp, Math.cos(t * 41) * Math.abs(shakeAmp) * 0.5);
+
+        // Top pressure alert pill
+        const pillS = easeOutBack(clamp((t - 0.08) / 0.35));
+        drawAlertPill(ctx, W * 0.5, 155, 'DEPTH: 7,000 KM BELOW CLOUDS', '#D97706', '#FFFFFF', pillS);
+
+        // Extreme Pressure Gauge (sweeps 0 -> 2,000,000 ATM between 0.3s and 3.5s)
+        const gaugeFrac = easeOutCubic(clamp((t - 0.25) / 3.25));
+        const atmNum = Math.round(lerp(1, 2000000, gaugeFrac));
+        const readStr = atmNum.toLocaleString('en-US') + ' ATM';
+        drawPressureGauge(ctx, W * 0.5, 445, 195, gaugeFrac, readStr);
+
+        // Lower compression chamber (y = 955, far above 1515 caption zone)
+        const chamberY = 965;
+        // Piston gap narrows as methane crushes into carbon & solid diamond
+        const crushP = easeInOut(clamp((t - 3.85) / 2.35));
+        const reboundP = easeOutBack(clamp((t - 6.25) / 0.70));
+        const gap = lerp(215, 88, crushP) + reboundP * 85;
+
+        drawGlassCard(ctx, 110, 695, 860, 560, t > 3.8 ? '#F59E0B' : '#38BDF8', easeOutBack(clamp((t - 0.2) / 0.45)));
+        drawPressPlates(ctx, chamberY, gap);
+
+        // Stage 1: Three Methane CH4 hexagons spinning & cracking (t < 5.75s)
+        // Stage 2: Split pure Carbon atoms snapping into blazing faceted Diamonds!
+        const crackP = clamp((t - 4.15) / 1.50);
+        const diaReveal = easeOutBack(clamp((t - 5.45) / 0.65));
+
+        const cols = [320, 540, 760];
+        for (let i = 0; i < 3; i++) {
+          const cx = cols[i];
+          const cy = chamberY + Math.sin(t * 2.5 + i * 2) * (1 - crushP) * 12;
+          if (crackP < 1) {
+            ctx.save();
+            ctx.globalAlpha = clamp(1 - (crackP - 0.78) * 4.5);
+            drawMethaneHexagon(ctx, cx, cy, 86 - i * 4, t * (i % 2 === 0 ? 0.9 : -0.9), crackP);
+            ctx.restore();
+          }
+          if (diaReveal > 0) {
+            const glint = Math.max(0, Math.sin(absT * 7.0 + i * 1.4));
+            drawDiamond(ctx, cx, cy, 74 * clamp(diaReveal, 0, 1.15), Math.sin(t * 2.0 + i) * 0.12, glint);
+            if (t > 5.45 && t < 6.45) {
+              const fp = Math.sin(clamp((t - 5.45) / 1.0) * Math.PI);
+              drawStarFlare(ctx, cx, cy, 82 * fp, '#A5F3FC', fp * 0.85);
+            }
+          }
+        }
+
+        // Chemical stage readout label inside chamber bottom
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 26px Jost, sans-serif';
+        if (t < 4.15) {
+          ctx.fillStyle = '#7DD3FC';
+          ctx.fillText('METHANE GAS (CH₄) · COMPRESSING...', W * 0.5, 1215);
+        } else if (t < 5.55) {
+          ctx.fillStyle = '#FBBF24';
+          ctx.fillText('BONDS SHATTERING -> PURE CARBON CRYSTALLIZING', W * 0.5, 1215);
+        } else {
+          ctx.fillStyle = '#67E8F9';
+          ctx.fillText('SOLID DIAMOND CRYSTALS FORMED!', W * 0.5, 1215);
+        }
+
+        ctx.restore();
+        drawVignette(ctx, 0.25);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

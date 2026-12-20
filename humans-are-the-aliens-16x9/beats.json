@@ -1,0 +1,508 @@
+{
+  "voice": "en-US-AndrewMultilingualNeural",
+  "total_duration": 131.856,
+  "shots": {
+    "s01": {
+      "start": 0.0,
+      "end": 8.441
+    },
+    "s02": {
+      "start": 8.441,
+      "end": 26.198
+    },
+    "s03": {
+      "start": 26.198,
+      "end": 48.622
+    },
+    "s04": {
+      "start": 48.622,
+      "end": 89.459
+    },
+    "s05": {
+      "start": 89.459,
+      "end": 106.929
+    },
+    "s06": {
+      "start": 106.929,
+      "end": 120.476
+    },
+    "s07": {
+      "start": 120.476,
+      "end": 131.856
+    }
+  },
+  "lines": [
+    {
+      "idx": 0,
+      "shot": "s01",
+      "text": "We've spent decades searching the universe for aliens.",
+      "start": 0.45,
+      "end": 3.992,
+      "duration": 3.542
+    },
+    {
+      "idx": 1,
+      "shot": "s01",
+      "text": "But what if the aliens we've been looking for... are us?",
+      "start": 4.342,
+      "end": 7.591,
+      "duration": 3.249
+    },
+    {
+      "idx": 2,
+      "shot": "s02",
+      "text": "It's called panspermia... the idea that life didn't start on Earth.",
+      "start": 8.441,
+      "end": 12.627,
+      "duration": 4.186
+    },
+    {
+      "idx": 3,
+      "shot": "s02",
+      "text": "It may have been born somewhere else, hitched a ride aboard asteroids and comets, and landed here billions of years ago.",
+      "start": 12.977,
+      "end": 19.921,
+      "duration": 6.945
+    },
+    {
+      "idx": 4,
+      "shot": "s02",
+      "text": "It sounds like science fiction, but serious scientists have taken it seriously for over a century.",
+      "start": 20.301,
+      "end": 25.478,
+      "duration": 5.177
+    },
+    {
+      "idx": 5,
+      "shot": "s03",
+      "text": "Swedish chemist Svante Arrhenius proposed it in nineteen oh three.",
+      "start": 26.198,
+      "end": 30.46,
+      "duration": 4.262
+    },
+    {
+      "idx": 6,
+      "shot": "s03",
+      "text": "Astronomer Fred Hoyle and his colleague Chandra Wickramasinghe championed it later.",
+      "start": 30.82,
+      "end": 36.05,
+      "duration": 5.229
+    },
+    {
+      "idx": 7,
+      "shot": "s03",
+      "text": "Even Francis Crick, who co-discovered the structure of DNA, suggested life might have been seeded on purpose.",
+      "start": 36.41,
+      "end": 43.188,
+      "duration": 6.778
+    },
+    {
+      "idx": 8,
+      "shot": "s03",
+      "text": "Most scientists remain skeptical... but the evidence keeps getting stranger.",
+      "start": 43.528,
+      "end": 47.902,
+      "duration": 4.374
+    },
+    {
+      "idx": 9,
+      "shot": "s04",
+      "text": "In nineteen sixty-nine, a meteorite crashed in Murchison, Australia.",
+      "start": 48.622,
+      "end": 53.79,
+      "duration": 5.168
+    },
+    {
+      "idx": 10,
+      "shot": "s04",
+      "text": "Inside were more than seventy amino acids, the building blocks of proteins, and most of them don't even exist in earthly life.",
+      "start": 54.09,
+      "end": 61.9,
+      "duration": 7.81
+    },
+    {
+      "idx": 11,
+      "shot": "s04",
+      "text": "Then NASA's OSIRIS-REx mission brought back dust from asteroid Bennu.",
+      "start": 62.32,
+      "end": 66.679,
+      "duration": 4.359
+    },
+    {
+      "idx": 12,
+      "shot": "s04",
+      "text": "It contained amino acids and all five nucleobases, the letters of our genetic code.",
+      "start": 66.999,
+      "end": 72.994,
+      "duration": 5.995
+    },
+    {
+      "idx": 13,
+      "shot": "s04",
+      "text": "Japan's Hayabusa two found similar ingredients on asteroid Ryugu, including uracil, a key piece of RNA.",
+      "start": 73.394,
+      "end": 81.611,
+      "duration": 8.217
+    },
+    {
+      "idx": 14,
+      "shot": "s04",
+      "text": "The ingredients of life are floating around space... and they've been raining down on Earth for billions of years.",
+      "start": 81.991,
+      "end": 88.709,
+      "duration": 6.718
+    },
+    {
+      "idx": 15,
+      "shot": "s05",
+      "text": "And life is tougher than we thought.",
+      "start": 89.459,
+      "end": 91.091,
+      "duration": 1.632
+    },
+    {
+      "idx": 16,
+      "shot": "s05",
+      "text": "In two thousand seven, tardigrades, tiny microscopic animals, were exposed to the vacuum of open space, and many survived.",
+      "start": 91.391,
+      "end": 100.342,
+      "duration": 8.95
+    },
+    {
+      "idx": 17,
+      "shot": "s05",
+      "text": "So the question isn't whether life could survive a cosmic journey. It's whether it already did.",
+      "start": 100.762,
+      "end": 106.179,
+      "duration": 5.417
+    },
+    {
+      "idx": 18,
+      "shot": "s06",
+      "text": "To be clear, nobody has found living organisms in a meteorite, and panspermia is still unproven.",
+      "start": 106.929,
+      "end": 113.937,
+      "duration": 7.008
+    },
+    {
+      "idx": 19,
+      "shot": "s06",
+      "text": "But finding the ingredients of life out there means we can no longer say we know where it all began.",
+      "start": 114.287,
+      "end": 119.756,
+      "duration": 5.469
+    },
+    {
+      "idx": 20,
+      "shot": "s07",
+      "text": "So maybe we aren't waiting for visitors from another world. Maybe we're their descendants.",
+      "start": 120.476,
+      "end": 124.856,
+      "duration": 4.38
+    },
+    {
+      "idx": 21,
+      "shot": "s07",
+      "text": "Are we the aliens? Do you think life began here, or out there? Tell me in the comments.",
+      "start": 125.276,
+      "end": 130.706,
+      "duration": 5.429
+    }
+  ],
+  "captions": [
+    {
+      "line": 0,
+      "shot": "s01",
+      "start": 0.45,
+      "end": 3.992,
+      "text": "We've spent decades searching the universe for aliens."
+    },
+    {
+      "line": 1,
+      "shot": "s01",
+      "start": 4.342,
+      "end": 7.591,
+      "text": "But what if the aliens we've been looking for... are us?"
+    },
+    {
+      "line": 2,
+      "shot": "s02",
+      "start": 8.441,
+      "end": 12.627,
+      "text": "It's called panspermia\u2014the idea that life didn't start on Earth."
+    },
+    {
+      "line": 3,
+      "shot": "s02",
+      "start": 12.977,
+      "end": 15.154,
+      "text": "It may have been born somewhere else,"
+    },
+    {
+      "line": 3,
+      "shot": "s02",
+      "start": 15.154,
+      "end": 17.685,
+      "text": "hitched a ride aboard asteroids and comets,"
+    },
+    {
+      "line": 3,
+      "shot": "s02",
+      "start": 17.685,
+      "end": 19.921,
+      "text": "and landed here billions of years ago."
+    },
+    {
+      "line": 4,
+      "shot": "s02",
+      "start": 20.301,
+      "end": 21.973,
+      "text": "It sounds like science fiction,"
+    },
+    {
+      "line": 4,
+      "shot": "s02",
+      "start": 21.973,
+      "end": 24.669,
+      "text": "but serious scientists have taken it seriously for"
+    },
+    {
+      "line": 4,
+      "shot": "s02",
+      "start": 24.669,
+      "end": 25.478,
+      "text": "over a century."
+    },
+    {
+      "line": 5,
+      "shot": "s03",
+      "start": 26.198,
+      "end": 30.46,
+      "text": "Swedish chemist Svante Arrhenius proposed it in 1903."
+    },
+    {
+      "line": 6,
+      "shot": "s03",
+      "start": 30.82,
+      "end": 33.818,
+      "text": "Astronomer Fred Hoyle and his colleague Chandra"
+    },
+    {
+      "line": 6,
+      "shot": "s03",
+      "start": 33.818,
+      "end": 36.05,
+      "text": "Wickramasinghe championed it later."
+    },
+    {
+      "line": 7,
+      "shot": "s03",
+      "start": 36.41,
+      "end": 39.799,
+      "text": "Even Francis Crick, who co-discovered the structure of"
+    },
+    {
+      "line": 7,
+      "shot": "s03",
+      "start": 39.799,
+      "end": 43.188,
+      "text": "DNA, suggested life might have been seeded on purpose."
+    },
+    {
+      "line": 8,
+      "shot": "s03",
+      "start": 43.528,
+      "end": 45.569,
+      "text": "Most scientists remain skeptical..."
+    },
+    {
+      "line": 8,
+      "shot": "s03",
+      "start": 45.569,
+      "end": 47.902,
+      "text": "but the evidence keeps getting stranger."
+    },
+    {
+      "line": 9,
+      "shot": "s04",
+      "start": 48.622,
+      "end": 53.79,
+      "text": "In 1969, a meteorite crashed in Murchison, Australia."
+    },
+    {
+      "line": 10,
+      "shot": "s04",
+      "start": 54.09,
+      "end": 56.693,
+      "text": "Inside were more than 70 amino acids,"
+    },
+    {
+      "line": 10,
+      "shot": "s04",
+      "start": 56.693,
+      "end": 58.945,
+      "text": "the building blocks of proteins,"
+    },
+    {
+      "line": 10,
+      "shot": "s04",
+      "start": 58.945,
+      "end": 61.9,
+      "text": "and most don't even exist in earthly life."
+    },
+    {
+      "line": 11,
+      "shot": "s04",
+      "start": 62.32,
+      "end": 66.679,
+      "text": "Then NASA's OSIRIS-REx mission brought back dust from asteroid Bennu."
+    },
+    {
+      "line": 12,
+      "shot": "s04",
+      "start": 66.999,
+      "end": 70.654,
+      "text": "It contained amino acids and all five nucleobases,"
+    },
+    {
+      "line": 12,
+      "shot": "s04",
+      "start": 70.654,
+      "end": 72.994,
+      "text": "the letters of our genetic code."
+    },
+    {
+      "line": 13,
+      "shot": "s04",
+      "start": 73.394,
+      "end": 77.251,
+      "text": "Japan's Hayabusa2 found similar ingredients on"
+    },
+    {
+      "line": 13,
+      "shot": "s04",
+      "start": 77.251,
+      "end": 80.018,
+      "text": "asteroid Ryugu, including uracil,"
+    },
+    {
+      "line": 13,
+      "shot": "s04",
+      "start": 80.018,
+      "end": 81.611,
+      "text": "a key piece of RNA."
+    },
+    {
+      "line": 14,
+      "shot": "s04",
+      "start": 81.991,
+      "end": 85.082,
+      "text": "The ingredients of life are floating around space..."
+    },
+    {
+      "line": 14,
+      "shot": "s04",
+      "start": 85.082,
+      "end": 88.709,
+      "text": "and they've been raining down on Earth for billions of years."
+    },
+    {
+      "line": 15,
+      "shot": "s05",
+      "start": 89.459,
+      "end": 91.091,
+      "text": "And life is tougher than we thought."
+    },
+    {
+      "line": 16,
+      "shot": "s05",
+      "start": 91.391,
+      "end": 95.36,
+      "text": "In 2007, tardigrades, tiny microscopic animals,"
+    },
+    {
+      "line": 16,
+      "shot": "s05",
+      "start": 95.36,
+      "end": 98.822,
+      "text": "were exposed to the vacuum of open space,"
+    },
+    {
+      "line": 16,
+      "shot": "s05",
+      "start": 98.822,
+      "end": 100.342,
+      "text": "and many survived."
+    },
+    {
+      "line": 17,
+      "shot": "s05",
+      "start": 100.762,
+      "end": 103.643,
+      "text": "So the question isn't whether life could survive a"
+    },
+    {
+      "line": 17,
+      "shot": "s05",
+      "start": 103.643,
+      "end": 106.179,
+      "text": "cosmic journey. It's whether it already did."
+    },
+    {
+      "line": 18,
+      "shot": "s06",
+      "start": 106.929,
+      "end": 110.691,
+      "text": "To be clear, nobody has found living organisms in a"
+    },
+    {
+      "line": 18,
+      "shot": "s06",
+      "start": 110.691,
+      "end": 113.937,
+      "text": "meteorite, and panspermia is still unproven."
+    },
+    {
+      "line": 19,
+      "shot": "s06",
+      "start": 114.287,
+      "end": 117.27,
+      "text": "But finding the ingredients of life out there means we"
+    },
+    {
+      "line": 19,
+      "shot": "s06",
+      "start": 117.27,
+      "end": 119.756,
+      "text": "can no longer say we know where it all began."
+    },
+    {
+      "line": 20,
+      "shot": "s07",
+      "start": 120.476,
+      "end": 123.035,
+      "text": "So maybe we aren't waiting for visitors from another"
+    },
+    {
+      "line": 20,
+      "shot": "s07",
+      "start": 123.035,
+      "end": 124.856,
+      "text": "world. Maybe we're their descendants."
+    },
+    {
+      "line": 21,
+      "shot": "s07",
+      "start": 125.276,
+      "end": 128.307,
+      "text": "Are we the aliens? Do you think life began here,"
+    },
+    {
+      "line": 21,
+      "shot": "s07",
+      "start": 128.307,
+      "end": 130.706,
+      "text": "or out there? Tell me in the comments."
+    }
+  ]
+}

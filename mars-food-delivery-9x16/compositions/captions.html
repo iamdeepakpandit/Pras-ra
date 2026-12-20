@@ -1,0 +1,82 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+      font-family: "Inter", sans-serif;
+    }
+    .cap-group {
+      position: absolute;
+      left: 88px;
+      right: 144px;
+      top: 1185px;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      overflow: visible;
+    }
+    .cap-pill {
+      display: inline-block;
+      padding: 12px 26px;
+      border-radius: 18px;
+      background: rgba(5, 7, 12, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+      color: #ffffff;
+      font-family: "Inter", sans-serif;
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+    .cap-hi {
+      color: #fbbf24;
+    }
+  </style>
+
+  <div id="root" data-composition-id="captions" data-width="1080" data-height="1920">
+    <div id="cap-groups"></div>
+  </div>
+
+  <script>
+    const GROUPS = [
+      { s: 0.05, e: 1.73, html: 'What if you ordered <span class="cap-hi">pizza on Mars?</span>' },
+      { s: 1.73, e: 3.81, html: 'Your pizza arrives in <span class="cap-hi">7 months.</span>' },
+      { s: 3.81, e: 6.05, html: 'Cold. <span class="cap-hi">Tip? Still expected.</span>' },
+      { s: 6.05, e: 8.77, html: 'DoorDash charges <span class="cap-hi">$1B for fuel.</span>' },
+      { s: 8.77, e: 10.45, html: 'Pay <span class="cap-hi">$5 for priority,</span>' },
+      { s: 10.45, e: 12.13, html: 'and he still stops <span class="cap-hi">in Ohio.</span>' },
+      { s: 12.13, e: 14.45, html: 'Tracker moves <span class="cap-hi">1 pixel a day.</span>' },
+      { s: 14.45, e: 17.09, html: '<span class="cap-hi">Month 3?</span> Still preparing order.' },
+      { s: 17.09, e: 18.77, html: 'Pizza hits <span class="cap-hi">minus 60.</span>' },
+      { s: 18.93, e: 20.21, html: 'You leave <span class="cap-hi">one star.</span>' },
+      { s: 20.21, e: 23.09, html: '<span class="cap-hi">"My bad,</span> space traffic."' },
+      { s: 23.09, e: 25.41, html: '7 months later, <span class="cap-hi">UberEats texts:</span>' },
+      { s: 25.41, e: 27.09, html: '<span class="cap-hi">Contactless drop</span> complete!' },
+      { s: 27.09, e: 28.61, html: 'Bro. <span class="cap-hi">Wrong planet.</span>' },
+      { s: 28.61, e: 30.29, html: 'Still hungry? <span class="cap-hi">Tip 20%</span>' },
+      { s: 30.29, e: 31.65, html: 'to try again <span class="cap-hi">next year.</span>' },
+    ];
+
+    const host = document.getElementById("cap-groups");
+    const tl = gsap.timeline({ paused: true });
+
+    GROUPS.forEach((g, idx) => {
+      const el = document.createElement("div");
+      el.className = "cap-group";
+      el.id = `cg-${idx}`;
+      el.innerHTML = `<span class="cap-pill">${g.html}</span>`;
+      host.appendChild(el);
+
+      tl.set(el, { visibility: "visible" }, g.s);
+      tl.fromTo(el, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.1, ease: "power2.out" }, g.s);
+      tl.to(el, { opacity: 0, duration: 0.1, ease: "power2.in" }, g.e - 0.1);
+      tl.set(el, { opacity: 0, visibility: "hidden" }, g.e);
+    });
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

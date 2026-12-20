@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shot 5: Kinetic Typography Climax</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #020308; }
+    canvas { width: 1080px; height: 1920px; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_5.png" alt="Plate 5" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 9.00;
+    const bgImg = document.getElementById('bgImg');
+
+    
+function drawCard(ctx, text, subtext, x, y, accentColor) {
+  ctx.save();
+  ctx.translate(x, y);
+  const pillW = 920;
+  const pillH = subtext ? 130 : 90;
+
+  ctx.fillStyle = 'rgba(10, 14, 24, 0.88)';
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 20);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 36px "Arial Black", sans-serif';
+  ctx.fillText(text, 0, subtext ? -10 : 12);
+
+  if (subtext) {
+    ctx.fillStyle = accentColor || '#38bdf8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(subtext, 0, 34);
+  }
+  ctx.restore();
+}
+
+
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          // Camera slowly orbits upward
+          const scale = 1.0 + (t / DURATION) * 0.05;
+          ctx.save();
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(scale, scale);
+          ctx.drawImage(bgImg, -W / 2, -H / 2, W, H);
+          ctx.restore();
+        }
+
+        // Dynamic Shimmering Auroral Wave across Earth
+        ctx.save();
+        ctx.fillStyle = 'rgba(239, 68, 68, ' + (0.15 + 0.08 * Math.sin(t * 3)) + ')';
+        ctx.beginPath();
+        ctx.ellipse(W / 2, 1000, 520, 240, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 3 Kinetic Typography Beat Cards
+        // Card 1: 0.0s - 3.0s
+        if (t < 3.0) {
+          drawCard(ctx, "CIVILIZATION IN THE DARK", "EVERY 150 YEARS, A SUPER-FLARE STRIKES", W / 2, 700, '#ef4444');
+        }
+        // Card 2: 3.0s - 6.0s
+        else if (t < 6.0) {
+          drawCard(ctx, "10 YEARS TO REBUILD THE GRID", "REPLACEMENT TRANSFORMERS TAKE YEARS TO MANUFACTURE", W / 2, 700, '#f59e0b');
+        }
+        // Card 3: 6.0s - 9.0s (Final Call to Action)
+        else {
+          drawCard(ctx, "WE ARE 40 YEARS OVERDUE!", "SUBSCRIBE • STAY CURIOUS • PREPARE", W / 2, 700, '#38bdf8');
+        }
+
+        // Permanent Bottom Outro HUD
+        drawCard(ctx, "SOLAR STORM RECOVERY HORIZON", "PREDICTION WINDOW: NOW", W / 2, 1680, '#38bdf8');
+      }
+    };
+  </script>
+</body>
+</html>

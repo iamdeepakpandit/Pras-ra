@@ -1,0 +1,120 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: transparent;
+      font-family: "Inter", sans-serif;
+    }
+    .s04-temp-pill {
+      position: absolute;
+      left: 88px;
+      right: 144px;
+      top: 265px;
+      padding: 16px 28px;
+      border-radius: 999px;
+      background: rgba(12, 24, 42, 0.92);
+      border: 3px solid #38bdf8;
+      color: #7dd3fc;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 36px;
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.45);
+    }
+    .s04-rocket-badge {
+      position: absolute;
+      left: 110px;
+      top: 390px;
+      font-size: 86px;
+      filter: drop-shadow(0 12px 28px rgba(255, 120, 40, 0.75));
+    }
+    .s04-review-modal {
+      position: absolute;
+      left: 88px;
+      right: 144px;
+      top: 520px;
+      border-radius: 34px;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 34px;
+      box-shadow: 0 36px 90px rgba(0, 0, 0, 0.92);
+      border: 4px solid #ef4444;
+    }
+    .s04-rev-hdr {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 800;
+      color: #dc2626;
+      margin-bottom: 10px;
+    }
+    .s04-stars {
+      font-size: 66px;
+      letter-spacing: 6px;
+      margin-bottom: 12px;
+      color: #cbd5e1;
+    }
+    .s04-star-lit {
+      color: #f59e0b;
+    }
+    .s04-rev-body {
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: #0f172a;
+    }
+    .s04-reply-bubble {
+      position: absolute;
+      left: 88px;
+      right: 144px;
+      top: 905px;
+      border-radius: 28px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid #475569;
+      padding: 26px 30px;
+      color: #f8fafc;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+    .s04-reply-who {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-bottom: 8px;
+    }
+    .s04-reply-txt {
+      font-size: 36px;
+      font-weight: 800;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s04" data-width="1080" data-height="1920">
+    <div id="s04-temp" class="s04-temp-pill">❄️ PIZZA TEMP: -60°C</div>
+    <div id="s04-rocket" class="s04-rocket-badge" data-layout-ignore="true">🚀🍕</div>
+
+    <div id="s04-modal" class="s04-review-modal">
+      <div class="s04-rev-hdr">RATE YOUR DELIVERY</div>
+      <div class="s04-stars"><span class="s04-star-lit">★</span>☆☆☆☆</div>
+      <div class="s04-rev-body">"Frozen solid. 1 star."</div>
+    </div>
+
+    <div id="s04-reply" class="s04-reply-bubble">
+      <div class="s04-reply-who">DRIVER • CHAD</div>
+      <div class="s04-reply-txt">"My bad, space traffic 💀"</div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s04-temp", { scale: 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.24, ease: "back.out(1.7)" }, 0.35);
+    tl.fromTo("#s04-rocket", { x: -80, y: 40, rotate: 18 }, { x: 640, y: -90, rotate: 8, duration: 5.8, ease: "none" }, 0);
+    // "You leave one star." (~17.3s global = 1.9s local)
+    tl.fromTo("#s04-modal", { scale: 0.72, opacity: 0, y: 24 }, { scale: 1, opacity: 1, y: 0, duration: 0.24, ease: "back.out(1.8)" }, 1.85);
+    // "My bad, space traffic." (~19.5s global = 4.1s local)
+    tl.fromTo("#s04-reply", { x: 50, opacity: 0 }, { x: 0, opacity: 1, duration: 0.24, ease: "power3.out" }, 3.85);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["s04"] = tl;
+  </script>
+</template>

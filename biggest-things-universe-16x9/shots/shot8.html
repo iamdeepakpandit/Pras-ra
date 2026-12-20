@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 800; }
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #000000; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const S = window.SCALE;
+const SH = S.BEATS.shots.s08;
+
+const imgObsUniv = new Image();
+imgObsUniv.src = '../assets/images/anim_observable_universe.jpg';
+const imgGalileo = new Image();
+imgGalileo.src = '../assets/sprites/galileo_earth_roll.jpg';
+
+window.film = {
+  ready: false,
+  async init() {
+    await Promise.all([imgObsUniv, imgGalileo].map(im => new Promise(res => {
+      if (im.complete) return res();
+      im.onload = res; im.onerror = res;
+    })));
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SH.start + t;
+    const dur = SH.end - SH.start;
+
+    // Lines in s08:
+    // 19: 123.07 -> 127.49 "Beyond it, the universe may go on far further, maybe forever."
+    // 20: 127.84 -> 131.69 "So next time your problems feel huge, remember this dot."
+    // 21: 132.17 -> 134.86 "What part of this blew your mind most? Tell me in the comments."
+
+    // Phase 1 (0..4.5s): Observable Universe sphere shrinks into distance ("...maybe forever.")
+    // Phase 2 (4.5..12.9s): Rapid reverent transition back to tiny Pale Blue Dot Earth on pure black + "Still think you're small?"
+
+    const tShrinkUniv = S.easeInOutCubic(S.invlerp(0.0, 4.3, t));
+    const tDotReveal  = S.easeOutCubic(S.invlerp(4.4, 6.2, t));
+    const tTitleIn    = S.smoothstep(5.6, 6.8, t);
+
+    S.drawCleanBlackBg(ctx, absT, {
+      zoom: t < 4.4 ? (1.0 - tShrinkUniv * 0.45) : (1.0 + tDotReveal * 0.15),
+      stars: t < 4.5 ? 0.65 * (1 - tShrinkUniv * 0.6) : 0.72 * tDotReveal
+    });
+
+    // Phase 1: Observable Universe shrinking away into endless uncharted black void
+    if (t < 4.6) {
+      const sc = S.lerp(0.90, 0.08, tShrinkUniv);
+      const univA = 1.0 - S.smoothstep(3.8, 4.5, t);
+      if (imgObsUniv.complete && imgObsUniv.naturalWidth && univA > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = univA;
+        const dw = S.W * sc;
+        const dh = S.H * sc;
+        ctx.drawImage(imgObsUniv, (S.W - dw) * 0.5, (S.H - dh) * 0.47, dw, dh);
+        ctx.restore();
+      }
+      const infA = S.smoothstep(0.6, 1.5, t) * (1.0 - S.smoothstep(3.4, 4.3, t));
+      S.drawScaleStamp(ctx, S.W * 0.5, 195, '∞ BEYOND', 'UNCHARTED UNIVERSE', 'POSSIBLY INFINITE', '#A78BFA', infA, 'center');
+    }
+
+    // Phase 2: Pale Blue Dot Earth returning cleanly on pure black ("remember this dot.")
+    if (t >= 4.2) {
+      const ex = S.W * 0.5;
+      const ey = 515;
+      const dotR = S.lerp(4, 15, tDotReveal);
+
+      ctx.save();
+      ctx.globalAlpha = tDotReveal;
+
+      // Subtle concentric ping around tiny blue Earth dot
+      const ringR = dotR + 22 + Math.sin(t * 2.4) * 5;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(ex, ey, ringR, 0, Math.PI * 2); ctx.stroke();
+
+      S.drawEarth3D(ctx, ex, ey, dotR, absT, { spin: t * 0.25 });
+
+      ctx.font = '700 16px Jost, sans-serif';
+      ctx.fillStyle = '#7DD3FC';
+      ctx.textAlign = 'center';
+      ctx.fillText('YOU ARE HERE', ex, ey + ringR + 28);
+      ctx.restore();
+    }
+
+    // Clean Iconic Closing Statement above the Pale Blue Dot
+    if (tTitleIn > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = tTitleIn;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      ctx.font = '800 66px Jost, sans-serif';
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.35)';
+      ctx.shadowBlur = 28;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText("STILL THINK YOU'RE SMALL?", S.W * 0.5, 235);
+      ctx.shadowColor = 'transparent';
+
+      const subA = S.smoothstep(8.4, 9.4, t);
+      ctx.globalAlpha = tTitleIn * subA;
+      ctx.font = '600 22px Jost, sans-serif';
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillText('WHICH SCALE BLEW YOUR MIND MOST? · SHARE IN COMMENTS', S.W * 0.5, 305);
+      ctx.restore();
+    }
+
+    S.drawFilmGrain(ctx, absT, 0.016);
+    S.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

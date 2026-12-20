@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-lab" src="../assets/images/scene6a_meteorite_lab.jpg" style="display:none" />
+<img id="img-origin" src="../assets/images/scene6b_cosmic_origin.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s06.start;
+const SHOT_DUR = D.BEATS.shots.s06.end - SHOT_START;
+const L19 = D.BEATS.lines[19].start - SHOT_START; // ~7.358s: "...finding the ingredients of life out there..."
+
+const imgLab = document.getElementById('img-lab');
+const imgOrigin = document.getElementById('img-origin');
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    D.drawCosmicNoirBg(ctx, absT, { driftX: -t * 10, driftY: -t * 2, nebula: 0.9, grid: 0.02, bokeh: 0.8 });
+
+    // =========================================================================
+    // SCENE 6A (0 -> L19): Meteorite Cleanroom Microscopy Scan ("nobody has found living organisms")
+    // =========================================================================
+    const labAlpha = 1.0 - D.smoothstep(L19 - 0.65, L19 + 0.55, t);
+    if (labAlpha > 0.01) {
+      D.drawRealSceneBg(ctx, imgLab, t, {
+        alpha: labAlpha * 0.95,
+        scale: D.lerp(1.03, 1.14, D.invlerp(0, L19 + 0.4, t)),
+        panX: D.lerp(14, -18, D.invlerp(0, L19, t)),
+        tint: 'rgba(2, 6, 16, 0.22)'
+      });
+
+      // Sweeping optical laser scan plane across the meteorite chondrules
+      const scanX = D.lerp(660, 1260, 0.5 + 0.5 * Math.sin(t * 1.45 - 0.9));
+      ctx.save();
+      ctx.globalAlpha = labAlpha;
+      const beamG = ctx.createLinearGradient(scanX - 70, 0, scanX + 70, 0);
+      beamG.addColorStop(0.0, 'rgba(56, 189, 248, 0)');
+      beamG.addColorStop(0.5, 'rgba(56, 189, 248, 0.34)');
+      beamG.addColorStop(1.0, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = beamG;
+      ctx.fillRect(scanX - 70, 390, 140, 390);
+
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(scanX, 410); ctx.lineTo(scanX, 760); ctx.stroke();
+
+      // Concentric analytical optical reticle centered on meteorite wafer
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([8, 10]);
+      ctx.beginPath(); ctx.arc(960, 585, 195 + Math.sin(t * 2) * 8, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      D.drawShortBadge(ctx, 'NO LIVING ORGANISMS', 'PANSPERMIA UNPROVEN', D.W * 0.5, 865, labAlpha, { accent: '#F59E0B' });
+    }
+
+    // =========================================================================
+    // SCENE 6B (L19 -> SHOT_DUR): Vast Cosmic Nebula & Protoplanetary Origin Question
+    // =========================================================================
+    const orgAlpha = D.smoothstep(L19 - 0.55, L19 + 0.65, t);
+    if (orgAlpha > 0.01) {
+      const tp = Math.max(0, t - L19);
+      D.drawRealSceneBg(ctx, imgOrigin, tp, {
+        alpha: orgAlpha * 0.96,
+        scale: D.lerp(1.02, 1.15, D.invlerp(L19 - 0.5, SHOT_DUR, t)),
+        panY: D.lerp(16, -20, D.invlerp(L19, SHOT_DUR, t)),
+        tint: 'rgba(2, 6, 16, 0.24)'
+      });
+
+      // Shimmering holographic orbital rings + glowing '?' centered amidst cosmic pillars
+      const qScale = D.easeOutBack(D.invlerp(L19 - 0.1, L19 + 0.9, t));
+      const qY = 390 + Math.sin(t * 1.8) * 10;
+      ctx.save();
+      ctx.globalAlpha = orgAlpha;
+      ctx.translate(D.W * 0.5, qY);
+      ctx.scale(qScale, qScale);
+
+      const qg = ctx.createRadialGradient(0, 0, 16, 0, 0, 220);
+      qg.addColorStop(0.0, 'rgba(56, 189, 248, 0.42)');
+      qg.addColorStop(0.55, 'rgba(251, 191, 36, 0.18)');
+      qg.addColorStop(1.0, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = qg;
+      ctx.beginPath(); ctx.arc(0, 0, 220, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.35)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(0, 48, 220, 56, -0.06, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.90)';
+      ctx.shadowBlur = 40;
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 220px Jost, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('?', 0, 0);
+      ctx.restore();
+
+      D.drawShortBadge(ctx, 'ORIGIN UNKNOWN', 'LIFE’S INGREDIENTS ACROSS SPACE', D.W * 0.5, 865, orgAlpha, { accent: '#38BDF8' });
+    }
+
+    D.drawDocCaption(ctx, absT);
+    D.drawFilmGrain(ctx, absT, 0.022);
+  }
+};
+</script>
+</body>
+</html>

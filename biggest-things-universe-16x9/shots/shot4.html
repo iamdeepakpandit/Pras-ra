@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 800; }
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #000000; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const S = window.SCALE;
+const SH = S.BEATS.shots.s04;
+
+const imgEsaMW = new Image();
+imgEsaMW.src = '../assets/sprites/esa_milkyway_zoomout.jpg';
+const imgHstPull = new Image();
+imgHstPull.src = '../assets/sprites/hst_galaxy_pullback.jpg';
+
+window.film = {
+  ready: false,
+  async init() {
+    await Promise.all([imgEsaMW, imgHstPull].map(im => new Promise(res => {
+      if (im.complete) return res();
+      im.onload = res; im.onerror = res;
+    })));
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SH.start + t;
+    const dur = SH.end - SH.start;
+
+    // Lines in s04:
+    // 10: 56.50 -> 66.22 "And that giant star? It's one speck in our galaxy, the Milky Way..."
+    // 11: 66.64 -> 71.06 "Even at the speed of light, crossing it would take you 100,000 years."
+
+    const tZoomFull = S.easeInOutCubic(S.invlerp(0.6, 8.2, t));
+    const tOutShrink = S.easeInOutCubic(S.invlerp(dur - 2.4, dur, t));
+
+    S.drawCleanBlackBg(ctx, absT, {
+      zoom: 1.0 - tZoomFull * 0.25 - tOutShrink * 0.2,
+      stars: 0.82
+    });
+
+    // Center-to-left continuous slide near end so Milky Way sets up cleanly beside IC 1101!
+    const galX = S.lerp(960, 340, tOutShrink);
+    const galY = 490;
+    const galRx = S.lerp(130, 460, tZoomFull) * S.lerp(1.0, 0.20, tOutShrink);
+    const galRy = galRx * 0.56;
+
+    // Full-bleed feathered REAL ESA Milky Way zoom-out clip seamlessly melting into pitch black
+    const esaProg = S.clamp(t / 10.5, 0, 1);
+    const esaAlpha = S.smoothstep(0.0, 1.2, t) * (1.0 - S.smoothstep(9.2, 11.5, t)) * 0.85;
+    if (esaAlpha > 0.02) {
+      S.drawVideoSprite(ctx, imgEsaMW, 6, 5, 30, esaProg, 280, 75, 1360, 765, {
+        alpha: esaAlpha,
+        blend: 'screen',
+        zoom: 1.05
+      });
+      // Soft radial melt to #000000 so zero rectangular or circular border ever shows!
+      ctx.save();
+      const feather = ctx.createRadialGradient(960, 460, 210, 960, 460, 620);
+      feather.addColorStop(0.0, 'rgba(0,0,0,0)');
+      feather.addColorStop(0.62, 'rgba(0,0,0,0.45)');
+      feather.addColorStop(1.0, 'rgba(0,0,0,1.0)');
+      ctx.fillStyle = feather;
+      ctx.fillRect(0, 0, S.W, S.H);
+      ctx.restore();
+    }
+
+    // Procedural crisp 3D spiral Milky Way smoothly rising into focus and shrinking for next comparison
+    const mwProcA = S.smoothstep(4.2, 7.2, t);
+    S.drawSpiralGalaxy(ctx, galX, galY, galRx, galRy, -0.3, absT, {
+      alpha: mwProcA,
+      spinSpeed: 0.06
+    });
+
+    // Orion Spur location pinpoint where VY Canis Majoris & Sun live
+    const speckA = S.smoothstep(0.0, 0.6, t) * (1.0 - S.smoothstep(7.5, 9.5, t));
+    if (speckA > 0.02) {
+      const sx = galX - galRx * 0.34;
+      const sy = galY + galRy * 0.22;
+      ctx.save();
+      ctx.globalAlpha = speckA;
+      ctx.strokeStyle = '#FB923C';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sx, sy, 14 + Math.sin(t * 5) * 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(sx, sy, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '700 16px Jost, sans-serif';
+      ctx.fillStyle = '#FDBA74';
+      ctx.textAlign = 'center';
+      ctx.fillText('VY CANIS MAJORIS (1 SPECK)', sx, sy + 32);
+      ctx.restore();
+    }
+
+    // Light-beam diameter sweep ("crossing it would take you 100,000 years")
+    const beamProg = S.invlerp(9.6, dur - 2.3, t);
+    if (beamProg > 0.02 && tOutShrink < 0.35) {
+      const bAlpha = S.smoothstep(9.6, 10.2, t) * (1.0 - S.smoothstep(dur - 2.4, dur - 1.5, t));
+      const xStart = galX - galRx * 0.92;
+      const xEnd = S.lerp(xStart, galX + galRx * 0.92, Math.min(1, beamProg * 1.15));
+      ctx.save();
+      ctx.globalAlpha = bAlpha;
+      const bg = ctx.createLinearGradient(xStart, galY, xEnd, galY);
+      bg.addColorStop(0.0, 'rgba(56, 189, 248, 0.15)');
+      bg.addColorStop(0.85, '#38BDF8');
+      bg.addColorStop(1.0, '#FFFFFF');
+      ctx.strokeStyle = bg;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(xStart, galY); ctx.lineTo(xEnd, galY); ctx.stroke();
+
+      const headGlow = ctx.createRadialGradient(xEnd, galY, 0, xEnd, galY, 24);
+      headGlow.addColorStop(0, '#FFFFFF');
+      headGlow.addColorStop(0.4, '#38BDF8');
+      headGlow.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = headGlow;
+      ctx.beginPath(); ctx.arc(xEnd, galY, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Clean prominent scale numbers on upper-left
+    const st1A = S.smoothstep(1.2, 2.2, t) * (1.0 - S.smoothstep(dur - 1.5, dur - 0.5, t));
+    S.drawScaleStamp(ctx, 110, 185, '100,000 LIGHT-YEARS', 'THE MILKY WAY GALAXY',
+      t > 9.6 ? '100,000 YEARS EVEN AT LIGHT SPEED' : 'HUNDREDS OF BILLIONS OF STARS',
+      '#38BDF8', st1A, 'left');
+
+    // Clean Hubble / ESA galaxy pullback PiP card on bottom-right
+    const pipA = S.smoothstep(7.2, 8.2, t) * (1.0 - S.smoothstep(dur - 1.6, dur - 0.6, t));
+    S.drawRealClipCard(ctx, 1410, 560, 400, 225, imgHstPull,
+      'ESA/HUBBLE · MILKY WAY SCALE PULLBACK', '#38BDF8', pipA,
+      { cols: 6, rows: 4, frames: 24, zoom: 1.04 }, S.invlerp(6.8, dur, t));
+
+    S.drawFilmGrain(ctx, absT, 0.016);
+    S.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

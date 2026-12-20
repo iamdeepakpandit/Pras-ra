@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 800; }
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #000000; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const S = window.SCALE;
+const SH = S.BEATS.shots.s03;
+
+const imgSdoSpin = new Image();
+imgSdoSpin.src = '../assets/sprites/sdo_sun_spin.jpg';
+const imgVY = new Image();
+imgVY.src = '../assets/images/vy_canis_majoris_real.jpg';
+
+window.film = {
+  ready: false,
+  async init() {
+    await Promise.all([imgSdoSpin, imgVY].map(im => new Promise(res => {
+      if (im.complete) return res();
+      im.onload = res; im.onerror = res;
+    })));
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SH.start + t;
+    const dur = SH.end - SH.start;
+
+    // Lines inside s03:
+    // 5: 27.42->35.12 "But the Sun is just an average star. Meet VY Canis Majoris..."
+    // 6: 35.47->39.72 "...roughly 1,400 times wider than our Sun."
+    // 7: 40.04->45.77 "...swallow everything out to the orbit of Saturn."
+    // 8: 46.15->50.90 "Light... circles our Sun in 15 seconds."
+    // 9: 51.20->55.72 "Around this star, it would take about 6 hours."
+
+    const tEnterVY = S.easeOutCubic(S.invlerp(2.2, 6.2, t));
+    const tSaturn  = S.smoothstep(12.2, 13.6, t) * (1.0 - S.smoothstep(18.6, 19.6, t));
+    const tRace    = S.smoothstep(18.5, 19.6, t);
+    const tZoomOut = S.easeInOutCubic(S.invlerp(dur - 2.3, dur, t));
+
+    S.drawCleanBlackBg(ctx, absT, {
+      zoom: 1.0 - tEnterVY * 0.14 - tZoomOut * 0.25,
+      stars: 0.85,
+      driftX: -t * 1.4
+    });
+
+    // Sun starts from s02 ending (x=380, r=54) -> stays on left (x=340, r=14px normally, enlarges briefly to r=56 during light-speed race so viewer sees its 15s photon clearly!)
+    const sunFocusZoom = tRace * (1.0 - tZoomOut);
+    const sunX = S.lerp(380, 320, tEnterVY) + tZoomOut * 640;
+    const sunY = 495;
+    const sunR = S.lerp(54, 15, tEnterVY) * (1 - sunFocusZoom * 0.0) + sunFocusZoom * 42;
+    const sunFinalR = sunR * (1 - tZoomOut * 0.82);
+
+    // VY Canis Majoris colossal red hypergiant swoops in from right -> (1180, 495), r=365px -> shrinks to tiny dot center (960, 495) at tZoomOut!
+    const vyX = S.lerp(2450, 1190, tEnterVY) - tZoomOut * 230;
+    const vyY = 495;
+    const vyR = S.lerp(365, 5, tZoomOut);
+
+    if (tEnterVY > 0.01) {
+      S.drawStarSphere(ctx, vyX, vyY, vyR, absT, {
+        isHypergiant: true,
+        sdoImg: imgSdoSpin,
+        sdoProg: ((t * 0.025) % 1.0),
+        alpha: tEnterVY
+      });
+
+      // Saturn Orbit Comparison ("swallow everything out to the orbit of Saturn")
+      if (tSaturn > 0.02 && tZoomOut < 0.15) {
+        S.drawSaturnOrbit(ctx, vyX, vyY, vyR * 1.06, vyR * 0.36, -0.35 + (t - 12.2) * 0.28, tSaturn);
+      }
+
+      // Speed-of-Light Photon Race ("15 seconds" vs "6 hours")
+      if (tRace > 0.02 && tZoomOut < 0.25) {
+        const fastAngle = (t - 18.8) * 3.4; // whips fast around Sun!
+        const slowAngle = -1.2 + (t - 18.8) * 0.19; // crawls steadily across VY Canis Majoris!
+        S.drawPhotonRace(ctx, sunX, sunY, sunFinalR, fastAngle, '15 SECONDS (OUR SUN)', '#67E8F9', tRace * (1 - tZoomOut * 2));
+        S.drawPhotonRace(ctx, vyX, vyY, vyR, slowAngle, '~6 HOURS AROUND VY CANIS MAJORIS', '#FDBA74', tRace * (1 - tZoomOut * 2));
+      }
+    }
+
+    // Draw Our Sun cleanly on the left (until absorbed by zoomout)
+    if (sunFinalR > 1.2 && tZoomOut < 0.85) {
+      S.drawStarSphere(ctx, sunX, sunY, sunFinalR, absT, {
+        isHypergiant: false,
+        sdoImg: imgSdoSpin,
+        sdoProg: ((t * 0.07) % 1.0),
+        alpha: 1.0 - tZoomOut
+      });
+      if (tEnterVY > 0.45 && tZoomOut < 0.3 && tRace < 0.5) {
+        ctx.save();
+        ctx.globalAlpha = S.smoothstep(3.5, 4.5, t) * (1 - tZoomOut);
+        ctx.font = '700 17px Jost, sans-serif';
+        ctx.fillStyle = '#FACC15';
+        ctx.textAlign = 'center';
+        ctx.fillText('OUR SUN', sunX, sunY - sunFinalR - 22);
+        ctx.restore();
+      }
+    }
+
+    // Bracket "1,400x WIDER"
+    const brkA = S.smoothstep(5.5, 6.5, t) * (1.0 - S.smoothstep(12.2, 13.0, t));
+    if (brkA > 0.02) {
+      S.drawScaleBracket(ctx, sunX, sunY, sunFinalR, vyX, vyY, vyR, '1,400× SUN DIAMETER', '#FB923C', brkA);
+    }
+
+    // Clean prominent screenshot numbers on upper-left quadrant
+    const st1A = S.smoothstep(3.2, 4.2, t) * (1.0 - S.smoothstep(12.2, 13.0, t));
+    S.drawScaleStamp(ctx, 110, 195, '1,400× SUN', 'VY CANIS MAJORIS', 'RED HYPERGIANT · 3,000 LY AWAY', '#FB923C', st1A, 'left');
+
+    const st2A = S.smoothstep(12.8, 13.7, t) * (1.0 - S.smoothstep(18.6, 19.4, t));
+    S.drawScaleStamp(ctx, 110, 195, '9.5 AU RADIUS', 'SATURN ORBIT', 'WOULD SWALLOW SATURN COMPLETELY', '#FDE047', st2A, 'left');
+
+    const st3A = S.smoothstep(19.0, 19.9, t) * (1.0 - S.smoothstep(dur - 2.0, dur - 0.8, t));
+    S.drawScaleStamp(ctx, 110, 195, '15s vs 6 HRS', 'SPEED OF LIGHT TEST', '1,440× LONGER LIGHT TRANSIT', '#67E8F9', st3A, 'left');
+
+    // Real Hubble VY Canis Majoris ejecta photo inset at left-bottom (vanishes cleanly before light-speed focus)
+    const hubA = S.smoothstep(3.8, 4.8, t) * (1.0 - S.smoothstep(17.5, 18.8, t));
+    S.drawRealClipCard(ctx, 110, 598, 330, 224, imgVY,
+      'HUBBLE TELESCOPE · VY CANIS MAJORIS', '#FB923C', hubA);
+
+    S.drawFilmGrain(ctx, absT, 0.016);
+    S.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

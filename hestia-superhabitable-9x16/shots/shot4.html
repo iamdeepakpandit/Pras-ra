@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Scene 4 - Skybridge Scientist Finale</title>
+<style>
+  @font-face {
+    font-family: 'Jost';
+    src: url('../assets/fonts/Jost.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #02050c; }
+  canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+</style>
+</head>
+<body>
+<canvas id="gl" width="1080" height="1920"></canvas>
+<canvas id="hud" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from '../assets/lib/three.module.js';
+import * as S from './shared.js';
+
+const { W, H, BEATS, clamp, lerp, invlerp, smoothstep, easeOutCubic, easeInOutCubic, hash } = S;
+const SHOT_START = BEATS.shots["s04"].start;
+const SHOT_DUR = BEATS.shots["s04"].end - BEATS.shots["s04"].start;
+
+const glCanvas = document.getElementById('gl');
+const hudCanvas = document.getElementById('hud');
+const ctx = hudCanvas.getContext('2d');
+
+const renderer = new THREE.WebGLRenderer({
+  canvas: glCanvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: true
+});
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(44, W / H, 0.08, 260);
+scene.add(camera);
+
+const LOADED_TEX = [];
+function loadImgTex(url) {
+  const texLoader = new THREE.TextureLoader();
+  const tex = texLoader.load(url);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  LOADED_TEX.push(new Promise(res => {
+    const im = new Image();
+    im.onload = () => res();
+    im.onerror = () => res();
+    im.src = url;
+  }));
+  return tex;
+}
+
+
+scene.background = loadImgTex('../assets/images/nebula_bg.jpg');
+scene.fog = new THREE.FogExp2(0x030714, 0.012);
+
+// Rich 3-Point Cel-Toon Lighting on Skybridge Scientist
+const hemi = new THREE.HemisphereLight(0xB8D8FF, 0x1D284E, 1.35);
+scene.add(hemi);
+const keyLight = new THREE.DirectionalLight(0xFFF3DB, 1.85);
+keyLight.position.set(2.6, 5.2, 5.6);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x34D399, 1.15);
+rimLight.position.set(-4.0, 2.6, -2.8);
+scene.add(rimLight);
+const bridgeGlow = new THREE.PointLight(0x2DD4BF, 1.6, 10);
+bridgeGlow.position.set(0, 1.2, 1.0);
+scene.add(bridgeGlow);
+
+const stars = S.createStarfield(THREE, 1250, 14, 85);
+scene.add(stars);
+
+// Sleek Glass Skybridge extending forward toward viewer
+const bridge = new THREE.Mesh(
+  new THREE.BoxGeometry(1.75, 0.09, 9.5),
+  new THREE.MeshStandardMaterial({ color: 0x0C1C38, metalness: 0.75, roughness: 0.16 })
+);
+bridge.position.set(0, -0.045, -1.0);
+scene.add(bridge);
+
+[-0.86, 0.86].forEach(bx => {
+  const trim = new THREE.Mesh(
+    new THREE.BoxGeometry(0.045, 0.06, 9.5),
+    new THREE.MeshBasicMaterial({ color: 0x38BDF8 })
+  );
+  trim.position.set(bx, 0.012, -1.0);
+  scene.add(trim);
+});
+
+// Upgraded Cel-Toon Skybridge Scientist
+const scientist = S.createHumanRig(THREE, { role: 'scientist', withTablet: false });
+scene.add(scientist.root);
+
+// Spinning Earth (9M species) vs Bioluminescent Hestia (300M+ species) — cleanly inside frame margins!
+const earth = S.createPlanet(THREE, 0.44, 'earth', 11);
+earth.position.set(-0.78, 2.08, -0.35);
+scene.add(earth);
+
+const hestia = S.createPlanet(THREE, 0.64, 'hestia', 29);
+hestia.position.set(0.74, 2.12, -0.25);
+scene.add(hestia);
+
+function makeBioSwarm(THREE, radius, count, colHex) {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const phi = Math.acos(1 - 2 * hash(i * 4.7));
+    const th = hash(i * 9.3) * Math.PI * 2;
+    const r = radius * (1.16 + hash(i * 2.3) * 0.34);
+    pos[i*3]   = Math.sin(phi) * Math.cos(th) * r;
+    pos[i*3+1] = Math.cos(phi) * r;
+    pos[i*3+2] = Math.sin(phi) * Math.sin(th) * r;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  return new THREE.Points(geo, new THREE.PointsMaterial({ color: colHex, size: 0.046, transparent: true, opacity: 0.90 }));
+}
+const earthSwarm = makeBioSwarm(THREE, 0.48, 38, 0xFBBF24);
+earth.add(earthSwarm);
+const hestiaSwarm = makeBioSwarm(THREE, 0.72, 360, 0x34D399);
+hestia.add(hestiaSwarm);
+
+function drawBioCounter(ctx, t) {
+  const a = smoothstep(0.45, 1.0, t) * (1 - smoothstep(SHOT_DUR - 0.85, SHOT_DUR - 0.15, t));
+  if (a <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  const pw = 880, px = (W - pw) / 2, py = 1235;
+  ctx.fillStyle = 'rgba(4,10,24,0.82)';
+  ctx.strokeStyle = 'rgba(52,211,153,0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(px, py, pw, 155, 22); ctx.fill(); ctx.stroke();
+
+  const roll = easeOutCubic(clamp((t - 0.5) / 2.6, 0, 1));
+  const eVal = Math.round(roll * 9);
+  const hVal = Math.round(roll * 300);
+
+  // Left: Earth 9M
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FBBF24';
+  ctx.font = '700 22px "Jost", sans-serif';
+  ctx.fillText('EARTH BIODIVERSITY', px + 34, py + 44);
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = '800 44px "Jost", sans-serif';
+  ctx.fillText(`~${eVal}M SPECIES`, px + 34, py + 96);
+
+  // Right: Hestia 300M+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#34D399';
+  ctx.font = '700 22px "Jost", sans-serif';
+  ctx.fillText('HESTIA ESTIMATE', px + pw - 34, py + 44);
+  ctx.fillStyle = '#34D399';
+  ctx.font = '800 44px "Jost", sans-serif';
+  ctx.fillText(`${hVal}M+ SPECIES`, px + pw - 34, py + 96);
+
+  // Comparison track bar
+  const trackW = pw - 68;
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.beginPath(); ctx.roundRect(px + 34, py + 118, trackW, 14, 7); ctx.fill();
+  ctx.fillStyle = '#34D399';
+  ctx.beginPath(); ctx.roundRect(px + 34, py + 118, trackW * roll, 14, 7); ctx.fill();
+  ctx.fillStyle = '#FBBF24';
+  ctx.beginPath(); ctx.roundRect(px + 34, py + 118, Math.max(12, trackW * 0.045 * roll), 14, 7); ctx.fill();
+
+  ctx.restore();
+}
+
+function renderAt(t, absT, sp) {
+  earth.userData.surf.rotation.y = t * 0.26;
+  earth.userData.clouds.rotation.y = t * 0.34;
+  earthSwarm.rotation.y = -t * 0.18;
+  hestia.userData.surf.rotation.y = t * 0.28 + 0.8;
+  hestia.userData.clouds.rotation.y = t * 0.36;
+  hestiaSwarm.rotation.y = -t * 0.22;
+  stars.rotation.y = t * 0.012;
+
+  // Deterministic Skybridge Walk (0.0 -> 2.1s) -> Earth gaze -> Hestia gaze -> Wide Awe Finale!
+  const walkP = smoothstep(0.0, 2.1, t);
+  const isWalking = walkP < 0.98 ? (1 - smoothstep(1.75, 2.1, t)) : 0.0;
+  scientist.root.position.set(0.0, 0, lerp(-1.15, 0.56, easeOutCubic(walkP)));
+
+  const lookRight = smoothstep(3.4, 4.3, t);
+  const climax = smoothstep(5.9, 6.9, t);
+  const sciPose = climax > 0.5 ? 'awe' : (walkP > 0.65 ? 'present' : 'neutral');
+  const sciYaw = lerp(lerp(-0.28, 0.26, lookRight), 0.0, climax);
+  S.poseHuman(scientist, t, sp, {
+    pose: sciPose,
+    walk: isWalking,
+    torsoYaw: sciYaw * 0.45,
+    headYaw: sciYaw,
+    headTilt: lerp(0.04, 0.10, climax) * Math.sin(t * 1.2 + 0.4)
+  });
+
+  const push = easeInOutCubic(invlerp(0.0, SHOT_DUR, t));
+  camera.position.set(lerp(0.16, 0.0, push), lerp(1.52, 1.56, push), lerp(4.55, 3.65, push));
+  camera.lookAt(0, lerp(1.44, 1.50, push), lerp(-0.55, 0.0, push));
+
+  let callout = null;
+  if (t < 6.0) {
+    callout = {
+      kicker: 'COMPLEX LIFE BIODIVERSITY',
+      title: '9M vs 100M+',
+      sub: 'Earth (Left) vs Superhabitable Hestia (Right)',
+      y: 255, accent: '#34D399',
+      alpha: smoothstep(0.45, 1.05, t) * (1 - smoothstep(5.4, 6.0, t)),
+      size: 74
+    };
+  } else {
+    callout = {
+      kicker: 'A BETTER PARADISE',
+      title: 'TRULY ALIVE',
+      sub: 'Somewhere Out There, Earth Looks Barely Alive',
+      y: 255, accent: '#2DD4BF',
+      alpha: smoothstep(6.2, 6.8, t) * (1 - smoothstep(SHOT_DUR - 0.85, SHOT_DUR - 0.1, t)),
+      size: 76
+    };
+  }
+  S.drawHUD(ctx, absT, callout, {
+    accent: '#34D399',
+    customDraw: (c) => drawBioCounter(c, t)
+  });
+
+  const fIn = smoothstep(0.0, 0.35, t);
+  const fOut = 1 - smoothstep(SHOT_DUR - 0.85, SHOT_DUR, t);
+  const dim = 1 - Math.min(fIn, fOut);
+  if (dim > 0.01) {
+    ctx.fillStyle = `rgba(2,5,12,${dim.toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+
+window.film = {
+  ready: false,
+  async init() {
+    await Promise.all(LOADED_TEX);
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    renderer.render(scene, camera);
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SHOT_START + t;
+    const sp = S.getSpeechLevel(absT);
+    renderAt(t, absT, sp);
+    renderer.render(scene, camera);
+  }
+};
+</script>
+</body>
+</html>

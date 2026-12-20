@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Scene 1 - Explorer Host, Earth Extremes & Hestia Portal</title>
+<style>
+  @font-face {
+    font-family: 'Jost';
+    src: url('../assets/fonts/Jost.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #02050c; }
+  canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+</style>
+</head>
+<body>
+<canvas id="gl" width="1080" height="1920"></canvas>
+<canvas id="hud" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from '../assets/lib/three.module.js';
+import * as S from './shared.js';
+
+const { W, H, BEATS, clamp, lerp, invlerp, smoothstep, easeOutCubic, easeInOutCubic, hash } = S;
+const SHOT_START = BEATS.shots["s01"].start;
+const SHOT_DUR = BEATS.shots["s01"].end - BEATS.shots["s01"].start;
+
+const glCanvas = document.getElementById('gl');
+const hudCanvas = document.getElementById('hud');
+const ctx = hudCanvas.getContext('2d');
+
+const renderer = new THREE.WebGLRenderer({
+  canvas: glCanvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: true
+});
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(44, W / H, 0.08, 260);
+scene.add(camera);
+
+const LOADED_TEX = [];
+function loadImgTex(url) {
+  const texLoader = new THREE.TextureLoader();
+  const tex = texLoader.load(url);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  LOADED_TEX.push(new Promise(res => {
+    const im = new Image();
+    im.onload = () => res();
+    im.onerror = () => res();
+    im.src = url;
+  }));
+  return tex;
+}
+
+
+scene.background = loadImgTex('../assets/images/nebula_bg.jpg');
+scene.fog = new THREE.FogExp2(0x030816, 0.015);
+
+// 3-point Cel-Toon + Cinema Rim Lighting (crisp explorer shading + planetary contrast)
+const hemi = new THREE.HemisphereLight(0xA6C8FF, 0x262B4E, 1.30);
+scene.add(hemi);
+const keyLight = new THREE.DirectionalLight(0xFFF3DB, 1.85);
+keyLight.position.set(3.2, 4.8, 5.2);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xF59E0B, 1.15);
+rimLight.position.set(-4.2, 2.8, -3.5);
+scene.add(rimLight);
+const holoPt = new THREE.PointLight(0x38BDF8, 1.6, 8);
+holoPt.position.set(0.35, 1.5, 0.2);
+scene.add(holoPt);
+
+// Observatory Glass Floor + Glowing Pedestal Rings
+const obsGroup = new THREE.Group();
+scene.add(obsGroup);
+
+const deck = new THREE.Mesh(
+  new THREE.CylinderGeometry(4.6, 5.0, 0.16, 48),
+  new THREE.MeshStandardMaterial({ color: 0x0A162B, metalness: 0.72, roughness: 0.24 })
+);
+deck.position.y = -0.08;
+obsGroup.add(deck);
+
+const deckRing = new THREE.Mesh(
+  new THREE.TorusGeometry(2.15, 0.022, 12, 72),
+  new THREE.MeshBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.65 })
+);
+deckRing.rotation.x = Math.PI * 0.5;
+deckRing.position.y = 0.012;
+obsGroup.add(deckRing);
+
+const railRing = new THREE.Mesh(
+  new THREE.TorusGeometry(2.85, 0.024, 10, 64, Math.PI * 1.15),
+  new THREE.MeshStandardMaterial({ color: 0x1E293B, metalness: 0.85, roughness: 0.2 })
+);
+railRing.rotation.x = Math.PI * 0.5;
+railRing.rotation.z = -Math.PI * 0.075;
+railRing.position.set(0, 0.92, -0.35);
+obsGroup.add(railRing);
+
+const stars = S.createStarfield(THREE, 950, 14, 72);
+scene.add(stars);
+
+// Upgraded Cel-Toon Explorer Host (centered well inside left third so never cropped)
+const host = S.createHumanRig(THREE, { role: 'host', withTablet: true });
+host.root.position.set(-0.42, 0, 0.35);
+host.root.rotation.y = 0.32;
+scene.add(host.root);
+
+// Earth & Hestia Hologram Worlds
+const earth = S.createPlanet(THREE, 0.48, 'earth', 11);
+earth.position.set(0.42, 1.56, -0.22);
+scene.add(earth);
+
+const hestia = S.createPlanet(THREE, 0.70, 'hestia', 29);
+hestia.position.set(0.40, 1.62, -0.15);
+hestia.scale.setScalar(0.001);
+scene.add(hestia);
+
+// Earth Extremes Full-Screen Parallax Showcase Plate (Beat 2: Ice vs Desert)
+const extremesTex = loadImgTex('../assets/images/earth_extremes.jpg');
+const extremesMat = new THREE.MeshBasicMaterial({ map: extremesTex, transparent: true, opacity: 0.0, depthTest: false, depthWrite: false });
+const extremesPlane = new THREE.Mesh(new THREE.PlaneGeometry(13.2, 23.4), extremesMat);
+extremesPlane.position.set(0, 0, -24);
+extremesPlane.renderOrder = -5;
+camera.add(extremesPlane);
+
+// Deterministic floating ice/ember motes for Beat 2
+const moteCount = 90;
+const moteGeo = new THREE.BufferGeometry();
+const motePos = new Float32Array(moteCount * 3);
+const moteCol = new Float32Array(moteCount * 3);
+for (let i = 0; i < moteCount; i++) {
+  const isIce = i < moteCount / 2;
+  const c = new THREE.Color(isIce ? 0xBAE6FD : 0xFBBF24);
+  moteCol[i*3] = c.r; moteCol[i*3+1] = c.g; moteCol[i*3+2] = c.b;
+}
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+moteGeo.setAttribute('color', new THREE.BufferAttribute(moteCol, 3));
+const moteMat = new THREE.PointsMaterial({ size: 0.055, vertexColors: true, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthTest: false });
+const motes = new THREE.Points(moteGeo, moteMat);
+motes.renderOrder = 6;
+camera.add(motes);
+
+function drawHookPanel(ctx, t) {
+  // Subtle HUD comparison bars during Beat 2 (Earth extremes)
+  const a = smoothstep(2.7, 3.3, t) * (1 - smoothstep(6.3, 6.85, t));
+  if (a <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  const pw = 880, px = (W - pw) / 2, py = 1235;
+  ctx.fillStyle = 'rgba(4,10,22,0.78)';
+  ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(px, py, pw, 155, 22);
+  ctx.fill(); ctx.stroke();
+
+  const cols = [
+    { label: 'FROZEN ICE', val: '-60°C', pct: 0.28, col: '#7DD3FC' },
+    { label: 'SCORCHING DESERT', val: '+52°C', pct: 0.22, col: '#F59E0B' },
+    { label: 'EMPTY OCEAN', val: '71%', pct: 0.71, col: '#38BDF8' }
+  ];
+  const cw = (pw - 80) / 3;
+  cols.forEach((c, idx) => {
+    const cx = px + 32 + idx * (cw + 12);
+    ctx.fillStyle = 'rgba(248,250,252,0.78)';
+    ctx.font = '700 20px "Jost", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(c.label, cx, py + 42);
+
+    ctx.fillStyle = c.col;
+    ctx.font = '800 38px "Jost", sans-serif';
+    ctx.fillText(c.val, cx, py + 92);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.beginPath(); ctx.roundRect(cx, py + 114, cw - 12, 12, 6); ctx.fill();
+    ctx.fillStyle = c.col;
+    const fillP = easeOutCubic(clamp((t - 2.9 - idx * 0.15) / 0.9, 0, 1));
+    ctx.beginPath(); ctx.roundRect(cx, py + 114, (cw - 12) * c.pct * fillP, 12, 6); ctx.fill();
+  });
+  ctx.restore();
+}
+
+function renderAt(t, absT, sp) {
+  earth.userData.surf.rotation.y = t * 0.34;
+  earth.userData.clouds.rotation.y = t * 0.42;
+  hestia.userData.surf.rotation.y = t * 0.30 + 0.5;
+  hestia.userData.clouds.rotation.y = t * 0.38;
+  stars.rotation.y = t * 0.015;
+
+  // Beat timings inside s01 (0 -> 12.232s):
+  // 0.0 - 2.5s: Observatory Hook with Earth & Explorer Host
+  // 2.5 - 6.9s: Dive into Earth -> Earth Extremes Ice/Desert Plate
+  // 6.9 - 10.9s: Reveal Hestia with Explorer Host
+  // 10.9 - 12.232s: Dive directly INTO Hestia portal!
+  const enterExtremes = smoothstep(2.15, 2.75, t);
+  const exitExtremes  = smoothstep(6.65, 7.15, t);
+  const extMask = enterExtremes * (1 - exitExtremes);
+  extremesMat.opacity = extMask;
+  extremesPlane.position.x = Math.sin(t * 0.5) * 0.22;
+  extremesPlane.scale.setScalar(1.0 + extMask * 0.08);
+
+  // Motes positions computed purely from t
+  moteMat.opacity = extMask * 0.78;
+  for (let i = 0; i < moteCount; i++) {
+    const isIce = i < moteCount / 2;
+    const speed = 0.4 + hash(i * 3.1) * 0.6;
+    const x = (hash(i * 11.7) - 0.5) * 6.4 + Math.sin(t * speed + i) * 0.25;
+    const yBase = isIce ? lerp(0.4, 4.4, hash(i * 5.3)) : lerp(-4.4, -0.4, hash(i * 5.3));
+    const y = yBase + ((t * speed * (isIce ? -0.5 : 0.6) + hash(i) * 4) % 1.4) - 0.7;
+    const z = -9.5 + hash(i * 7.1) * 4.5;
+    motePos[i*3] = x; motePos[i*3+1] = y; motePos[i*3+2] = z;
+  }
+  moteGeo.attributes.position.needsUpdate = true;
+
+  // Planet swap (Earth -> Hestia) and hide observatory props cleanly behind full-bleed plate
+  const swapH = smoothstep(6.85, 7.55, t);
+  earth.scale.setScalar(Math.max(0.001, (1 - swapH) * (1 - smoothstep(1.9, 2.55, t))));
+  hestia.scale.setScalar(Math.max(0.001, easeOutCubic(swapH)));
+  holoPt.color.setHex(swapH > 0.5 ? 0x10B981 : 0x38BDF8);
+  obsGroup.visible = extMask < 0.15;
+  earth.visible = extMask < 0.85;
+
+  // Host hides cleanly during full-bleed Earth Extremes cutaway; switches curious -> point on Hestia reveal!
+  host.root.visible = extMask < 0.15;
+  const hostPose = swapH > 0.45 ? 'point' : 'curious';
+  S.poseHuman(host, t, sp, {
+    pose: hostPose,
+    headYaw: lerp(0.20, 0.28, swapH),
+    armRX: lerp(-0.58, -1.28, swapH) - sp * 0.22,
+    armLX: -0.42 + sp * 0.08
+  });
+
+  // Tighter first-second hook: camera opens ALREADY gliding inward toward Earth -> crash zoom into Ice/Desert!
+  const hookPush = easeOutCubic(smoothstep(0.0, 2.05, t));
+  const divePortal = easeInOutCubic(smoothstep(10.85, SHOT_DUR, t));
+  let camX = lerp(-0.14, 0.08, hookPush);
+  let camY = lerp(1.52, 1.46, hookPush);
+  let camZ = lerp(3.45, 2.75, hookPush);
+  let lookX = lerp(-0.04, 0.06, hookPush), lookY = 1.40, lookZ = 0.0;
+
+  if (extMask > 0.001) {
+    camX = lerp(camX, 0.46, extMask);
+    camY = lerp(camY, 1.48, extMask);
+    camZ = lerp(camZ, 0.72, extMask);
+    lookX = lerp(lookX, 0.46, extMask);
+    lookY = lerp(lookY, 1.48, extMask);
+    lookZ = lerp(lookZ, -0.25, extMask);
+  }
+  if (swapH > 0.001 && divePortal < 0.001) {
+    camZ = lerp(camZ, 3.68, smoothstep(6.8, 7.6, t));
+    camX = lerp(camX, 0.02, smoothstep(6.8, 7.6, t));
+    lookX = lerp(lookX, 0.02, smoothstep(6.8, 7.6, t));
+  }
+  if (divePortal > 0.001) {
+    camX = lerp(camX, 0.42, divePortal);
+    camY = lerp(camY, 1.56, divePortal);
+    camZ = lerp(camZ, 0.18, divePortal);
+    lookX = lerp(lookX, 0.42, divePortal);
+    lookY = lerp(lookY, 1.56, divePortal);
+    lookZ = lerp(lookZ, -0.25, divePortal);
+  }
+  camera.position.set(camX, camY, camZ);
+  camera.lookAt(lookX, lookY, lookZ);
+
+  let callout = null;
+  if (t < 2.65) {
+    callout = {
+      kicker: 'PLANET EARTH',
+      title: 'A PARADISE?',
+      sub: 'Looks Alive From Orbit — Until You Zoom In',
+      y: 255, accent: '#38BDF8',
+      alpha: smoothstep(0.25, 0.75, t) * (1 - smoothstep(2.15, 2.65, t)),
+      size: 74
+    };
+  } else if (t < 6.85) {
+    callout = {
+      kicker: 'EARTH REALITY CHECK',
+      title: 'MOSTLY EXTREME',
+      sub: 'Frozen Poles • Arid Deserts • Barren Open Oceans',
+      y: 255, accent: '#F59E0B',
+      alpha: smoothstep(2.70, 3.25, t) * (1 - smoothstep(6.25, 6.85, t)),
+      size: 70
+    };
+  } else {
+    callout = {
+      kicker: 'ASTROBIOLOGY MODEL',
+      title: 'HESTIA',
+      sub: 'Engineered To Outperform Earth',
+      y: 255, accent: '#10B981',
+      alpha: smoothstep(7.05, 7.65, t) * (1 - smoothstep(10.85, 11.65, t)),
+      size: 86
+    };
+  }
+
+  S.drawHUD(ctx, absT, callout, {
+    accent: swapH > 0.5 ? '#10B981' : '#38BDF8',
+    customDraw: (c) => drawHookPanel(c, t)
+  });
+
+  if (divePortal > 0.78) {
+    const fl = invlerp(0.78, 1.0, divePortal);
+    ctx.fillStyle = `rgba(16,185,129,${(fl * 0.92).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+
+window.film = {
+  ready: false,
+  async init() {
+    await Promise.all(LOADED_TEX);
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    renderer.render(scene, camera);
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SHOT_START + t;
+    const sp = S.getSpeechLevel(absT);
+    renderAt(t, absT, sp);
+    renderer.render(scene, camera);
+  }
+};
+</script>
+</body>
+</html>

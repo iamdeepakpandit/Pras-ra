@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 800; }
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #000000; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const S = window.SCALE;
+const SH = S.BEATS.shots.s02;
+
+const imgSdoSpin = new Image();
+imgSdoSpin.src = '../assets/sprites/sdo_sun_spin.jpg';
+const imgSdoFlare = new Image();
+imgSdoFlare.src = '../assets/sprites/sdo_sun_flare.jpg';
+
+window.film = {
+  ready: false,
+  async init() {
+    await Promise.all([imgSdoSpin, imgSdoFlare].map(im => new Promise(res => {
+      if (im.complete) return res();
+      im.onload = res; im.onerror = res;
+    })));
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SH.start + t;
+    const dur = SH.end - SH.start;
+
+    // Key cue lines inside s02:
+    // line 2: 10.40 -> 15.21 ("Earth is about 12,700 kilometers wide. Big enough for us.")
+    // line 3: 15.56 -> 21.84 ("But the Sun is 109 times wider, and you could fit around 1 million Earths inside it.")
+    // line 4: 22.22 -> 26.70 ("That Sun holds 99.8% of all the mass in our solar system.")
+
+    const tCompare = S.easeInOutCubic(S.invlerp(3.2, 6.2, t));      // Earth shrinks next to giant Sun
+    const tMillion = S.easeOutCubic(S.invlerp(7.0, 10.6, t));       // 1 Million Earths inside Sun
+    const tOutZoom = S.easeInOutCubic(S.invlerp(dur - 2.0, dur, t)); // Sun shrinks leftward to handoff to VY
+
+    S.drawCleanBlackBg(ctx, absT, {
+      zoom: 1.0 - tCompare * 0.14 - tOutZoom * 0.18,
+      stars: 0.85,
+      driftX: -t * 1.8
+    });
+
+    // Earth starts from exact s01 ending position (960, 508, r=42) -> glides left to (380, 500, r=4.2px) next to Sun!
+    const earthX = S.lerp(960, 380, tCompare) - tOutZoom * 140;
+    const earthY = S.lerp(508, 495, tCompare);
+    const earthR = S.lerp(42, 3.8, tCompare) * (1 - tOutZoom * 0.8);
+
+    // Sun glides in from far right as giant glowing sphere (r=385), then shrinks down to r=52 at left for s03
+    const sunEnter = S.easeOutCubic(S.invlerp(2.6, 5.8, t));
+    const sunBaseX = S.lerp(2350, 1180, sunEnter);
+    const sunX = S.lerp(sunBaseX, 380, tOutZoom);
+    const sunY = S.lerp(495, 500, tOutZoom);
+    const sunR = S.lerp(385, 54, tOutZoom);
+
+    if (sunEnter > 0.01) {
+      S.drawStarSphere(ctx, sunX, sunY, sunR, absT, {
+        isHypergiant: false,
+        sdoImg: imgSdoSpin,
+        sdoProg: ((t * 0.06) % 1.0),
+        alpha: sunEnter
+      });
+
+      // Shimmering 1,000,000 tiny Earths filling the Sun's interior!
+      const fillFade = tMillion * (1.0 - tOutZoom);
+      if (fillFade > 0.02) {
+        S.drawMillionEarthDotFill(ctx, sunX, sunY, sunR, fillFade, absT);
+      }
+    }
+
+    // Draw Earth (always visible alongside Sun until zooming out)
+    if (earthR > 0.9) {
+      S.drawEarth3D(ctx, earthX, earthY, earthR, absT, { spin: t * 0.22 });
+      if (sunEnter > 0.45 && tOutZoom < 0.3) {
+        const lblA = S.smoothstep(4.2, 5.2, t) * (1.0 - S.smoothstep(dur - 2.4, dur - 1.5, t));
+        ctx.save();
+        ctx.globalAlpha = lblA;
+        ctx.font = '700 17px Jost, sans-serif';
+        ctx.fillStyle = '#7DD3FC';
+        ctx.textAlign = 'center';
+        ctx.fillText('EARTH (12,700 KM)', earthX, earthY - Math.max(24, earthR + 18));
+        ctx.restore();
+      }
+    }
+
+    // Scale comparison bracket ("109x WIDER")
+    const brkA = S.smoothstep(4.8, 5.8, t) * (1.0 - S.smoothstep(dur - 2.3, dur - 1.4, t));
+    if (brkA > 0.02) {
+      S.drawScaleBracket(ctx, earthX, earthY, Math.max(8, earthR), sunX, sunY, sunR, '109× WIDER', '#FBBF24', brkA);
+    }
+
+    // Screenshot-ready numeric badges cleanly positioned on left side (away from giant Sun at x=1180)
+    const stamp1A = S.smoothstep(0.4, 1.3, t) * (1.0 - S.smoothstep(3.8, 4.6, t));
+    S.drawScaleStamp(ctx, 110, 185, '12,700 KM', 'EARTH DIAMETER', 'JUST A TINY BLUE MARBLE', '#38BDF8', stamp1A, 'left');
+
+    const stamp2A = S.smoothstep(4.9, 5.7, t) * (1.0 - S.smoothstep(11.4, 12.2, t));
+    S.drawScaleStamp(ctx, 110, 195, '109× WIDER', 'THE SUN', 'FITS ~1,000,000 EARTHS INSIDE', '#FACC15', stamp2A, 'left');
+
+    const stamp3A = S.smoothstep(12.2, 13.0, t) * (1.0 - S.smoothstep(dur - 1.3, dur - 0.3, t));
+    S.drawScaleStamp(ctx, 110, 195, '99.8%', 'SOLAR SYSTEM MASS', 'HELD BY OUR STAR ALONE', '#FB923C', stamp3A, 'left');
+
+    // Real NASA SDO 4K Solar Flare Inset on bottom-left (above captions, well clear of tiny Earth above!)
+    const sdoCardA = S.smoothstep(9.2, 10.2, t) * (1.0 - S.smoothstep(dur - 1.6, dur - 0.6, t));
+    S.drawRealClipCard(ctx, 110, 600, 410, 224, imgSdoFlare,
+      'NASA SDO · REAL SOLAR FLARE IMAGERY', '#FACC15', sdoCardA,
+      { cols: 6, rows: 4, frames: 24, zoom: 1.05 }, ((t - 8.5) / 8.5) % 1.0);
+
+    S.drawFilmGrain(ctx, absT, 0.016);
+    S.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

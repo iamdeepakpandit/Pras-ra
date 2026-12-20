@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shot 3: Dark HUD Mega-Tsunami</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #040816; }
+    canvas { width: 1080px; height: 1920px; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_3.png" alt="Plate 3" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 11.50;
+    const bgImg = document.getElementById('bgImg');
+
+    
+function drawCard(ctx, text, subtext, x, y, accentColor) {
+  ctx.save();
+  ctx.translate(x, y);
+  const pillW = 940;
+  const pillH = subtext ? 130 : 90;
+
+  ctx.fillStyle = 'rgba(6, 10, 20, 0.92)';
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  // Corner HUD Tech Accents
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 2;
+  const cw = 14;
+  ctx.strokeRect(-pillW / 2 + 6, -pillH / 2 + 6, cw, cw);
+  ctx.strokeRect(pillW / 2 - 6 - cw, -pillH / 2 + 6, cw, cw);
+  ctx.strokeRect(-pillW / 2 + 6, pillH / 2 - 6 - cw, cw, cw);
+  ctx.strokeRect(pillW / 2 - 6 - cw, pillH / 2 - 6 - cw, cw, cw);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 36px "Arial Black", sans-serif';
+  ctx.fillText(text, 0, subtext ? -10 : 12);
+
+  if (subtext) {
+    ctx.fillStyle = accentColor || '#38bdf8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(subtext, 0, 34);
+  }
+  ctx.restore();
+}
+
+
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+
+        // Dark HUD Maritime Telemetry Box
+        const boxX0 = 70, boxY0 = 420;
+        const boxW = W - 140, boxH = 960;
+        ctx.save();
+        ctx.fillStyle = 'rgba(6, 12, 26, 0.94)';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(boxX0, boxY0, boxW, boxH);
+        ctx.fillRect(boxX0, boxY0, boxW, boxH);
+
+        // Header
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(boxX0 + 30, boxY0 + 30, boxW - 60, 75);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 30px "Arial Black", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("GLOBAL OCEAN DISPLACEMENT RADAR", W / 2, boxY0 + 80);
+
+        // Expanding Tsunami Radar Wavefronts
+        const ox = W / 2, oy = boxY0 + 440;
+        ctx.save();
+        ctx.translate(ox, oy);
+
+        for (let i = 0; i < 4; i++) {
+          const wavePhase = (t * 0.4 + i * 0.25) % 1.0;
+          const rx = 100 + wavePhase * 360;
+          const ry = rx * 0.45;
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, ' + (1.0 - wavePhase) * 0.85 + ')';
+          ctx.lineWidth = 6 + (1 - wavePhase) * 8;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Center Equatorial Depression
+        ctx.fillStyle = '#0369a1';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 90, 42, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wave Height Telemetry Callout
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(180, -40);
+        ctx.lineTo(280, -120);
+        ctx.lineTo(380, -120);
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '900 24px "Arial Black", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText("TSUNAMI CREST: 15 MILES", 180, -140);
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillText("WATER WALL: 24,000 METERS", 180, -165);
+
+        ctx.restore();
+
+        // Telemetry Readouts
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText("EQUATORIAL BULGE DEPRESSION:", boxX0 + 60, boxY0 + 680);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '900 28px "Arial Black", sans-serif';
+        ctx.fillText("-21.4 KM SEA LEVEL DROP", boxX0 + 460, boxY0 + 680);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText("POLAR TSUNAMI SURGE SPEED:", boxX0 + 60, boxY0 + 760);
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '900 28px "Arial Black", sans-serif';
+        ctx.fillText("500 MPH JET VELOCITY", boxX0 + 460, boxY0 + 760);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText("COASTAL INUNDATION DEPTH:", boxX0 + 60, boxY0 + 840);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '900 28px "Arial Black", sans-serif';
+        ctx.fillText("CONTINENTAL SUBMERGENCE", boxX0 + 460, boxY0 + 840);
+
+        ctx.restore();
+
+        // Header Title
+        drawCard(ctx, "DARK HUD: 15-MILE MEGA-TSUNAMIS", "EQUATORIAL WATER SURGES TOWARDS THE POLES", W / 2, 200, '#0284c7');
+      }
+    };
+  </script>
+</body>
+</html>

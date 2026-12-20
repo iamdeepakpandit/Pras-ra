@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Scene 4 - Everest Crowds vs Trench Floor</title>
+<style>
+  @font-face {
+    font-family: 'Jost';
+    src: url('../assets/fonts/Jost.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #010308; }
+  canvas { display: block; width: 1080px; height: 1920px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+(() => {
+  const A = window.ABYSS;
+  const { W, H, BEATS, clamp, lerp, invlerp, smoothstep, easeOutCubic, easeInOutCubic } = A;
+  const SHOT_START = BEATS.shots["s04"].start;
+  const SHOT_DUR = BEATS.shots["s04"].end - BEATS.shots["s04"].start;
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+
+  const NEEDED = {"s4a": "../assets/images/shot4a_everest_crowd.jpg", "s4b": "../assets/images/shot4b_lone_sub.jpg"};
+  const IMG = {};
+  for (const [k, u] of Object.entries(NEEDED)) {
+    const im = new Image();
+    im.src = u;
+    IMG[k] = im;
+  }
+
+  window.film = {
+    ready: false,
+    async init() {
+      await Promise.all(Object.values(IMG).map(im => new Promise(res => {
+        if (im.complete) return res();
+        im.onload = res;
+        im.onerror = res;
+      })));
+      await Promise.all(Object.values(IMG).map(im => (im.decode ? im.decode().catch(() => {}) : Promise.resolve())));
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      this.ready = true;
+    },
+    frame(t) {
+      const absT = SHOT_START + t;
+      // Shot 4 [32.665 - 43.274s]: Vertical Split-Screen -> Crowded Everest (1,000+ / YR) vs Lone Sub (< 30 EVER)
+      const halfH = H * 0.5;
+      const gap = 8;
+
+      // TOP PANEL: Mount Everest Crowded Summit Ridge
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, halfH - gap * 0.5);
+      ctx.clip();
+      {
+        const iw = IMG.s4a.naturalWidth || 1080, ih = IMG.s4a.naturalHeight || 1920;
+        const sc = Math.max(W / iw, halfH / (ih * 0.55)) * (1.03 + t * 0.008);
+        const dw = iw * sc, dh = ih * sc;
+        const panX = lerp(-24, 24, invlerp(0, SHOT_DUR, t));
+        ctx.drawImage(IMG.s4a, (W - dw) * 0.5 + panX, (halfH - dh) * 0.55, dw, dh);
+        const tg = ctx.createLinearGradient(0, 0, 0, halfH);
+        tg.addColorStop(0.0, 'rgba(1,4,10,0.68)');
+        tg.addColorStop(0.45, 'rgba(1,4,10,0.12)');
+        tg.addColorStop(1.0, 'rgba(1,4,10,0.82)');
+        ctx.fillStyle = tg;
+        ctx.fillRect(0, 0, W, halfH);
+
+        const cTop = Math.round(lerp(0, 1000, easeOutCubic(invlerp(0.6, 3.0, t))));
+        const topAlpha = smoothstep(0.2, 0.8, t);
+        ctx.globalAlpha = topAlpha;
+        ctx.textAlign = 'center';
+        ctx.font = '700 22px Jost, sans-serif';
+        ctx.fillStyle = '#FDBA74';
+        ctx.fillText('MOUNT EVEREST SUMMIT', W * 0.5, 165);
+        ctx.font = '900 94px Jost, sans-serif';
+        ctx.shadowColor = 'rgba(0,0,0,0.95)';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(cTop >= 1000 ? '1,000+ / YEAR' : `${cTop} / YEAR`, W * 0.5, 260);
+      }
+      ctx.restore();
+
+      // BOTTOM PANEL: Lone Submersible on Empty Mariana Trench Floor
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, halfH + gap * 0.5, W, halfH - gap * 0.5);
+      ctx.clip();
+      {
+        const iw = IMG.s4b.naturalWidth || 1080, ih = IMG.s4b.naturalHeight || 1920;
+        const sc = Math.max(W / iw, halfH / (ih * 0.56)) * (1.03 + t * 0.008);
+        const dw = iw * sc, dh = ih * sc;
+        // Anchor sub silhouette cleanly near middle-lower area of bottom panel
+        ctx.drawImage(IMG.s4b, (W - dw) * 0.5, halfH + halfH * 0.56 - dh * 0.68, dw, dh);
+
+        const bg = ctx.createLinearGradient(0, halfH, 0, H);
+        bg.addColorStop(0.0, 'rgba(1,4,10,0.84)');
+        bg.addColorStop(0.45, 'rgba(1,4,10,0.18)');
+        bg.addColorStop(1.0, 'rgba(1,4,10,0.92)');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, halfH, W, halfH);
+
+        // Pulsing eerie floor light beam around lone submersible
+        const pulse = 0.72 + 0.28 * Math.sin(t * 2.8);
+        const lg = ctx.createRadialGradient(W * 0.58, halfH + 610, 10, W * 0.58, halfH + 610, 320);
+        lg.addColorStop(0.0, `rgba(224,242,254,${(0.25 * pulse).toFixed(3)})`);
+        lg.addColorStop(1.0, 'rgba(0,0,0,0)');
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = lg;
+        ctx.fillRect(0, halfH, W, halfH);
+        ctx.globalCompositeOperation = 'source-over';
+
+        const botAlpha = smoothstep(3.4, 4.0, t);
+        ctx.globalAlpha = botAlpha;
+        ctx.textAlign = 'center';
+        ctx.font = '700 22px Jost, sans-serif';
+        ctx.fillStyle = '#22D3EE';
+        ctx.fillText('CHALLENGER DEEP FLOOR', W * 0.5, halfH + 165);
+        ctx.font = '900 94px Jost, sans-serif';
+        ctx.shadowColor = 'rgba(0,0,0,0.95)';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText('< 30 EVER', W * 0.5, halfH + 260);
+      }
+      ctx.restore();
+
+      // Razor cyan neon split-screen horizon line across middle
+      ctx.save();
+      ctx.fillStyle = '#010308';
+      ctx.fillRect(0, halfH - gap * 0.5, W, gap);
+      ctx.strokeStyle = '#22D3EE';
+      ctx.shadowColor = '#22D3EE';
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, halfH); ctx.lineTo(W, halfH); ctx.stroke();
+      ctx.restore();
+
+      // Payoff theme punch across split border at closing line
+      const endTitle = smoothstep(6.8, 7.4, t) * (1 - smoothstep(SHOT_DUR - 0.75, SHOT_DUR - 0.1, t));
+      if (endTitle > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = endTitle;
+        const sg = ctx.createRadialGradient(W * 0.5, halfH, 40, W * 0.5, halfH, 520);
+        sg.addColorStop(0.0, 'rgba(1,4,10,0.94)');
+        sg.addColorStop(1.0, 'rgba(1,4,10,0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, halfH - 130, W, 260);
+
+        ctx.textAlign = 'center';
+        ctx.font = '800 40px Jost, sans-serif';
+        ctx.fillStyle = '#E0F2FE';
+        ctx.fillText('TOUCHING THE SKY IS EASIER', W * 0.5, halfH - 22);
+        ctx.fillStyle = '#22D3EE';
+        ctx.fillText('THAN EXPLORING OUR OWN OCEAN.', W * 0.5, halfH + 34);
+        ctx.restore();
+      }
+
+      const fOut = 1 - smoothstep(SHOT_DUR - 0.85, SHOT_DUR, t);
+      if (fOut < 0.99) {
+        ctx.fillStyle = `rgba(1,3,8,${(1 - fOut).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      A.drawGradeAndGrain(ctx, absT, 0.020);
+      A.drawVerticalCaption(ctx, absT, { y: 1755, accent: '#22D3EE' });
+    }
+  };
+})();
+</script>
+</body>
+</html>

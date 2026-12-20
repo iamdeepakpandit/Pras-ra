@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #060B1E; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script>
+    const SHOT_START = 30.299;
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const {
+      W, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawFlatPlanet, drawFlatAstronaut, drawFlatBullet,
+      drawPillBadge, drawVignette, drawCaption
+    } = window.FlatSpace;
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawSpaceBg(ctx, absT, 'deep');
+
+        if (t < 3.40) {
+          // POV 1: Standing atop a small cratered Moon aiming straight forward!
+          const p = easeOutCubic(t / 3.40);
+          drawFlatPlanet(ctx, 540, 1280, 340, 'moon', absT);
+          drawFlatAstronaut(ctx, 520, 825, 1.15, 0, { t, holdGun: true, mood: 'normal' });
+
+          // Aiming tangent line
+          ctx.save();
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 5;
+          ctx.setLineDash([16, 12]);
+          ctx.beginPath(); ctx.moveTo(645, 795); ctx.lineTo(1010, 795); ctx.stroke();
+          ctx.restore();
+
+          drawPillBadge(ctx, 540, 290, 'ORBITAL TRICK · SMALL MOON', easeOutBack(clamp(t / 0.28)), '#38BDF8', '#FFFFFF');
+        } else {
+          // POV 2: Pulls out around entire tiny Moon — bullet loops 360 deg and bonks backpack!
+          const lt = t - 3.40;
+          const orbitP = clamp(lt / 3.85);
+          const moonY = 890;
+          const moonR = 200;
+          const orbitR = 305;
+
+          // Dashed full circular orbital ring
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 6;
+          ctx.setLineDash([18, 16]);
+          ctx.beginPath();
+          ctx.arc(540, moonY, orbitR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          drawFlatPlanet(ctx, 540, moonY, moonR, 'moon', absT);
+
+          const hit = orbitP >= 0.94;
+          drawFlatAstronaut(ctx, 540, moonY - moonR - 72, 0.78, hit ? -0.25 : 0, {
+            t, holdGun: true, mood: hit ? 'shock' : 'normal'
+          });
+
+          // Bullet circling clockwise from -90 deg (top) -> +270 deg (back of astronaut!)
+          const ang = -Math.PI / 2 + orbitP * Math.PI * 2;
+          const bx = 540 + Math.cos(ang) * orbitR;
+          const by = moonY + Math.sin(ang) * orbitR;
+          if (!hit) {
+            drawFlatBullet(ctx, bx, by, ang + Math.PI / 2, 1.0, 140);
+          } else {
+            // Comic starburst bonk on astronaut's backpack!
+            ctx.save();
+            ctx.fillStyle = '#FFE054';
+            ctx.strokeStyle = '#F43F5E';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(485, moonY - moonR - 78, 44, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+
+          drawPillBadge(
+            ctx, 540, 290,
+            hit ? 'SELF-ORBIT BULLSEYE!' : 'GRAVITY BENDS THE PATH',
+            1.0,
+            hit ? '#F43F5E' : '#FFE054',
+            hit ? '#FFE054' : '#FFFFFF'
+          );
+        }
+
+        drawVignette(ctx, 0.24);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

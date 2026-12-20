@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shot 4: Dark HUD Telemetry</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #06080e; }
+    canvas { width: 1080px; height: 1920px; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_4.png" alt="Plate 4" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 10.50;
+    const bgImg = document.getElementById('bgImg');
+
+    
+function drawCard(ctx, text, subtext, x, y, accentColor) {
+  ctx.save();
+  ctx.translate(x, y);
+  const pillW = 920;
+  const pillH = subtext ? 130 : 90;
+
+  ctx.fillStyle = 'rgba(10, 14, 24, 0.88)';
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 20);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 36px "Arial Black", sans-serif';
+  ctx.fillText(text, 0, subtext ? -10 : 12);
+
+  if (subtext) {
+    ctx.fillStyle = accentColor || '#38bdf8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(subtext, 0, 34);
+  }
+  ctx.restore();
+}
+
+
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+
+        // Central Red Emergency HUD Box
+        const boxX0 = 80, boxY0 = 420;
+        const boxW = W - 160, boxH = 920;
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(boxX0, boxY0, boxW, boxH);
+        ctx.fillRect(boxX0, boxY0, boxW, boxH);
+
+        // Flashing Emergency Banner
+        const flash = Math.sin(t * 10) > 0;
+        ctx.fillStyle = flash ? '#ef4444' : '#7f1d1d';
+        ctx.fillRect(boxX0 + 30, boxY0 + 30, boxW - 60, 80);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 34px "Arial Black", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("CRITICAL SYSTEM TOTAL BLACKOUT", W / 2, boxY0 + 82);
+
+        // Telemetry Metrics
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 24px sans-serif';
+
+        // 1. GPS Satellites
+        ctx.fillText("GLOBAL GPS CONSTELLATION:", boxX0 + 60, boxY0 + 190);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '900 32px "Arial Black", sans-serif';
+        ctx.fillText("OFFLINE [0 / 31 LOCK]", boxX0 + 60, boxY0 + 235);
+
+        // 2. Grid Frequency Drop Gauge
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText("GRID FREQUENCY TARGET: 60.00 Hz", boxX0 + 60, boxY0 + 330);
+        const freq = Math.max(47.2, 60.0 - t * 1.2).toFixed(2);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '900 48px "Arial Black", sans-serif';
+        ctx.fillText(freq + " Hz  (TRIPPED)", boxX0 + 60, boxY0 + 395);
+
+        // 3. Population Disconnected Counter
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText("POPULATION WITHOUT POWER:", boxX0 + 60, boxY0 + 490);
+        const count = Math.min(4850000000, Math.floor((t / DURATION) * 4850000000));
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '900 52px "Arial Black", sans-serif';
+        ctx.fillText(count.toLocaleString() + " PEOPLE", boxX0 + 60, boxY0 + 560);
+
+        // 4. Critical Infrastructure Status Icons
+        const icons = [
+          { label: "INTERNET", status: "SEVERED" },
+          { label: "WATER PUMPS", status: "HALTED" },
+          { label: "BANKING", status: "FROZEN" }
+        ];
+        icons.forEach((ic, idx) => {
+          const iy = boxY0 + 660 + idx * 75;
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 24px sans-serif';
+          ctx.fillText("• " + ic.label + ":", boxX0 + 60, iy);
+          ctx.fillStyle = '#ef4444';
+          ctx.font = '900 24px "Arial Black", sans-serif';
+          ctx.fillText(ic.status, boxX0 + 320, iy);
+        });
+
+        ctx.restore();
+
+        // Header Title
+        drawCard(ctx, "CIVILIZATION COLLAPSE IN MINUTES", "INTERNET • SATELLITES • WATER HALTED", W / 2, 200, '#ef4444');
+      }
+    };
+  </script>
+</body>
+</html>

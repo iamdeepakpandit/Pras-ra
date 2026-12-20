@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Shot 6 — The Plot Twist: Theia &amp; Moon Origin</title>
+  <style>
+    @font-face {
+      font-family: 'Jost';
+      src: url('../assets/fonts/Jost.ttf') format('truetype');
+      font-weight: 100 900;
+      font-style: normal;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1920px;
+      height: 1080px;
+      background: #02040a;
+      overflow: hidden;
+      font-family: 'Jost', sans-serif;
+    }
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      background: #02040a;
+    }
+    canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      display: block;
+      pointer-events: none;
+    }
+    #bg  { z-index: 1; }
+    #gl  { z-index: 2; }
+    #hud { z-index: 3; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="bg" width="1920" height="1080"></canvas>
+    <canvas id="gl" width="1920" height="1080"></canvas>
+    <canvas id="hud" width="1920" height="1080"></canvas>
+  </div>
+
+  <script type="module">
+    import * as THREE from '../assets/lib/three.module.js';
+    import * as S from './shared.js';
+
+    const W = S.W;
+    const H = S.H;
+
+    const bgCanvas = document.getElementById('bg');
+    const bgCtx = bgCanvas.getContext('2d');
+    const glCanvas = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud');
+    const hudCtx = hudCanvas.getContext('2d');
+
+    const SHOT_START = S.BEATS?.shots?.s06?.start ?? 109.684;
+    const SHOT_END = S.BEATS?.shots?.s06?.end ?? 135.480;
+    const SHOT_DUR = Math.max(0.1, SHOT_END - SHOT_START);
+
+    // Beat boundaries (local seconds)
+    const B1_END = 6.8;
+    const B2_MID = 11.0;
+    const B2_END = 15.2;
+    const B3_MID = 18.65;
+    const B3_END = 20.5;
+    const B4_MID = 23.8;
+
+    const CUE_45B_ABS = 112.759;
+    const CUE_45B_LOCAL = CUE_45B_ABS - SHOT_START; // 3.075s
+
+    let vidMoon = null;
+    let vidMars = null;
+    let vidEarth = null;
+
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let stars = null;
+    let protoGroup = null;
+    let protoMagma = null;
+    let protoEarth = null;
+    let silverRing = null;
+    let goldRing = null;
+    let moonGroup = null;
+    let moonMesh = null;
+    let moonSubRing = null;
+    let keyLight = null;
+    let rimLight = null;
+    let coreLight = null;
+
+    function loadVideo(src) {
+      return new Promise((resolve, reject) => {
+        const v = document.createElement('video');
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = 'auto';
+        v.style.display = 'none';
+        v.src = src;
+
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          v.removeEventListener('loadeddata', finish);
+          v.removeEventListener('canplay', finish);
+          v.removeEventListener('error', onErr);
+          resolve(v);
+        };
+        const onErr = () => {
+          if (settled) return;
+          settled = true;
+          v.removeEventListener('loadeddata', finish);
+          v.removeEventListener('canplay', finish);
+          v.removeEventListener('error', onErr);
+          reject(new Error(`Failed to preload video: ${src}`));
+        };
+
+        v.addEventListener('loadeddata', finish, { once: true });
+        v.addEventListener('canplay', finish, { once: true });
+        v.addEventListener('error', onErr, { once: true });
+        document.body.appendChild(v);
+        v.load();
+
+        if (v.readyState >= 2) {
+          finish();
+        }
+      });
+    }
+
+    function seekVid(vid, targetT) {
+      if (!vid) return Promise.resolve();
+      const dur = Number.isFinite(vid.duration) && vid.duration > 0.1 ? vid.duration : 12.0;
+      const clamped = S.clamp(targetT, 0, Math.max(0, dur - 0.05));
+      if (Math.abs(vid.currentTime - clamped) < 0.004) {
+        return Promise.resolve();
+      }
+      return new Promise((resolve) => {
+        const onSeeked = () => {
+          vid.removeEventListener('seeked', onSeeked);
+          resolve();
+        };
+        vid.addEventListener('seeked', onSeeked, { once: true });
+        vid.currentTime = clamped;
+      });
+    }
+
+    function drawVideoCover(ctx, vid, opts = {}) {
+      const vw = vid.videoWidth || 1920;
+      const vh = vid.videoHeight || 1080;
+      const scaleCover = Math.max(W / vw, H / vh);
+      const zoom = opts.zoom ?? 1.0;
+      const panX = opts.panX ?? 0;
+      const panY = opts.panY ?? 0;
+
+      const dw = vw * scaleCover * zoom;
+      const dh = vh * scaleCover * zoom;
+      const dx = (W - dw) * 0.5 + panX;
+      const dy = (H - dh) * 0.5 + panY;
+
+      ctx.save();
+      ctx.fillStyle = '#02040a';
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(vid, dx, dy, dw, dh);
+
+      if (opts.tint) {
+        ctx.fillStyle = opts.tint;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (opts.rimColor) {
+        const rim = ctx.createRadialGradient(
+          opts.rimX ?? W * 0.62,
+          opts.rimY ?? H * 0.44,
+          160,
+          W * 0.5,
+          H * 0.5,
+          W * 0.72
+        );
+        rim.addColorStop(0.0, 'rgba(0, 0, 0, 0)');
+        rim.addColorStop(0.55, opts.rimColor);
+        rim.addColorStop(1.0, 'rgba(2, 4, 12, 0.55)');
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = rim;
+        ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.restore();
+    }
+
+    function drawFlashbackBackdrop(ctx, t) {
+      const coolU = S.smoothstep(7.2, 14.4, t);
+      ctx.save();
+      const bg = ctx.createRadialGradient(
+        W * 0.44, H * 0.52, 80,
+        W * 0.5, H * 0.5, W * 0.78
+      );
+      const r0 = Math.round(S.lerp(28, 12, coolU));
+      const g0 = Math.round(S.lerp(14, 22, coolU));
+      const b0 = Math.round(S.lerp(10, 44, coolU));
+      bg.addColorStop(0.0, `rgb(${r0}, ${g0}, ${b0})`);
+      bg.addColorStop(0.55, '#050814');
+      bg.addColorStop(1.0, '#010206');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle warm-to-silver cosmic nebula wash
+      const neb = ctx.createRadialGradient(W * 0.68, H * 0.36, 20, W * 0.68, H * 0.36, 720);
+      neb.addColorStop(0.0, `rgba(147, 197, 253, ${0.06 + 0.08 * coolU})`);
+      neb.addColorStop(0.5, `rgba(245, 158, 11, ${0.08 * (1 - coolU * 0.65)})`);
+      neb.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = neb;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    function drawTargetEscapeBadge(ctx, t) {
+      // Tactical HUD badge for Beat 4: ESCAPE PLAN: MARS crossed with HITTING US
+      const localU = S.invlerp(B3_END, SHOT_DUR, t);
+      const appear = S.easeOutCubic(S.invlerp(B3_END, B3_END + 0.45, t));
+      const strikeU = S.easeOutCubic(S.invlerp(B4_MID - 0.15, B4_MID + 0.45, t));
+      const slamPop = 1.0 + 0.06 * Math.sin(Math.PI * S.invlerp(B4_MID, B4_MID + 0.45, t));
+
+      if (appear <= 0.01) return;
+
+      ctx.save();
+      ctx.globalAlpha = appear;
+
+      const cx = 1525;
+      const cy = 225;
+      const cardW = 590;
+      const cardH = 220;
+      const x = cx - cardW * 0.5;
+      const y = cy - cardH * 0.5;
+
+      ctx.translate(cx, cy);
+      ctx.scale(slamPop, slamPop);
+      ctx.translate(-cx, -cy);
+
+      // Dark glass telemetry panel
+      ctx.shadowColor = strikeU > 0.3 ? 'rgba(248, 113, 113, 0.35)' : 'rgba(147, 197, 253, 0.30)';
+      ctx.shadowBlur = 24;
+      ctx.fillStyle = 'rgba(5, 10, 22, 0.86)';
+      ctx.strokeStyle = strikeU > 0.3 ? 'rgba(248, 113, 113, 0.78)' : 'rgba(147, 197, 253, 0.62)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, cardW, cardH, 16);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+
+      // Corner bracket ticks
+      const bLen = 18;
+      ctx.strokeStyle = '#93C5FD';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + 12, y + 12 + bLen); ctx.lineTo(x + 12, y + 12); ctx.lineTo(x + 12 + bLen, y + 12);
+      ctx.moveTo(x + cardW - 12 - bLen, y + 12); ctx.lineTo(x + cardW - 12, y + 12); ctx.lineTo(x + cardW - 12, y + 12 + bLen);
+      ctx.stroke();
+
+      // Target Reticle icon on left of card
+      const rx = x + 66;
+      const ry = cy;
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(localU * 1.4);
+      ctx.strokeStyle = strikeU > 0.3 ? '#F87171' : '#93C5FD';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 32, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 42, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Inner Mars dot inside reticle
+      ctx.fillStyle = '#FB7185';
+      ctx.beginPath();
+      ctx.arc(rx, ry, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Text block
+      const tx = x + 132;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+
+      ctx.font = '800 18px Jost, sans-serif';
+      ctx.fillStyle = '#93C5FD';
+      ctx.fillText('EVACUATION TELEMETRY // TARGET LOCK', tx, y + 48);
+
+      // ESCAPE PLAN: MARS
+      ctx.font = '900 42px Jost, sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      const planText = 'ESCAPE PLAN: ';
+      ctx.fillText(planText, tx, y + 104);
+      const planW = ctx.measureText(planText).width;
+
+      const marsX = tx + planW;
+      const marsText = 'MARS';
+      const marsW = ctx.measureText(marsText).width;
+      ctx.fillStyle = strikeU > 0.25 ? 'rgba(248, 113, 113, 0.65)' : '#FBBF24';
+      ctx.fillText(marsText, marsX, y + 104);
+
+      // Animated strike-through crossing MARS
+      if (strikeU > 0.02) {
+        ctx.strokeStyle = '#EF4444';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(marsX - 8, y + 90);
+        ctx.lineTo(marsX - 8 + (marsW + 16) * strikeU, y + 90);
+        ctx.stroke();
+
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(marsX - 6, y + 106);
+        ctx.lineTo(marsX - 6 + (marsW + 12) * strikeU, y + 66);
+        ctx.stroke();
+      }
+
+      // HITTING US Status pill
+      const statusAlpha = S.smoothstep(0.1, 0.9, strikeU);
+      const pillY = y + 158;
+      const pillW = 390;
+      const pillH = 42;
+
+      ctx.fillStyle = statusAlpha > 0.1 ? 'rgba(239, 68, 68, 0.22)' : 'rgba(147, 197, 253, 0.14)';
+      ctx.strokeStyle = statusAlpha > 0.1 ? '#EF4444' : '#93C5FD';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(tx, pillY - pillH * 0.5, pillW, pillH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '900 24px Jost, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = statusAlpha > 0.1 ? '#FCA5A5' : '#93C5FD';
+      const statusLabel = statusAlpha > 0.35
+        ? 'STATUS: HITTING US (INBOUND)'
+        : 'DESTINATION: MARS ORBIT';
+      ctx.fillText(statusLabel, tx + 18, pillY + 1);
+
+      ctx.restore();
+    }
+
+    function buildScene3D() {
+      renderer = new THREE.WebGLRenderer({
+        canvas: glCanvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.setClearColor(0x000000, 0);
+      renderer.setSize(W, H, false);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(36, W / H, 0.1, 320);
+
+      stars = S.createStarfield(THREE, 2000, 48, 155);
+      scene.add(stars);
+
+      // Ancient glowing proto-Earth ('magma' cooling into 'earth' tint)
+      protoGroup = new THREE.Group();
+      protoMagma = S.createPlanet(THREE, 2.05, 'magma', 23, { emissiveIntensity: 2.25 });
+      protoEarth = S.createPlanet(THREE, 2.066, 'earth', 11);
+
+      // Enable smooth deterministic cooling transition on protoEarth materials
+      if (protoEarth.userData.surf) {
+        protoEarth.userData.surf.material.transparent = true;
+        protoEarth.userData.surf.material.opacity = 0;
+      }
+      if (protoEarth.userData.clouds) {
+        protoEarth.userData.clouds.material.transparent = true;
+        protoEarth.userData.clouds.material.opacity = 0;
+      }
+
+      protoGroup.add(protoMagma, protoEarth);
+      protoGroup.rotation.z = 0.22;
+      scene.add(protoGroup);
+
+      // Shimmering silver & gold ejecta ring
+      silverRing = S.createDebrisRing(THREE, 2.95, 6.25, 1800, 0xCBD5E1);
+      goldRing = S.createDebrisRing(THREE, 2.65, 5.10, 950, 0xFBBF24);
+      silverRing.rotation.set(0.28, 0.0, -0.14);
+      goldRing.rotation.set(0.25, 0.55, -0.11);
+      scene.add(silverRing, goldRing);
+
+      // Luminous 3D Moon coalescing from ejecta
+      moonGroup = new THREE.Group();
+      moonMesh = S.createPlanet(THREE, 0.72, 'moon', 19);
+      moonSubRing = S.createDebrisRing(THREE, 0.94, 1.56, 360, 0xE2E8F0);
+      moonSubRing.rotation.set(0.22, 0.1, 0.18);
+      moonGroup.add(moonMesh, moonSubRing);
+      scene.add(moonGroup);
+
+      // Cinematic 4:1+ rim lighting
+      const hemi = new THREE.HemisphereLight(0x93C5FD, 0x1E1B4B, 0.34);
+      scene.add(hemi);
+
+      keyLight = new THREE.DirectionalLight(0xE0F2FE, 2.85);
+      keyLight.position.set(11, 7, 10);
+      scene.add(keyLight);
+
+      rimLight = new THREE.DirectionalLight(0xF59E0B, 1.95);
+      rimLight.position.set(-12, -3, -9);
+      scene.add(rimLight);
+
+      coreLight = new THREE.PointLight(0xFF7A28, 3.2, 26);
+      coreLight.position.set(0, 0, 0);
+      scene.add(coreLight);
+
+      camera.position.set(0, 2.8, 10.6);
+      camera.lookAt(0, 0, 0);
+      renderer.compile(scene, camera);
+    }
+
+    function updateFlashback3D(t) {
+      const coolU = S.easeInOutCubic(S.invlerp(7.1, 14.5, t));
+
+      // Proto-Earth cooling from molten 'magma' to 'earth' tint
+      protoMagma.rotation.y = t * 0.16;
+      protoEarth.rotation.y = t * 0.16;
+      if (protoEarth.userData.clouds) {
+        protoEarth.userData.clouds.rotation.y = t * 0.04;
+      }
+
+      if (protoMagma.userData.surf) {
+        protoMagma.userData.surf.material.emissiveIntensity = S.lerp(2.25, 0.45, coolU);
+      }
+      if (protoMagma.userData.atmo) {
+        protoMagma.userData.atmo.material.uniforms.fOpacity.value = S.lerp(0.95, 0.18, coolU);
+      }
+      if (protoMagma.userData.outerRim) {
+        protoMagma.userData.outerRim.material.uniforms.fOpacity.value = S.lerp(0.52, 0.08, coolU);
+      }
+
+      if (protoEarth.userData.surf) {
+        protoEarth.userData.surf.material.opacity = coolU * 0.94;
+      }
+      if (protoEarth.userData.clouds) {
+        protoEarth.userData.clouds.material.opacity = S.smoothstep(0.35, 1.0, coolU) * 0.85;
+      }
+      if (protoEarth.userData.atmo) {
+        protoEarth.userData.atmo.material.uniforms.fOpacity.value = coolU * 0.92;
+      }
+      if (protoEarth.userData.outerRim) {
+        protoEarth.userData.outerRim.material.uniforms.fOpacity.value = coolU * 0.44;
+      }
+
+      // Cool core light slightly from magma amber toward silver-blue glow
+      coreLight.color.setHex(0xFF7A28).lerp(new THREE.Color(0x93C5FD), coolU * 0.72);
+      coreLight.intensity = S.lerp(3.4, 1.7, coolU);
+
+      // Update swirling silver/gold ejecta rings
+      const ringContract = S.lerp(1.06, 0.95, coolU);
+      silverRing.scale.setScalar(ringContract);
+      goldRing.scale.setScalar(S.lerp(1.08, 0.92, coolU));
+      S.updateDebris(silverRing, t * 0.85);
+      S.updateDebris(goldRing, t * 0.95);
+
+      // Orbit the luminous 3D Moon along the outer debris plane
+      const moonAngle = S.lerp(-0.65, 0.95, S.invlerp(6.8, 15.2, t));
+      const moonOrbitR = S.lerp(4.45, 4.95, coolU);
+      const mx = Math.cos(moonAngle) * moonOrbitR;
+      const mz = Math.sin(moonAngle) * moonOrbitR;
+      const my = Math.sin(moonAngle) * 0.68 + 0.18;
+
+      moonGroup.position.set(mx, my, mz);
+      moonMesh.rotation.y = t * 0.25;
+      // Accretion coalescence: sub-ring tightens as Moon stabilizes
+      moonSubRing.scale.setScalar(S.lerp(1.32, 0.78, coolU));
+      S.updateDebris(moonSubRing, t * 1.45);
+
+      // Clean camera framing cut at B2_MID = 11.0s
+      if (t < B2_MID) {
+        // Sub-beat 2A (6.8 -> 11.0s): Wide orbital sweep framing proto-Earth + ejecta disc + newborn Moon
+        const u = S.easeInOutCubic(S.invlerp(6.8, B2_MID, t));
+        camera.position.set(
+          S.lerp(-2.4, 1.6, u),
+          S.lerp(3.6, 2.5, u),
+          S.lerp(11.6, 9.8, u)
+        );
+        camera.lookAt(S.lerp(0.2, 0.9, u), 0.0, S.lerp(0.0, 0.4, u));
+      } else {
+        // Sub-beat 2B (11.0 -> 15.2s): Hero close-up on luminous 3D Moon with cooling Earth & debris ring behind
+        const u = S.easeInOutCubic(S.invlerp(B2_MID, B2_END, t));
+        const camOffset = new THREE.Vector3(
+          S.lerp(2.15, 1.35, u),
+          S.lerp(0.85, 0.45, u),
+          S.lerp(3.65, 3.05, u)
+        );
+        camera.position.copy(moonGroup.position).add(camOffset);
+        const target = new THREE.Vector3().lerpVectors(moonGroup.position, new THREE.Vector3(0, 0, 0), 0.34);
+        camera.lookAt(target);
+      }
+
+      stars.rotation.y = t * 0.008;
+      renderer.render(scene, camera);
+    }
+
+    function buildCallout(t, absT) {
+      // Beat 1: 0.0 -> 6.8s (Real Moon + 4.5 BILLION YRS AGO cue at absT = 112.759s)
+      if (t < B1_END) {
+        if (t < CUE_45B_LOCAL) {
+          const fi = S.smoothstep(0.15, 0.75, t);
+          return {
+            kicker: 'PLOT TWIST',
+            title: 'IT HAPPENED BEFORE',
+            sub: 'NASA LUNAR RECONNAISSANCE ORBITER',
+            align: 'left',
+            x: 92,
+            y: 132,
+            size: 56,
+            alpha: fi,
+            accent: '#93C5FD',
+          };
+        }
+        const cueIn = S.smoothstep(CUE_45B_LOCAL, CUE_45B_LOCAL + 0.25, t);
+        const fo = 1.0 - S.smoothstep(B1_END - 0.35, B1_END, t);
+        return {
+          kicker: 'PLOT TWIST: IT HAPPENED BEFORE',
+          title: '4.5 BILLION YRS AGO',
+          sub: 'ANCIENT MARS-SIZED IMPACTOR: THEIA',
+          numberTag: '4.5 BILLION YRS AGO',
+          align: 'left',
+          x: 92,
+          y: 132,
+          size: 64,
+          alpha: Math.min(cueIn, fo),
+          accent: '#93C5FD',
+        };
+      }
+
+      // Beat 2: 6.8 -> 15.2s (3D Flashback: Origin of Our Moon)
+      if (t < B2_END) {
+        const fi = S.smoothstep(B1_END, B1_END + 0.4, t);
+        const fo = 1.0 - S.smoothstep(B2_END - 0.35, B2_END, t);
+        if (t < B2_MID) {
+          return {
+            kicker: 'GIANT IMPACT HYPOTHESIS',
+            title: 'ORIGIN OF OUR MOON',
+            sub: 'THEIA CRASH // SILICATE EJECTA ACCRETION',
+            numberTag: 'THEIA CRASH',
+            align: 'left',
+            x: 92,
+            y: 132,
+            size: 58,
+            alpha: Math.min(fi, fo),
+            accent: '#FBBF24',
+          };
+        }
+        return {
+          kicker: 'PLANETARY CAR CRASH LEFTOVER',
+          title: 'ORIGIN OF OUR MOON: THEIA CRASH',
+          sub: 'MOLTEN PROTO-EARTH COOLING INTO ORBITAL BALANCE',
+          numberTag: 'LUNAR FORMATION',
+          align: 'left',
+          x: 92,
+          y: 132,
+          size: 52,
+          alpha: Math.min(fi, fo),
+          accent: '#93C5FD',
+        };
+      }
+
+      // Beat 3: 15.2 -> 20.5s (Real Mars + Survival joke)
+      if (t < B3_END) {
+        const fi = S.smoothstep(B2_END, B2_END + 0.3, t);
+        const fo = 1.0 - S.smoothstep(B3_END - 0.25, B3_END, t);
+        if (t < B3_MID) {
+          return {
+            kicker: 'HUMANITY SURVIVAL CHECK',
+            title: 'COULD HUMANS SURVIVE?',
+            sub: 'RUNNING PROBABILITY MODELS...',
+            align: 'center',
+            y: 135,
+            size: 62,
+            alpha: Math.min(fi, fo),
+            accent: '#93C5FD',
+          };
+        }
+        // Punch on "Honestly, no." (absT = 128.669s -> t = 18.985s)
+        const noPunch = S.smoothstep(18.75, 19.05, t);
+        return {
+          kicker: 'HUMANITY SURVIVAL CHECK',
+          title: 'COULD HUMANS SURVIVE? NO.',
+          sub: noPunch > 0.5 ? 'ZERO HABITABLE REFUGE ON IMPACTED EARTH' : 'SURVIVAL PROBABILITY: 0.00%',
+          numberTag: 'SURVIVAL: NO.',
+          align: 'center',
+          y: 135,
+          size: 64,
+          alpha: Math.min(fi, fo),
+          accent: '#F87171',
+        };
+      }
+
+      // Beat 4: 20.5 -> 25.80s (ISS Earth + Escape Plan Mars Crossed With Hitting Us)
+      const fi = S.smoothstep(B3_END, B3_END + 0.3, t);
+      const fo = 1.0 - S.smoothstep(SHOT_DUR - 0.35, SHOT_DUR, t);
+      return {
+        kicker: 'PLANETARY EVACUATION PROBLEM',
+        title: 'WHERE WOULD WE RUN?',
+        sub: 'ONLY BACKUP PLAN IS INBOUND',
+        align: 'left',
+        x: 92,
+        y: 132,
+        size: 54,
+        alpha: Math.min(fi, fo),
+        accent: '#93C5FD',
+      };
+    }
+
+    window.film = {
+      ready: false,
+      _initP: null,
+
+      init() {
+        if (!this._initP) {
+          this._initP = (async () => {
+            await document.fonts.ready;
+
+            [vidMoon, vidMars, vidEarth] = await Promise.all([
+              loadVideo('../assets/clips/real_moon.mp4'),
+              loadVideo('../assets/clips/real_mars.mp4'),
+              loadVideo('../assets/clips/real_earth_iss.mp4'),
+            ]);
+
+            buildScene3D();
+            renderer.render(scene, camera);
+            window.film.ready = true;
+          })();
+        }
+        return this._initP;
+      },
+
+      async frame(t) {
+        await this.init();
+        const lt = S.clamp(t, 0, SHOT_DUR);
+        const absT = SHOT_START + lt;
+
+        if (lt < B1_END) {
+          // Beat 1: Calm serene NASA LRO Moon clip (5.5..12.3s) + cool silver rim tint
+          const vidT = 5.5 + (lt / B1_END) * 6.8;
+          await seekVid(vidMoon, vidT);
+
+          // Framing shift right at CUE_45B_LOCAL (3.075s) for crisp 3-4s beat cut
+          const isSecondCut = lt >= CUE_45B_LOCAL;
+          const zoom = isSecondCut
+            ? S.lerp(1.10, 1.16, S.invlerp(CUE_45B_LOCAL, B1_END, lt))
+            : S.lerp(1.00, 1.06, S.invlerp(0, CUE_45B_LOCAL, lt));
+          const panX = isSecondCut
+            ? S.lerp(-42, 18, S.invlerp(CUE_45B_LOCAL, B1_END, lt))
+            : S.lerp(24, -18, S.invlerp(0, CUE_45B_LOCAL, lt));
+
+          drawVideoCover(bgCtx, vidMoon, {
+            zoom,
+            panX,
+            panY: isSecondCut ? -14 : 8,
+            tint: 'rgba(147, 197, 253, 0.08)',
+            rimColor: 'rgba(191, 219, 254, 0.22)',
+            rimX: W * 0.58,
+            rimY: H * 0.42,
+          });
+
+          glCanvas.style.opacity = '0';
+          renderer.clear();
+        } else if (lt < B2_END) {
+          // Beat 2: Pure 3D Flashback (#gl)
+          drawFlashbackBackdrop(bgCtx, lt);
+          glCanvas.style.opacity = '1';
+          updateFlashback3D(lt);
+        } else if (lt < B3_END) {
+          // Beat 3: Real Mars clip (0..5.3s)
+          const vidT = (lt - B2_END) * (5.3 / (B3_END - B2_END));
+          await seekVid(vidMars, vidT);
+
+          const isPunchCut = lt >= B3_MID;
+          const zoom = isPunchCut
+            ? S.lerp(1.16, 1.21, S.invlerp(B3_MID, B3_END, lt))
+            : S.lerp(1.01, 1.08, S.invlerp(B2_END, B3_MID, lt));
+
+          drawVideoCover(bgCtx, vidMars, {
+            zoom,
+            panX: isPunchCut ? 0 : S.lerp(-16, 12, S.invlerp(B2_END, B3_MID, lt)),
+            panY: isPunchCut ? -10 : 0,
+            tint: isPunchCut ? 'rgba(127, 29, 29, 0.14)' : 'rgba(15, 23, 42, 0.10)',
+            rimColor: isPunchCut ? 'rgba(248, 113, 113, 0.24)' : 'rgba(251, 146, 60, 0.16)',
+            rimX: W * 0.50,
+            rimY: H * 0.48,
+          });
+
+          glCanvas.style.opacity = '0';
+          renderer.clear();
+        } else {
+          // Beat 4: Real Earth ISS orbital shot (2.0..7.3s) + Escape Plan target badge
+          const vidT = 2.0 + ((lt - B3_END) / Math.max(0.1, SHOT_DUR - B3_END)) * 5.3;
+          await seekVid(vidEarth, vidT);
+
+          const isSecondCut = lt >= B4_MID;
+          const zoom = isSecondCut
+            ? S.lerp(1.10, 1.15, S.invlerp(B4_MID, SHOT_DUR, lt))
+            : S.lerp(1.01, 1.06, S.invlerp(B3_END, B4_MID, lt));
+
+          drawVideoCover(bgCtx, vidEarth, {
+            zoom,
+            panX: isSecondCut ? -24 : S.lerp(18, -12, S.invlerp(B3_END, B4_MID, lt)),
+            panY: isSecondCut ? 12 : -6,
+            tint: 'rgba(15, 23, 42, 0.12)',
+            rimColor: 'rgba(147, 197, 253, 0.20)',
+            rimX: W * 0.52,
+            rimY: H * 0.55,
+          });
+
+          glCanvas.style.opacity = '0';
+          renderer.clear();
+        }
+
+        const callout = buildCallout(lt, absT);
+        const hudOpts = {
+          accent: '#93C5FD',
+          customDraw: lt >= B3_END ? (ctx) => drawTargetEscapeBadge(ctx, lt) : null,
+        };
+        S.drawHUD(hudCtx, absT, S.BEATS, callout, hudOpts);
+      },
+    };
+    window.film.init();
+  </script>
+</body>
+</html>

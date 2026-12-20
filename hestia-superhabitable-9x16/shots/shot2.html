@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Scene 2 - Sun vs Orange K-Dwarf & +70% Archipelagos</title>
+<style>
+  @font-face {
+    font-family: 'Jost';
+    src: url('../assets/fonts/Jost.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #02050c; }
+  canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+</style>
+</head>
+<body>
+<canvas id="gl" width="1080" height="1920"></canvas>
+<canvas id="hud" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from '../assets/lib/three.module.js';
+import * as S from './shared.js';
+
+const { W, H, BEATS, clamp, lerp, invlerp, smoothstep, easeOutCubic, easeInOutCubic, hash } = S;
+const SHOT_START = BEATS.shots["s02"].start;
+const SHOT_DUR = BEATS.shots["s02"].end - BEATS.shots["s02"].start;
+
+const glCanvas = document.getElementById('gl');
+const hudCanvas = document.getElementById('hud');
+const ctx = hudCanvas.getContext('2d');
+
+const renderer = new THREE.WebGLRenderer({
+  canvas: glCanvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: true
+});
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(44, W / H, 0.08, 260);
+scene.add(camera);
+
+const LOADED_TEX = [];
+function loadImgTex(url) {
+  const texLoader = new THREE.TextureLoader();
+  const tex = texLoader.load(url);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  LOADED_TEX.push(new Promise(res => {
+    const im = new Image();
+    im.onload = () => res();
+    im.onerror = () => res();
+    im.src = url;
+  }));
+  return tex;
+}
+
+
+scene.background = new THREE.Color(0x03050e);
+scene.fog = new THREE.FogExp2(0x040612, 0.008);
+
+const hemi = new THREE.HemisphereLight(0xFFD6A8, 0x162442, 1.15);
+scene.add(hemi);
+const kSunLight = new THREE.PointLight(0xFF9F43, 3.4, 34);
+kSunLight.position.set(1.2, 1.8, 1.6);
+scene.add(kSunLight);
+const rimLight = new THREE.DirectionalLight(0x38BDF8, 1.0);
+rimLight.position.set(-4, -2, 3);
+scene.add(rimLight);
+
+const stars = S.createStarfield(THREE, 1250, 14, 95);
+scene.add(stars);
+
+// Beat 1 Group: Our Yellow Sun vs Orange K-Dwarf + Orbiting Miniature Hestia
+const starCompGroup = new THREE.Group();
+scene.add(starCompGroup);
+
+const yellowSun = S.createStarMesh(THREE, 0.62, 'sun');
+yellowSun.position.set(-0.92, 2.28, -2.1);
+starCompGroup.add(yellowSun);
+
+const orangeDwarf = S.createStarMesh(THREE, 1.12, 'orange');
+orangeDwarf.position.set(0.76, 1.68, -1.5);
+starCompGroup.add(orangeDwarf);
+
+const orbitRing = new THREE.Mesh(
+  new THREE.TorusGeometry(2.10, 0.016, 12, 96),
+  new THREE.MeshBasicMaterial({ color: 0xFBBF24, transparent: true, opacity: 0.45 })
+);
+orbitRing.position.copy(orangeDwarf.position);
+orbitRing.rotation.x = Math.PI * 0.36;
+orbitRing.rotation.y = 0.24;
+starCompGroup.add(orbitRing);
+
+const orbitHestia = S.createPlanet(THREE, 0.24, 'hestia', 55);
+starCompGroup.add(orbitHestia);
+
+// Beat 2 Group: Earth vs +70% Larger Tropical Archipelago Hestia (framed cleanly within 1080px!)
+const planetCompGroup = new THREE.Group();
+planetCompGroup.position.set(0, 1.56, 0.1);
+planetCompGroup.scale.setScalar(0.001);
+scene.add(planetCompGroup);
+
+const earthSmall = S.createPlanet(THREE, 0.46, 'earth', 11);
+earthSmall.position.set(-0.72, 0.38, -0.25);
+planetCompGroup.add(earthSmall);
+
+const hestiaBig = S.createPlanet(THREE, 0.78, 'hestia', 33);
+hestiaBig.position.set(0.56, -0.06, 0.10);
+planetCompGroup.add(hestiaBig);
+
+function drawComparisonWidget(ctx, t) {
+  // Stellar Lifespan Timeline (0.4 -> 5.9s) vs Planetary Surface Gauge (6.4 -> 11.7s)
+  if (t < 6.1) {
+    const a = smoothstep(0.45, 0.95, t) * (1 - smoothstep(5.55, 6.05, t));
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    const pw = 880, px = (W - pw) / 2, py = 1235;
+    ctx.fillStyle = 'rgba(4,9,20,0.80)';
+    ctx.strokeStyle = 'rgba(251,146,60,0.52)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(px, py, pw, 165, 22); ctx.fill(); ctx.stroke();
+
+    const fillP = easeOutCubic(clamp((t - 0.65) / 1.45, 0, 1));
+    ctx.textAlign = 'left';
+    // Bar 1: Our Sun (10B)
+    ctx.fillStyle = '#FDE047';
+    ctx.font = '700 22px "Jost", sans-serif';
+    ctx.fillText('OUR YELLOW SUN — 10 BILLION YRS', px + 34, py + 48);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.roundRect(px + 34, py + 62, pw - 68, 16, 8); ctx.fill();
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath(); ctx.roundRect(px + 34, py + 62, (pw - 68) * (10 / 70) * fillP, 16, 8); ctx.fill();
+
+    // Bar 2: Orange K-Dwarf (70B)
+    ctx.fillStyle = '#FB923C';
+    ctx.font = '800 24px "Jost", sans-serif';
+    ctx.fillText('ORANGE K-DWARF — 70 BILLION YRS (7× LONGER)', px + 34, py + 114);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.roundRect(px + 34, py + 128, pw - 68, 18, 9); ctx.fill();
+    ctx.fillStyle = '#F97316';
+    ctx.beginPath(); ctx.roundRect(px + 34, py + 128, (pw - 68) * fillP, 18, 9); ctx.fill();
+    ctx.restore();
+  } else {
+    const a = smoothstep(6.45, 7.05, t) * (1 - smoothstep(11.35, 11.85, t));
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    const pw = 880, px = (W - pw) / 2, py = 1235;
+    ctx.fillStyle = 'rgba(4,12,22,0.82)';
+    ctx.strokeStyle = 'rgba(45,212,191,0.52)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(px, py, pw, 165, 22); ctx.fill(); ctx.stroke();
+
+    const fillP = easeOutCubic(clamp((t - 6.65) / 1.35, 0, 1));
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '700 22px "Jost", sans-serif';
+    ctx.fillText('EARTH (LEFT) — DRY SUPERCONTINENTS', px + 34, py + 48);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.roundRect(px + 34, py + 62, pw - 68, 16, 8); ctx.fill();
+    ctx.fillStyle = '#38BDF8';
+    ctx.beginPath(); ctx.roundRect(px + 34, py + 62, (pw - 68) * 0.588 * fillP, 16, 8); ctx.fill();
+
+    ctx.fillStyle = '#2DD4BF';
+    ctx.font = '800 24px "Jost", sans-serif';
+    ctx.fillText('HESTIA (RIGHT) — +70% TROPICAL ARCHIPELAGOS', px + 34, py + 114);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.roundRect(px + 34, py + 128, pw - 68, 18, 9); ctx.fill();
+    ctx.fillStyle = '#10B981';
+    ctx.beginPath(); ctx.roundRect(px + 34, py + 128, (pw - 68) * fillP, 18, 9); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function renderAt(t, absT, sp) {
+  stars.rotation.y = t * 0.015;
+  yellowSun.userData.core.rotation.y = t * 0.14;
+  orangeDwarf.userData.core.rotation.y = t * 0.18;
+
+  // Miniature Hestia orbiting K-Dwarf along tilted torus
+  const ang = t * 0.72 + 1.05;
+  const ox = Math.cos(ang) * 2.10;
+  const oz = Math.sin(ang) * 2.10;
+  const pLocal = new THREE.Vector3(ox, 0, oz).applyEuler(new THREE.Euler(Math.PI * 0.36 - Math.PI * 0.5, 0.24, 0));
+  orbitHestia.position.copy(orangeDwarf.position).add(pLocal);
+  orbitHestia.userData.surf.rotation.y = t * 0.5;
+  orbitHestia.userData.clouds.rotation.y = t * 0.65;
+
+  // Swap cleanly from Twin Stars to Twin Planets at t = 5.8..6.65
+  const swapP = smoothstep(5.85, 6.65, t);
+  starCompGroup.scale.setScalar(Math.max(0.001, 1 - swapP));
+  planetCompGroup.scale.setScalar(Math.max(0.001, easeOutCubic(swapP)));
+
+  earthSmall.userData.surf.rotation.y = t * 0.32;
+  earthSmall.userData.clouds.rotation.y = t * 0.40;
+  hestiaBig.userData.surf.rotation.y = t * 0.30 + 0.4;
+  hestiaBig.userData.clouds.rotation.y = t * 0.38;
+
+  // Continuous camera push + atmosphere entry at end
+  const camP = easeInOutCubic(invlerp(0.0, 11.4, t));
+  const diveP = easeInOutCubic(smoothstep(11.35, SHOT_DUR, t));
+
+  let cx = lerp(-0.08, 0.04, camP);
+  let cy = lerp(1.78, 1.56, camP);
+  let cz = lerp(5.95, 4.45, camP);
+  let lx = lerp(0.0, -0.02, camP);
+  let ly = lerp(1.80, 1.50, camP);
+  let lz = lerp(-1.2, 0.0, camP);
+
+  if (diveP > 0.001) {
+    cx = lerp(cx, 0.56, diveP);
+    cy = lerp(cy, 1.50, diveP);
+    cz = lerp(cz, 0.40, diveP);
+    lx = lerp(lx, 0.56, diveP);
+    ly = lerp(ly, 1.50, diveP);
+    lz = lerp(lz, 0.10, diveP);
+  }
+  camera.position.set(cx, cy, cz);
+  camera.lookAt(lx, ly, lz);
+
+  let callout = null;
+  if (t < 6.0) {
+    callout = {
+      kicker: 'STELLAR ENERGY',
+      title: '70 BILLION YRS',
+      sub: 'Orange K-Dwarf (Right) vs 10B-Yr Sun (Left)',
+      y: 255, accent: '#FB923C',
+      alpha: smoothstep(0.25, 0.75, t) * (1 - smoothstep(5.45, 5.95, t)),
+      size: 72
+    };
+  } else {
+    callout = {
+      kicker: 'SURFACE ARCHITECTURE',
+      title: '+70% LARGER',
+      sub: 'Thousands of Lush Tropical Islands & Warm Coasts',
+      y: 255, accent: '#2DD4BF',
+      alpha: smoothstep(6.25, 6.85, t) * (1 - smoothstep(11.4, 12.15, t)),
+      size: 76
+    };
+  }
+
+  S.drawHUD(ctx, absT, callout, {
+    accent: swapP > 0.5 ? '#2DD4BF' : '#FB923C',
+    customDraw: (c) => drawComparisonWidget(c, t)
+  });
+
+  if (t < 0.45) {
+    const fl = 1 - invlerp(0.0, 0.45, t);
+    ctx.fillStyle = `rgba(16,185,129,${(fl * 0.78).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (diveP > 0.72) {
+    const fl = invlerp(0.72, 1.0, diveP);
+    ctx.fillStyle = `rgba(45,212,191,${(fl * 0.90).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+
+window.film = {
+  ready: false,
+  async init() {
+    await Promise.all(LOADED_TEX);
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    renderer.render(scene, camera);
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SHOT_START + t;
+    const sp = S.getSpeechLevel(absT);
+    renderAt(t, absT, sp);
+    renderer.render(scene, camera);
+  }
+};
+</script>
+</body>
+</html>

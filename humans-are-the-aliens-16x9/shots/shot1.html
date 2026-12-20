@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #010205; overflow: hidden; }
+  </style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s01.start;
+const SHOT_DUR = D.BEATS.shots.s01.end - SHOT_START;
+const L1_START = D.BEATS.lines[1].start - SHOT_START;
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    // Rule: Open directly on dark screen + single drifting glowing rock (no intro/greeting)
+    const starVis = D.lerp(0.10, 0.72, D.smoothstep(0.6, 5.0, t));
+    const nebVis = D.smoothstep(3.2, SHOT_DUR, t) * 0.45;
+    D.drawCosmicNoirBg(ctx, absT, {
+      driftX: -t * 9.5,
+      driftY: -t * 3.0,
+      zoom: D.lerp(1.0, 1.05, D.invlerp(0, SHOT_DUR, t)),
+      nebula: nebVis,
+      grid: 0.0,
+      bokeh: D.smoothstep(2.5, 6.5, t) * 0.65,
+      stars: starVis,
+      voidDark: 1.0 - D.smoothstep(2.8, 6.5, t)
+    });
+
+    // Distant curved Earth illuminated gently from left-back as "...are us?" lands
+    const earthReveal = D.smoothstep(L1_START - 0.6, SHOT_DUR - 0.4, t);
+    if (earthReveal > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = earthReveal * 0.92;
+      const eR = D.lerp(280, 325, D.easeInOutCubic(D.invlerp(L1_START - 0.6, SHOT_DUR, t)));
+      D.drawEarth3D(ctx, 1510, 560, eR, absT, { lx: -0.78, ly: -0.22, lz: 0.58 });
+      ctx.restore();
+    }
+
+    // Subtle cosmic trajectory dotted arc leading from rock toward Earth
+    const arcAlpha = D.smoothstep(2.0, 5.0, t) * 0.28;
+    const rx = D.lerp(290, 1085, D.easeInOutCubic(D.invlerp(0.0, SHOT_DUR, t)));
+    const ry = D.lerp(405, 535, D.easeInOutCubic(D.invlerp(0.0, SHOT_DUR, t))) + Math.sin(t * 0.5) * 14;
+    if (arcAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = arcAlpha;
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([8, 12]);
+      ctx.beginPath();
+      ctx.moveTo(rx + 60, ry + 8);
+      ctx.quadraticCurveTo((rx + 1510) * 0.5, ry - 45, 1340, 550);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Single luminous glowing rock drifting across the pitch-black frame (visible immediately at t=0!)
+    const rockAlpha = 1.0;
+    const rockR = D.lerp(62, 78, D.smoothstep(0, SHOT_DUR, t));
+    ctx.save();
+    ctx.globalAlpha = rockAlpha;
+    D.drawGlowingMeteoroid(ctx, rx, ry, rockR, absT, {
+      rot: t * 0.24,
+      glow: 1.05 + 0.35 * D.smoothstep(L1_START, SHOT_DUR, t),
+      tailAngle: Math.PI + 0.14,
+      tailLen: D.lerp(220, 360, D.smoothstep(0.0, SHOT_DUR, t)),
+      seed: 3.7
+    });
+    ctx.restore();
+
+    // Gentle anamorphic rim catch on final question "...are us?"
+    const peakCatch = D.smoothstep(L1_START + 1.5, L1_START + 2.4, t) * (1 - D.smoothstep(SHOT_DUR - 0.6, SHOT_DUR, t));
+    D.drawAnamorphicFlare(ctx, rx, ry, 280, '56, 189, 248', peakCatch * 0.45);
+
+    D.drawDocCaption(ctx, absT);
+    D.drawFilmGrain(ctx, absT, 0.020);
+  }
+};
+</script>
+</body>
+</html>

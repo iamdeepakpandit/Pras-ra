@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050A1F; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+  <script src="../assets/shared.js"></script>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const C = document.getElementById('c');
+    const ctx = C.getContext('2d');
+    const SHOT_START = 13.527;
+    const {
+      W, H, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawCartoonPerson, drawGlassCard,
+      drawAlertPill, drawStarFlare, drawVignette, drawCaption
+    } = window.JumpFX;
+
+    const SHIRTS = ['#F43F5E', '#F59E0B', '#10B981', '#38BDF8', '#A855F7', '#EC4899'];
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawSpaceBg(ctx, absT, 'cosmos');
+
+        // Countdown cue windows from beats.json:
+        // "Ready? Three, two, one—everybody jumps!" -> 13.527..16.730 (local 0..3.20s)
+        // Jump takeoff right around local t = 2.08s!
+        const jumpLocal = clamp((t - 2.08) / 3.80);
+        // Parabolic arc peaking cleanly mid-air at jumpLocal ~ 0.55
+        const jumpHeight = t < 2.08 ? 0 : Math.sin(clamp((t - 2.08) / 4.20) * Math.PI) * 335;
+        const crouch = (t > 1.35 && t < 2.08) ? Math.sin(clamp((t - 1.35) / 0.73) * Math.PI) * 16 : 0;
+
+        // Top Countdown Header Card
+        let headerLabel = 'GET READY...';
+        let headerCol = '#38BDF8';
+        if (t >= 0.55 && t < 1.10) { headerLabel = '3...'; headerCol = '#F59E0B'; }
+        else if (t >= 1.10 && t < 1.60) { headerLabel = '2...'; headerCol = '#F97316'; }
+        else if (t >= 1.60 && t < 2.08) { headerLabel = '1...'; headerCol = '#EF4444'; }
+        else if (t >= 2.08) { headerLabel = 'EVERYBODY JUMPS!!'; headerCol = '#10B981'; }
+
+        drawGlassCard(ctx, 135, 130, 810, 175, headerCol, easeOutBack(clamp((t - 0.05) / 0.35)));
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = headerCol;
+        ctx.font = '800 22px Jost, sans-serif';
+        ctx.fillText('SYNCHRONIZED PLANETARY LEAP', W * 0.5, 178);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 56px Jost, sans-serif';
+        ctx.fillText(headerLabel, W * 0.5, 244);
+        ctx.restore();
+
+        // 3D atmospheric glow rim above Earth curvature
+        const groundY = 1215;
+        ctx.save();
+        const atmoG = ctx.createRadialGradient(W * 0.5, groundY + 460, 445, W * 0.5, groundY + 460, 560);
+        atmoG.addColorStop(0, 'rgba(56,189,248,0.55)');
+        atmoG.addColorStop(0.5, 'rgba(14,165,233,0.18)');
+        atmoG.addColorStop(1, 'rgba(2,132,199,0)');
+        ctx.fillStyle = atmoG;
+        ctx.beginPath();
+        ctx.ellipse(W * 0.5, groundY + 460, 960, 520, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Shaded 3D curved Earth surface horizon (green continents + sapphire ocean terminator)
+        const g = ctx.createRadialGradient(W * 0.35, groundY + 120, 40, W * 0.5, groundY + 460, 740);
+        g.addColorStop(0, '#4ADE80');
+        g.addColorStop(0.28, '#16A34A');
+        g.addColorStop(0.62, '#0284C7');
+        g.addColorStop(1, '#091938');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(W * 0.5, groundY + 460, 920, 470, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(186,230,253,0.75)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Dashed altitude markers
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.setLineDash([12, 12]);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(85, groundY - 340);
+        ctx.lineTo(995, groundY - 340);
+        ctx.stroke();
+        ctx.restore();
+
+        // Live altitude telemetry pill
+        const cmVal = Math.round((jumpHeight / 335) * 32);
+        drawAlertPill(ctx, W * 0.5, 360, `ALTITUDE: +${cmVal} CM OFF PLANET`, '#0EA5E9', '#FFFFFF', 1);
+
+        // Motion trails behind leaping grid of 3x7 = 21 colorful humans!
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 7; c++) {
+            const idx = r * 7 + c;
+            const bx = 175 + c * 122 + (r % 2) * 18;
+            const by = groundY - 22 - r * 58 + crouch - jumpHeight;
+
+            if (jumpHeight > 25) {
+              ctx.save();
+              const tg = ctx.createLinearGradient(bx, by + 30, bx, groundY - r * 58);
+              tg.addColorStop(0, 'rgba(56,189,248,0.42)');
+              tg.addColorStop(1, 'rgba(56,189,248,0)');
+              ctx.strokeStyle = tg;
+              ctx.lineWidth = 10;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(bx, by + 26);
+              ctx.lineTo(bx, by + Math.min(180, jumpHeight * 0.72));
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            const pScale = lerp(0.95, 1.18, r / 2);
+            drawCartoonPerson(
+              ctx, bx, by, pScale,
+              SHIRTS[idx % SHIRTS.length],
+              jumpHeight > 15 ? 1.0 : 0.0,
+              jumpHeight > 15 ? 0.5 : 0.0,
+              absT + idx * 0.3
+            );
+          }
+        }
+
+        // Launch pop flares right at t = 2.08s!
+        if (t >= 2.08 && t < 3.0) {
+          const fp = Math.sin(clamp((t - 2.08) / 0.92) * Math.PI);
+          drawStarFlare(ctx, 220, groundY - 40, 80 * fp, '#A7F3D0', fp * 0.8);
+          drawStarFlare(ctx, 860, groundY - 40, 80 * fp, '#FDE68A', fp * 0.8);
+        }
+
+        drawVignette(ctx, 0.22);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

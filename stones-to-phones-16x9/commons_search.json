@@ -1,0 +1,21 @@
+{
+  "flint_sparks": [],
+  "molten_bronze": [],
+  "electric_arc": [],
+  "vacuum_tube": [],
+  "silicon_wafer": [],
+  "microchip_zoom": [],
+  "quartz_sand": [],
+  "wafer_photo": [],
+  "tube_photo": [
+    {
+      "title": "File:Vacuum Tubes (2985893298).jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/16/Vacuum_Tubes_%282985893298%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "size": 9016488,
+      "mime": "image/jpeg",
+      "width": 4272,
+      "height": 2848
+    }
+  ],
+  "chip_die_photo": []
+}

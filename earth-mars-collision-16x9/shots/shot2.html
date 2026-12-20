@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Shot 2 — Size Check (OpenFilm 1920x1080)</title>
+  <style>
+    @font-face {
+      font-family: 'Jost';
+      src: url('../assets/fonts/Jost.ttf') format('truetype');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #03060E;
+      font-family: 'Jost', sans-serif;
+    }
+
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #03060E;
+    }
+
+    #stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: block;
+    }
+
+    #bg  { z-index: 1; }
+    #gl  { z-index: 2; }
+    #hud { z-index: 3; pointer-events: none; }
+
+    #marsVid {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 16px;
+      height: 16px;
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="bg" width="1920" height="1080"></canvas>
+    <canvas id="gl" width="1920" height="1080"></canvas>
+    <canvas id="hud" width="1920" height="1080"></canvas>
+  </div>
+
+  <video id="marsVid" src="../assets/clips/real_mars.mp4" muted preload="auto" playsinline></video>
+
+  <script type="module">
+    import * as THREE from '../assets/lib/three.module.js';
+    import * as S from './shared.js';
+
+    const W = S.W;
+    const H = S.H;
+
+    // Exact shot timing from beats.json -> shots.s02
+    const SHOT_START = S.BEATS?.shots?.s02?.start ?? 11.844;
+    const SHOT_END   = S.BEATS?.shots?.s02?.end   ?? 32.523;
+    const SHOT_DUR   = SHOT_END - SHOT_START; // 20.679s
+
+    // Exact number_cues timestamps (absolute seconds)
+    const CUE_10KM   = 13.37;   // local t = 1.526s
+    const CUE_6800KM = 23.412;  // local t = 11.568s
+    const CUE_600X   = 26.136;  // local t = 14.292s
+
+    // Beat boundaries (local shot time)
+    const B1_END = 4.6;
+    const B2_END = 8.8;
+    const B3_END = 15.6;
+
+    const ACCENT = '#F97316';
+
+    const bgCanvas  = document.getElementById('bg');
+    const bgCtx     = bgCanvas.getContext('2d');
+    const glCanvas  = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud');
+    const hudCtx    = hudCanvas.getContext('2d');
+    const marsVid   = document.getElementById('marsVid');
+
+    let dinoImg = null;
+    let renderer, scene, camera;
+    let keyLight, rimLight, fillLight;
+    let starfield;
+
+    // Beat 1 & 4: 3D fiery meteor embers + tumbling bolide shards
+    let meteorGroup, meteorEmbers, meteorEmberData, meteorShards, meteorShardData;
+    const dummyObj = new THREE.Object3D();
+
+    // Beat 2: Hurtle asteroid past camera toward Earth
+    let b2Group, b2Asteroid, b2Earth, b2Trail, b2TrailData;
+
+    // Beat 3: True 3D Planetary Scale Lineup (10 km speck vs 6,800 km Mars vs 12,742 km Earth)
+    let b3Group, b3Speck, b3SpeckHalo, b3Mars, b3Earth;
+
+    // Reusable projection vectors
+    const tmpV = new THREE.Vector3();
+
+    // -----------------------------------------------------------------------
+    // Deterministic Asset Preload & Video Seek
+    // -----------------------------------------------------------------------
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = async () => {
+          if (typeof img.decode === 'function') {
+            try { await img.decode(); } catch (_) {}
+          }
+          resolve(img);
+        };
+        img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+        img.src = src;
+      });
+    }
+
+    function waitVideoReady(vid) {
+      return new Promise((resolve) => {
+        if (vid.readyState >= 2) {
+          resolve();
+          return;
+        }
+        const onReady = () => {
+          vid.removeEventListener('loadeddata', onReady);
+          vid.removeEventListener('canplay', onReady);
+          vid.removeEventListener('error', onReady);
+          resolve();
+        };
+        vid.addEventListener('loadeddata', onReady, { once: true });
+        vid.addEventListener('canplay', onReady, { once: true });
+        vid.addEventListener('error', onReady, { once: true });
+        vid.load();
+      });
+    }
+
+    async function seekVid(vid, targetT) {
+      if (!vid || vid.readyState < 1) return;
+      const dur = Number.isFinite(vid.duration) && vid.duration > 0.1 ? vid.duration : 10.8;
+      const clamped = S.clamp(targetT, 0, Math.max(0.01, dur - 0.05));
+      if (Math.abs(vid.currentTime - clamped) < 0.002 && vid.readyState >= 2) {
+        return;
+      }
+      await new Promise((resolve) => {
+        let doneFlag = false;
+        const finish = () => {
+          if (doneFlag) return;
+          doneFlag = true;
+          vid.removeEventListener('seeked', finish);
+          vid.removeEventListener('error', finish);
+          resolve();
+        };
+        vid.addEventListener('seeked', finish, { once: true });
+        vid.addEventListener('error', finish, { once: true });
+        vid.currentTime = clamped;
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Canvas Helpers (Deterministic)
+    // -----------------------------------------------------------------------
+    function drawMediaCover(ctx, media, srcW, srcH, zoom = 1.0, panX = 0, panY = 0) {
+      if (!media || !srcW || !srcH) return;
+      const baseScale = Math.max(W / srcW, H / srcH) * zoom;
+      const dw = srcW * baseScale;
+      const dh = srcH * baseScale;
+      const dx = (W - dw) * 0.5 + panX;
+      const dy = (H - dh) * 0.5 + panY;
+      ctx.drawImage(media, dx, dy, dw, dh);
+    }
+
+    function makeGlowSpriteTex(colInner, colMid, colOuter) {
+      const cv = document.createElement('canvas');
+      cv.width = 128;
+      cv.height = 128;
+      const cx = cv.getContext('2d');
+      const g = cx.createRadialGradient(64, 64, 2, 64, 64, 64);
+      g.addColorStop(0.0, colInner);
+      g.addColorStop(0.28, colMid);
+      g.addColorStop(0.65, colOuter);
+      g.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      cx.fillStyle = g;
+      cx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function projectToScreen(worldPos, cam) {
+      tmpV.copy(worldPos).project(cam);
+      return {
+        x: (tmpV.x * 0.5 + 0.5) * W,
+        y: (-tmpV.y * 0.5 + 0.5) * H,
+        z: tmpV.z,
+      };
+    }
+
+    function drawGlowingBadge(ctx, text, cx, cy, accent, scale = 1.0, alpha = 1.0, subLabel = '') {
+      if (alpha <= 0.01 || scale <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = S.clamp(alpha);
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      ctx.font = '900 32px Jost, sans-serif';
+      const tw = ctx.measureText(text).width;
+      let subW = 0;
+      if (subLabel) {
+        ctx.font = '700 18px Jost, sans-serif';
+        subW = ctx.measureText(subLabel).width;
+      }
+      const pw = Math.max(tw, subW) + 56;
+      const ph = subLabel ? 72 : 54;
+
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 24;
+      ctx.fillStyle = 'rgba(6, 10, 22, 0.94)';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, 12);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 32px Jost, sans-serif';
+      ctx.fillStyle = accent;
+      ctx.fillText(text, 0, subLabel ? -11 : 1);
+
+      if (subLabel) {
+        ctx.font = '700 16px Jost, sans-serif';
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillText(subLabel, 0, 19);
+      }
+      ctx.restore();
+    }
+
+    // -----------------------------------------------------------------------
+    // 3D Scene Builders (Deterministic)
+    // -----------------------------------------------------------------------
+    function buildMeteorSystem() {
+      const grp = new THREE.Group();
+
+      // 1. Fiery Ember Points
+      const count = 420;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const data = [];
+      const cHot = new THREE.Color(0xFFF3C4);
+      const cMid = new THREE.Color(0xF97316);
+      const cDeep = new THREE.Color(0xDC2626);
+      const cTmp = new THREE.Color();
+
+      for (let i = 0; i < count; i++) {
+        const u = S.hash(i * 1.73 + 0.3);
+        const v = S.hash(i * 4.19 + 1.1);
+        const w = S.hash(i * 7.83 + 2.5);
+        const speed = S.lerp(1.4, 3.8, S.hash(i * 9.31));
+        const sizeBias = S.hash(i * 13.17);
+
+        data.push({
+          x0: S.lerp(-6.5, 9.5, u),
+          y0: S.lerp(-2.5, 5.5, v),
+          z0: S.lerp(-5.0, 2.8, w),
+          speed,
+          phase: S.hash(i * 17.41) * Math.PI * 2,
+          drift: S.lerp(-0.4, 0.4, S.hash(i * 21.7)),
+        });
+
+        if (sizeBias > 0.65) {
+          cTmp.copy(cMid).lerp(cHot, (sizeBias - 0.65) * 2.5);
+        } else {
+          cTmp.copy(cDeep).lerp(cMid, sizeBias * 1.4);
+        }
+        col[i * 3] = cTmp.r;
+        col[i * 3 + 1] = cTmp.g;
+        col[i * 3 + 2] = cTmp.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.24,
+        map: makeGlowSpriteTex('rgba(255,255,255,1)', 'rgba(255,180,90,0.85)', 'rgba(249,115,22,0.22)'),
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const pts = new THREE.Points(geo, mat);
+      grp.add(pts);
+
+      // 2. Tumbling Glowing Meteoroid Shards
+      const shardCount = 22;
+      const shardGeo = new THREE.DodecahedronGeometry(1.0, 0);
+      const shardMat = new THREE.MeshStandardMaterial({
+        color: 0x331E16,
+        roughness: 0.78,
+        metalness: 0.15,
+        emissive: new THREE.Color(0xF97316),
+        emissiveIntensity: 1.45,
+      });
+      const shards = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
+      const sData = [];
+      for (let i = 0; i < shardCount; i++) {
+        sData.push({
+          x0: S.lerp(-2.5, 8.5, S.hash(i * 3.1 + 9.2)),
+          y0: S.lerp(0.5, 5.2, S.hash(i * 5.7 + 4.4)),
+          z0: S.lerp(-3.5, 2.2, S.hash(i * 8.3 + 1.8)),
+          speed: S.lerp(2.0, 4.4, S.hash(i * 11.9)),
+          scale: S.lerp(0.035, 0.11, S.hash(i * 14.3)),
+          rx: S.lerp(-3.2, 3.2, S.hash(i * 19.1)),
+          ry: S.lerp(-3.2, 3.2, S.hash(i * 23.7)),
+          phase: S.hash(i * 29.3) * Math.PI * 2,
+        });
+      }
+      grp.add(shards);
+
+      return { grp, pts, data, shards, sData };
+    }
+
+    function updateMeteorSystem(t, mode = 'streak', opacity = 1.0) {
+      meteorGroup.visible = opacity > 0.01;
+      if (!meteorGroup.visible) return;
+
+      meteorEmbers.material.opacity = 0.92 * opacity;
+      meteorShards.visible = mode === 'streak';
+
+      const posAttr = meteorEmbers.geometry.attributes.position;
+      const arr = posAttr.array;
+
+      for (let i = 0; i < meteorEmberData.length; i++) {
+        const d = meteorEmberData[i];
+        if (mode === 'streak') {
+          // Streaking diagonally top-right -> bottom-left
+          const prog = ((t * d.speed * 0.35 + S.hash(i * 2.13)) % 1.0);
+          const x = d.x0 - prog * 11.5;
+          const y = d.y0 - prog * 6.8 + Math.sin(t * 2.4 + d.phase) * 0.12;
+          const z = d.z0 + prog * 1.8;
+          arr[i * 3] = x;
+          arr[i * 3 + 1] = y;
+          arr[i * 3 + 2] = z;
+        } else {
+          // Beat 4: slow rising/drifting Martian dust embers
+          const prog = ((t * d.speed * 0.08 + S.hash(i * 2.13)) % 1.0);
+          const x = S.lerp(-6.8, 6.8, S.hash(i * 1.73 + 0.3)) + Math.sin(t * 0.8 + d.phase) * 0.45;
+          const y = -3.4 + prog * 6.8;
+          const z = S.lerp(-2.5, 2.5, S.hash(i * 7.83 + 2.5));
+          arr[i * 3] = x;
+          arr[i * 3 + 1] = y;
+          arr[i * 3 + 2] = z;
+        }
+      }
+      posAttr.needsUpdate = true;
+
+      if (mode === 'streak') {
+        for (let i = 0; i < meteorShardData.length; i++) {
+          const s = meteorShardData[i];
+          const prog = ((t * s.speed * 0.38 + S.hash(i * 4.77)) % 1.0);
+          const x = s.x0 - prog * 12.2;
+          const y = s.y0 - prog * 7.2;
+          const z = s.z0 + prog * 2.1;
+          dummyObj.position.set(x, y, z);
+          dummyObj.rotation.set(s.phase + t * s.rx, s.phase * 1.4 + t * s.ry, t * 1.7);
+          dummyObj.scale.set(s.scale * 1.35, s.scale * 0.82, s.scale);
+          dummyObj.updateMatrix();
+          meteorShards.setMatrixAt(i, dummyObj.matrix);
+        }
+        meteorShards.instanceMatrix.needsUpdate = true;
+      }
+    }
+
+    function buildBeat2Trail() {
+      const count = 240;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const data = [];
+      const cHot = new THREE.Color(0xFFF3C4);
+      const cWarm = new THREE.Color(0xF97316);
+      const cTmp = new THREE.Color();
+
+      for (let i = 0; i < count; i++) {
+        const frac = S.hash(i * 2.71 + 0.9);
+        data.push({
+          frac,
+          rad: S.lerp(0.03, 0.34, Math.pow(frac, 0.85)),
+          ang: S.hash(i * 5.93) * Math.PI * 2,
+          spin: S.lerp(1.2, 4.2, S.hash(i * 9.17)),
+          lag: S.lerp(0.15, 2.4, frac),
+        });
+        cTmp.copy(cHot).lerp(cWarm, frac);
+        col[i * 3] = cTmp.r;
+        col[i * 3 + 1] = cTmp.g;
+        col[i * 3 + 2] = cTmp.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.16,
+        map: makeGlowSpriteTex('rgba(255,255,255,1)', 'rgba(255,160,70,0.85)', 'rgba(249,115,22,0.15)'),
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      return { pts: new THREE.Points(geo, mat), data };
+    }
+
+    // -----------------------------------------------------------------------
+    // Init
+    // -----------------------------------------------------------------------
+    let initPromise = null;
+
+    async function doInit() {
+      renderer = new THREE.WebGLRenderer({
+        canvas: glCanvas,
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.setPixelRatio(1);
+      renderer.setSize(W, H, false);
+      renderer.setClearColor(0x000000, 0);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 300);
+      camera.position.set(0, 0, 8.0);
+
+      // 4:1+ high-contrast cinematic lighting (warm key + 3200K amber rim + cool space fill)
+      keyLight = new THREE.DirectionalLight(0xFFF6EB, 3.25);
+      keyLight.position.set(6.5, 4.2, 5.5);
+      scene.add(keyLight);
+
+      rimLight = new THREE.DirectionalLight(0xF97316, 1.95);
+      rimLight.position.set(-7.5, 1.8, -5.0);
+      scene.add(rimLight);
+
+      fillLight = new THREE.HemisphereLight(0x38BDF8, 0x070B18, 0.42);
+      scene.add(fillLight);
+
+      // Starfield
+      starfield = S.createStarfield(THREE, 1700, 48, 150);
+      scene.add(starfield);
+
+      // Beat 1 & 4 Meteor / Ember System
+      const mSys = buildMeteorSystem();
+      meteorGroup = mSys.grp;
+      meteorEmbers = mSys.pts;
+      meteorEmberData = mSys.data;
+      meteorShards = mSys.shards;
+      meteorShardData = mSys.sData;
+      scene.add(meteorGroup);
+
+      // Beat 2 Group: Craggy 10 km Asteroid hurtling past camera toward glowing Earth
+      b2Group = new THREE.Group();
+      b2Asteroid = S.createPlanet(THREE, 0.36, 'asteroid', 7, { heat: true });
+      b2Earth = S.createPlanet(THREE, 2.75, 'earth', 11);
+      b2Earth.position.set(2.45, -0.35, -6.2);
+      const trailObj = buildBeat2Trail();
+      b2Trail = trailObj.pts;
+      b2TrailData = trailObj.data;
+      b2Group.add(b2Earth, b2Trail, b2Asteroid);
+      scene.add(b2Group);
+
+      // Beat 3 Group: True 3D Planetary Scale Lineup
+      // Scale proportions: Earth 12,742 km (R=1.88), Mars 6,800 km (R=1.00), Asteroid 10 km (pinpoint speck + glow)
+      b3Group = new THREE.Group();
+      b3Speck = S.createPlanet(THREE, 0.034, 'asteroid', 7, { heat: true });
+      b3Speck.position.set(-3.85, 0.48, 0);
+
+      const haloMat = new THREE.SpriteMaterial({
+        map: makeGlowSpriteTex('rgba(255,243,196,1)', 'rgba(249,115,22,0.85)', 'rgba(249,115,22,0)'),
+        color: 0xF97316,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      b3SpeckHalo = new THREE.Sprite(haloMat);
+      b3SpeckHalo.scale.set(0.32, 0.32, 1);
+      b3SpeckHalo.position.copy(b3Speck.position);
+
+      b3Mars = S.createPlanet(THREE, 1.00, 'mars', 23);
+      b3Mars.position.set(-0.85, 0.48, 0);
+
+      b3Earth = S.createPlanet(THREE, 1.88, 'earth', 11);
+      b3Earth.position.set(2.85, 0.48, 0);
+
+      b3Group.add(b3Speck, b3SpeckHalo, b3Mars, b3Earth);
+      scene.add(b3Group);
+
+      // Preload visual & font assets
+      const [loadedImg] = await Promise.all([
+        loadImage('../assets/images/chicxulub_dinos.jpg'),
+        waitVideoReady(marsVid),
+        document.fonts ? document.fonts.ready : Promise.resolve(),
+      ]);
+      dinoImg = loadedImg;
+      await seekVid(marsVid, 0);
+
+      window.film.ready = true;
+    }
+
+    // -----------------------------------------------------------------------
+    // Per-Beat Background Render (#bg)
+    // -----------------------------------------------------------------------
+    function renderSpaceBg(ctx, t, showGrid = false) {
+      const g = ctx.createRadialGradient(W * 0.52, H * 0.44, 60, W * 0.5, H * 0.5, W * 0.72);
+      g.addColorStop(0.0, '#0C1730');
+      g.addColorStop(0.5, '#050A18');
+      g.addColorStop(1.0, '#02040A');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle warm atmospheric nebula accent
+      const nG = ctx.createRadialGradient(W * 0.25, H * 0.55, 20, W * 0.25, H * 0.55, 580);
+      nG.addColorStop(0.0, 'rgba(249, 115, 22, 0.08)');
+      nG.addColorStop(1.0, 'rgba(249, 115, 22, 0.0)');
+      ctx.fillStyle = nG;
+      ctx.fillRect(0, 0, W, H);
+
+      if (showGrid) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.065)';
+        ctx.lineWidth = 1;
+        const step = 96;
+        for (let x = 0; x <= W; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= H; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function renderBeat1Bg(ctx, t, absT) {
+      const u = S.invlerp(0.0, B1_END, t);
+      const zoom = S.lerp(1.00, 1.13, S.easeInOutCubic(u));
+      const panX = S.lerp(18, -26, u);
+      const panY = S.lerp(-8, 18, u);
+
+      ctx.fillStyle = '#070403';
+      ctx.fillRect(0, 0, W, H);
+      drawMediaCover(ctx, dinoImg, dinoImg.naturalWidth || 1920, dinoImg.naturalHeight || 1080, zoom, panX, panY);
+
+      // Fiery impact atmospheric tint + pulse right at absT = 13.37s ("10 km")
+      const flashDist = Math.abs(absT - CUE_10KM);
+      const flash = flashDist < 0.55 ? Math.exp(-Math.pow((absT - CUE_10KM) / 0.22, 2)) : 0;
+
+      const warmWash = ctx.createRadialGradient(W * 0.72, H * 0.26, 40, W * 0.65, H * 0.35, W * 0.75);
+      warmWash.addColorStop(0.0, `rgba(249, 115, 22, ${0.18 + flash * 0.24})`);
+      warmWash.addColorStop(0.55, 'rgba(18, 10, 8, 0.28)');
+      warmWash.addColorStop(1.0, 'rgba(2, 4, 10, 0.64)');
+      ctx.fillStyle = warmWash;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function renderBeat4Bg(ctx, t, absT) {
+      const u = S.invlerp(B3_END, SHOT_DUR, t);
+      const zoom = S.lerp(1.00, 1.08, S.easeOutCubic(u));
+      const panX = S.lerp(-14, 10, u);
+      const panY = S.lerp(6, -12, u);
+
+      ctx.fillStyle = '#070303';
+      ctx.fillRect(0, 0, W, H);
+      const vw = marsVid.videoWidth || 1920;
+      const vh = marsVid.videoHeight || 1080;
+      drawMediaCover(ctx, marsVid, vw, vh, zoom, panX, panY);
+
+      // Angry crimson-amber edge rim wash intensifies on "and the mountain is angry"
+      const angryRamp = S.smoothstep(29.8, 31.8, absT);
+      const tint = ctx.createRadialGradient(W * 0.5, H * 0.48, 180, W * 0.5, H * 0.5, W * 0.68);
+      tint.addColorStop(0.0, 'rgba(249, 115, 22, 0.04)');
+      tint.addColorStop(0.65, `rgba(124, 29, 14, ${0.22 + angryRamp * 0.16})`);
+      tint.addColorStop(1.0, 'rgba(4, 3, 8, 0.72)');
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // -----------------------------------------------------------------------
+    // Frame Function (100% deterministic f(t))
+    // -----------------------------------------------------------------------
+    async function renderFrame(rawT) {
+      if (!window.film.ready) {
+        await window.film.init();
+      }
+      const t = S.clamp(rawT, 0, SHOT_DUR);
+      const absT = SHOT_START + t;
+
+      // Reset visibility flags cleanly
+      starfield.visible = false;
+      meteorGroup.visible = false;
+      b2Group.visible = false;
+      b3Group.visible = false;
+
+      let callout = null;
+      let customDraw = null;
+
+      // =====================================================================
+      // BEAT 1 (0.0 -> 4.6s): Chicxulub Dino-Killer Archive + 3D Embers
+      // =====================================================================
+      if (t < B1_END) {
+        renderBeat1Bg(bgCtx, t, absT);
+
+        camera.position.set(0, 0, 8.0);
+        camera.lookAt(0, 0, 0);
+        updateMeteorSystem(t, 'streak', 1.0);
+
+        const cueIn = S.smoothstep(CUE_10KM - 0.06, CUE_10KM + 0.14, absT);
+        const popPulse = cueIn > 0 && absT < CUE_10KM + 0.65
+          ? 1.0 + 0.16 * Math.exp(-Math.pow((absT - CUE_10KM - 0.12) / 0.18, 2))
+          : 1.0;
+
+        callout = {
+          kicker: 'HISTORICAL BENCHMARK • 66M YEARS AGO',
+          title: 'THE DINO-KILLER',
+          sub: 'ABOUT THE SIZE OF MOUNT EVEREST',
+          align: 'left',
+          x: 92,
+          y: 118,
+          size: 62,
+          accent: ACCENT,
+          alpha: S.smoothstep(0.0, 0.35, t),
+          numberTag: cueIn > 0.05 ? '10 KM ASTEROID • ENDED THE DINOSAURS' : null,
+        };
+
+        customDraw = (ctx) => {
+          // Animated pop highlight ring & badge emphasis right at absT = 13.37s
+          if (cueIn > 0.01) {
+            ctx.save();
+            const pulseT = S.invlerp(CUE_10KM, CUE_10KM + 0.8, absT);
+            if (pulseT > 0 && pulseT < 1) {
+              ctx.strokeStyle = ACCENT;
+              ctx.globalAlpha = (1 - pulseT) * 0.72;
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.roundRect(92 - pulseT * 18, 184 - pulseT * 10, 560 + pulseT * 36, 46 + pulseT * 20, 14);
+              ctx.stroke();
+            }
+            // Prominent right-side scale benchmark badge synced to 10 km cue
+            drawGlowingBadge(
+              ctx,
+              '10 KM',
+              W - 220,
+              148,
+              ACCENT,
+              popPulse * S.easeOutCubic(cueIn),
+              cueIn,
+              'CHICXULUB IMPACTOR'
+            );
+            ctx.restore();
+          }
+        };
+
+      // =====================================================================
+      // BEAT 2 (4.6 -> 8.8s): 3D Asteroid Tumbling Past Camera Toward Earth
+      // =====================================================================
+      } else if (t < B2_END) {
+        const u = S.invlerp(B1_END, B2_END, t);
+        renderSpaceBg(bgCtx, t, false);
+
+        starfield.visible = true;
+        starfield.rotation.y = t * 0.018;
+
+        b2Group.visible = true;
+        // Asteroid hurtles from upper-left foreground past camera toward Earth
+        const ax = S.lerp(-2.35, 1.85, S.easeInOutCubic(u));
+        const ay = S.lerp(0.88, -0.22, u) + Math.sin(u * Math.PI) * 0.12;
+        const az = S.lerp(3.55, -3.45, S.easeInOutCubic(u));
+        b2Asteroid.position.set(ax, ay, az);
+        b2Asteroid.rotation.set(t * 1.35, t * 1.95, t * 0.82);
+
+        // Earth ahead on the right
+        b2Earth.rotation.y = 0.65 + t * 0.08;
+        if (b2Earth.userData.clouds) {
+          b2Earth.userData.clouds.rotation.y = 0.65 + t * 0.11;
+        }
+
+        // Update fiery trail behind asteroid along incoming vector
+        const tPos = b2Trail.geometry.attributes.position;
+        const tArr = tPos.array;
+        const dirX = -0.68, dirY = 0.18, dirZ = 1.0; // trailing back toward foreground-left
+        for (let i = 0; i < b2TrailData.length; i++) {
+          const d = b2TrailData[i];
+          const a = d.ang + t * d.spin;
+          tArr[i * 3]     = ax + dirX * d.lag + Math.cos(a) * d.rad;
+          tArr[i * 3 + 1] = ay + dirY * d.lag + Math.sin(a) * d.rad;
+          tArr[i * 3 + 2] = az + dirZ * d.lag;
+        }
+        tPos.needsUpdate = true;
+
+        // Subtle orbital dolly following the asteroid's rush toward Earth
+        camera.position.set(S.lerp(-0.45, 0.35, u), S.lerp(0.28, -0.04, u), S.lerp(6.4, 5.15, u));
+        camera.lookAt(S.lerp(-0.1, 0.85, u), S.lerp(0.15, -0.1, u), -2.4);
+        camera.updateMatrixWorld(true);
+        b2Asteroid.updateMatrixWorld(true);
+
+        const astScr = projectToScreen(b2Asteroid.position, camera);
+
+        callout = {
+          kicker: 'EXTINCTION-CLASS IMPACTOR',
+          title: 'WI-FI PASSWORD: EXTINCT',
+          sub: '100 MILLION MEGATONS ON IMPACT',
+          numberTag: '10 KM • TARGET EARTH',
+          align: 'left',
+          x: 92,
+          y: 118,
+          size: 58,
+          accent: ACCENT,
+          alpha: S.smoothstep(B1_END, B1_END + 0.25, t),
+        };
+
+        customDraw = (ctx) => {
+          // Crisp telemetry lock-on reticle tracking the 3D asteroid
+          if (astScr.z < 1.0 && astScr.x > 80 && astScr.x < W - 80 && astScr.y > 80 && astScr.y < H - 180) {
+            ctx.save();
+            const r = S.lerp(118, 44, u);
+            ctx.strokeStyle = ACCENT;
+            ctx.lineWidth = 2.0;
+            ctx.globalAlpha = 0.78;
+            ctx.setLineDash([12, 8]);
+            ctx.beginPath();
+            ctx.arc(astScr.x, astScr.y, r, t * 0.8, t * 0.8 + Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.font = '800 18px Jost, sans-serif';
+            ctx.fillStyle = ACCENT;
+            ctx.textAlign = 'left';
+            ctx.fillText('10 KM', astScr.x + r + 14, astScr.y + 6);
+            ctx.restore();
+          }
+        };
+
+      // =====================================================================
+      // BEAT 3 (8.8 -> 15.6s): True 3D Planetary Scale Lineup + Scale Badges
+      // =====================================================================
+      } else if (t < B3_END) {
+        const u = S.invlerp(B2_END, B3_END, t);
+        renderSpaceBg(bgCtx, t, true);
+
+        starfield.visible = true;
+        starfield.rotation.y = 0.4 + t * 0.012;
+
+        b3Group.visible = true;
+        b3Speck.rotation.set(t * 1.4, t * 2.1, t * 0.9);
+        const speckPulse = 1.0 + 0.18 * Math.sin(t * 6.0);
+        b3SpeckHalo.scale.set(0.32 * speckPulse, 0.32 * speckPulse, 1);
+
+        b3Mars.rotation.y = -0.5 + t * 0.16;
+        b3Earth.rotation.y = 0.3 + t * 0.10;
+        if (b3Earth.userData.clouds) {
+          b3Earth.userData.clouds.rotation.y = 0.3 + t * 0.13;
+        }
+
+        // Camera frames all three aligned bodies cleanly above the ruler & captions
+        const camZ = S.lerp(10.55, 9.75, S.easeInOutCubic(u));
+        const camX = S.lerp(-0.28, -0.08, u);
+        camera.position.set(camX, 0.0, camZ);
+        camera.lookAt(camX, 0.0, 0);
+        camera.updateMatrixWorld(true);
+
+        const pSpeck = projectToScreen(b3Speck.position, camera);
+        const pMarsC = projectToScreen(b3Mars.position, camera);
+        const pMarsL = projectToScreen(new THREE.Vector3(b3Mars.position.x - 1.0, b3Mars.position.y, 0), camera);
+        const pMarsR = projectToScreen(new THREE.Vector3(b3Mars.position.x + 1.0, b3Mars.position.y, 0), camera);
+        const pEarthC = projectToScreen(b3Earth.position, camera);
+        const pEarthL = projectToScreen(new THREE.Vector3(b3Earth.position.x - 1.88, b3Earth.position.y, 0), camera);
+        const pEarthR = projectToScreen(new THREE.Vector3(b3Earth.position.x + 1.88, b3Earth.position.y, 0), camera);
+
+        const cue6800In = S.smoothstep(CUE_6800KM - 0.05, CUE_6800KM + 0.16, absT);
+        const cue600xIn = S.smoothstep(CUE_600X - 0.05, CUE_600X + 0.16, absT);
+        const pop6800 = 1.0 + 0.16 * Math.exp(-Math.pow((absT - CUE_6800KM - 0.12) / 0.18, 2));
+        const pop600x = 1.0 + 0.18 * Math.exp(-Math.pow((absT - CUE_600X - 0.12) / 0.18, 2));
+
+        callout = {
+          kicker: 'TRUE PLANETARY SCALE LINEUP',
+          title: 'PEBBLE VS. PLANET',
+          sub: 'LINEAR DIAMETER COMPARISON',
+          align: 'left',
+          x: 92,
+          y: 114,
+          size: 58,
+          accent: ACCENT,
+          alpha: S.smoothstep(B2_END, B2_END + 0.25, t),
+        };
+
+        customDraw = (ctx) => {
+          ctx.save();
+          const lineFade = S.smoothstep(B2_END + 0.1, B2_END + 0.5, t);
+          ctx.globalAlpha = lineFade;
+
+          // 1. Kurzgesagt-style Zoom Loupe for the microscopic 10 km asteroid speck
+          const loupeX = pSpeck.x;
+          const loupeY = 258;
+          const loupeR = 54;
+
+          ctx.strokeStyle = 'rgba(249, 115, 22, 0.72)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(pSpeck.x, pSpeck.y - 16);
+          ctx.lineTo(loupeX, loupeY + loupeR);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(8, 12, 24, 0.92)';
+          ctx.strokeStyle = ACCENT;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(loupeX, loupeY, loupeR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Magnified craggy asteroid icon inside loupe
+          ctx.save();
+          ctx.translate(loupeX, loupeY);
+          ctx.rotate(t * 0.75);
+          ctx.fillStyle = '#573626';
+          ctx.strokeStyle = '#FB923C';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          const pts = 9;
+          for (let i = 0; i < pts; i++) {
+            const ang = (i / pts) * Math.PI * 2;
+            const rad = 20 + (S.hash(i * 5.7) - 0.5) * 10;
+            const px = Math.cos(ang) * rad;
+            const py = Math.sin(ang) * rad * 0.78;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.font = '800 15px Jost, sans-serif';
+          ctx.fillStyle = '#FDBA74';
+          ctx.textAlign = 'center';
+          ctx.fillText('100× ZOOM', loupeX, loupeY - loupeR - 12);
+
+          // 2. Unified Planetary Diameter Ruler along y = 768 (cleanly above badges & captions)
+          const rulerY = 768;
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(pSpeck.x - 40, rulerY);
+          ctx.lineTo(pEarthR.x + 24, rulerY);
+          ctx.stroke();
+
+          // Helper for caliper bracket
+          const drawCaliper = (x1, x2, cx, labelTop, labelVal, col, activePulse = 0) => {
+            ctx.save();
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.5 + activePulse * 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x1, rulerY - 14);
+            ctx.lineTo(x1, rulerY);
+            ctx.lineTo(x2, rulerY);
+            ctx.lineTo(x2, rulerY - 14);
+            ctx.stroke();
+
+            ctx.textAlign = 'center';
+            ctx.font = '700 17px Jost, sans-serif';
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+            ctx.fillText(labelTop, cx, rulerY - 22);
+
+            ctx.font = '900 24px Jost, sans-serif';
+            ctx.fillStyle = col;
+            ctx.fillText(labelVal, cx, rulerY + 28);
+            ctx.restore();
+          };
+
+          // Asteroid caliper
+          drawCaliper(pSpeck.x - 4, pSpeck.x + 4, pSpeck.x, 'DINO-KILLER', '10 KM', '#FDBA74');
+
+          // Mars caliper (highlights when 6,800 KM cue hits)
+          drawCaliper(
+            pMarsL.x, pMarsR.x, pMarsC.x,
+            'MARS', '6,800 KM',
+            cue6800In > 0.1 ? '#F97316' : '#FB923C',
+            cue6800In
+          );
+
+          // Earth caliper
+          drawCaliper(pEarthL.x, pEarthR.x, pEarthC.x, 'EARTH', '12,742 KM', '#38BDF8');
+
+          // 3. Spanning comparison arc from 10 km Asteroid -> Mars at 600x cue
+          if (cue600xIn > 0.02) {
+            ctx.save();
+            ctx.globalAlpha = cue600xIn * 0.88;
+            ctx.strokeStyle = ACCENT;
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.moveTo(pSpeck.x, pSpeck.y + 24);
+            ctx.quadraticCurveTo((pSpeck.x + pMarsC.x) * 0.5, 650, pMarsC.x, pMarsC.y + 165);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+
+          // 4. Number Cue Badges cleanly above captions (y = 852, captions sit at y = 965)
+          if (cue6800In > 0.01) {
+            drawGlowingBadge(
+              ctx,
+              '6,800 KM',
+              cue600xIn > 0.01 ? S.lerp(W * 0.5, W * 0.5 - 190, cue600xIn) : W * 0.5,
+              852,
+              '#FB923C',
+              pop6800 * S.easeOutCubic(cue6800In),
+              cue6800In
+            );
+          }
+
+          if (cue600xIn > 0.01) {
+            drawGlowingBadge(
+              ctx,
+              '600× WIDER',
+              W * 0.5 + 175,
+              852,
+              ACCENT,
+              pop600x * S.easeOutCubic(cue600xIn),
+              cue600xIn
+            );
+          }
+
+          ctx.restore();
+        };
+
+      // =====================================================================
+      // BEAT 4 (15.6 -> 20.68s): Real ESA/Wikimedia Mars Footage (real_mars.mp4)
+      // =====================================================================
+      } else {
+        const u = S.invlerp(B3_END, SHOT_DUR, t);
+        const vidT = S.clamp(u * 5.0, 0, 5.0);
+        await seekVid(marsVid, vidT);
+
+        renderBeat4Bg(bgCtx, t, absT);
+
+        camera.position.set(0, 0, 8.0);
+        camera.lookAt(0, 0, 0);
+        updateMeteorSystem(t, 'ember', 0.45);
+
+        const angryPulse = absT >= 30.8 ? 1.0 + 0.04 * Math.sin((absT - 30.8) * 10.0) : 1.0;
+
+        callout = {
+          kicker: 'REAL MARS IMAGERY • ESA / VIKING',
+          title: 'ANGRY MOUNTAIN',
+          sub: 'PEBBLE VS. PLANET-SIZED IMPACTOR',
+          numberTag: '6,800 KM • 600× WIDER',
+          align: 'left',
+          x: 92,
+          y: 118,
+          size: Math.round(62 * angryPulse),
+          accent: ACCENT,
+          alpha: S.smoothstep(B3_END, B3_END + 0.25, t),
+        };
+      }
+
+      // Render WebGL layer (#gl) over #bg
+      renderer.render(scene, camera);
+
+      // Render HUD + word-highlighted kinetic captions (#hud at y=965)
+      S.drawHUD(hudCtx, absT, S.BEATS, callout, {
+        accent: ACCENT,
+        customDraw,
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // OpenFilm Public Contract
+    // -----------------------------------------------------------------------
+    window.film = {
+      ready: false,
+      async init() {
+        if (!initPromise) {
+          initPromise = doInit();
+        }
+        await initPromise;
+        return true;
+      },
+      async frame(t) {
+        await renderFrame(t);
+      },
+    };
+
+    // Auto-initialize and paint frame 0 for immediate preview readiness
+    window.film.init().then(() => window.film.frame(0));
+  </script>
+</body>
+</html>

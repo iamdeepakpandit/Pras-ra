@@ -1,0 +1,44 @@
+[
+  {
+    "id": "v1",
+    "voice": "am_michael",
+    "speed": 1.16,
+    "text": "Imagine standing on the loneliest world in our solar system. Welcome to Pluto!"
+  },
+  {
+    "id": "v2",
+    "voice": "am_michael",
+    "speed": 1.16,
+    "text": "Discovered in 1930, it held planet status for decades, until 2006 when astronomers kicked it out of the club."
+  },
+  {
+    "id": "v3",
+    "voice": "am_michael",
+    "speed": 1.16,
+    "text": "Just getting here takes nearly ten years. Out this far, the Sun looks like nothing more than a bright star."
+  },
+  {
+    "id": "v4",
+    "voice": "am_michael",
+    "speed": 1.16,
+    "text": "Touchdown! At minus 230 degrees, tears freeze instantly, and with 6% gravity, one tiny hop sends you flying!"
+  },
+  {
+    "id": "v5",
+    "voice": "am_michael",
+    "speed": 1.16,
+    "text": "Then you spot something unreal: a giant heart-shaped glacier of frozen nitrogen, wider than Texas."
+  },
+  {
+    "id": "v6",
+    "voice": "am_michael",
+    "speed": 1.16,
+    "text": "And yes, it snows here, not water, but frozen nitrogen and methane drifting past rock-hard mountains of ice."
+  },
+  {
+    "id": "v7",
+    "voice": "am_michael",
+    "speed": 1.12,
+    "text": "Yet Pluto isn't alone. Its giant moon, Charon, hangs frozen in the exact same spot in the sky, forever."
+  }
+]

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Scene 3 - Canopy Flyers & Sunlit Coral Reefs</title>
+<style>
+  @font-face {
+    font-family: 'Jost';
+    src: url('../assets/fonts/Jost.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #02050c; }
+  canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+</style>
+</head>
+<body>
+<canvas id="gl" width="1080" height="1920"></canvas>
+<canvas id="hud" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from '../assets/lib/three.module.js';
+import * as S from './shared.js';
+
+const { W, H, BEATS, clamp, lerp, invlerp, smoothstep, easeOutCubic, easeInOutCubic, hash } = S;
+const SHOT_START = BEATS.shots["s03"].start;
+const SHOT_DUR = BEATS.shots["s03"].end - BEATS.shots["s03"].start;
+
+const glCanvas = document.getElementById('gl');
+const hudCanvas = document.getElementById('hud');
+const ctx = hudCanvas.getContext('2d');
+
+const renderer = new THREE.WebGLRenderer({
+  canvas: glCanvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: true
+});
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(44, W / H, 0.08, 260);
+scene.add(camera);
+
+const LOADED_TEX = [];
+function loadImgTex(url) {
+  const texLoader = new THREE.TextureLoader();
+  const tex = texLoader.load(url);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  LOADED_TEX.push(new Promise(res => {
+    const im = new Image();
+    im.onload = () => res();
+    im.onerror = () => res();
+    im.src = url;
+  }));
+  return tex;
+}
+
+
+scene.background = new THREE.Color(0x041822);
+scene.fog = new THREE.FogExp2(0x052838, 0.016);
+
+const hemi = new THREE.HemisphereLight(0xFFF0D4, 0x0A4B5C, 1.45);
+scene.add(hemi);
+const sunDir = new THREE.DirectionalLight(0xFFD29D, 1.85);
+sunDir.position.set(4, 7, 5);
+scene.add(sunDir);
+
+// Camera-locked seamless dual backdrop planes (negative renderOrder so all 3D flyers, clouds & fish draw ON TOP!)
+const skyTex = loadImgTex('../assets/images/archipelago_sky.jpg');
+const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, transparent: true, opacity: 1.0, depthTest: false, depthWrite: false });
+const skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(13.8, 24.5), skyMat);
+skyPlane.position.set(0, 0, -24);
+skyPlane.renderOrder = -10;
+camera.add(skyPlane);
+
+const reefTex = loadImgTex('../assets/images/sunlit_reef.jpg');
+const reefMat = new THREE.MeshBasicMaterial({ map: reefTex, transparent: true, opacity: 0.0, depthTest: false, depthWrite: false });
+const reefPlane = new THREE.Mesh(new THREE.PlaneGeometry(13.8, 24.5), reefMat);
+reefPlane.position.set(0, 0, -24);
+reefPlane.renderOrder = -9;
+camera.add(reefPlane);
+
+// Soft Canvas Radial Sprite Texture for Volumetric Air Clouds / Underwater Bubbles (zero flat boxes!)
+function makeSoftGlowTex(r, g, b) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const cx = c.getContext('2d');
+  const gr = cx.createRadialGradient(64,64,4,64,64,62);
+  gr.addColorStop(0.0, `rgba(${r},${g},${b},0.62)`);
+  gr.addColorStop(0.45, `rgba(${r},${g},${b},0.20)`);
+  gr.addColorStop(1.0, `rgba(${r},${g},${b},0.0)`);
+  cx.fillStyle = gr; cx.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+const cloudSprTex = makeSoftGlowTex(255, 244, 224);
+const mistGroup = new THREE.Group();
+scene.add(mistGroup);
+for (let i = 0; i < 16; i++) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudSprTex, transparent: true, opacity: 0.34, depthWrite: false }));
+  sp.scale.set(2.8 + hash(i*2.1)*2.4, 1.3 + hash(i*4.3)*0.9, 1);
+  sp.userData = {
+    x: (hash(i*1.7) - 0.5) * 6.8,
+    y: 0.4 + hash(i*7.9) * 3.0,
+    z0: -8.5 + hash(i*5.3) * 10.0,
+    spd: 0.65 + hash(i*9.1) * 0.55
+  };
+  mistGroup.add(sp);
+}
+
+// Translucent Ocean Surface Portal between Sky & Reef (visible only during plunge)
+const seaSurf = new THREE.Mesh(
+  new THREE.PlaneGeometry(24, 24, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0x2DD4BF, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+);
+seaSurf.rotation.x = Math.PI * 0.5;
+seaSurf.position.y = -0.95;
+scene.add(seaSurf);
+
+// 3 Hero Cel-Toon Giant Winged Flyers (clean mid-ground silhouettes soaring above islands!)
+const flyers = [S.createGiantFlyer(THREE), S.createGiantFlyer(THREE), S.createGiantFlyer(THREE)];
+flyers[0].scale.setScalar(0.46);
+flyers[1].scale.setScalar(0.36);
+flyers[2].scale.setScalar(0.28);
+flyers.forEach(f => scene.add(f));
+
+// 32 Bold Cel-Toon Reef Fish School for Beat 2 (Shallow Sunlit Coral Seafloor)
+const fishGroup = new THREE.Group();
+fishGroup.position.y = -2.35;
+scene.add(fishGroup);
+const fishList = [];
+const fishCols = [0x38BDF8, 0xFBBF24, 0x34D399, 0xFB7185, 0x2DD4BF];
+for (let i = 0; i < 32; i++) {
+  const fg = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.ConeGeometry(0.088, 0.34, 8),
+    new THREE.MeshToonMaterial({ color: fishCols[i % fishCols.length] })
+  );
+  body.rotation.x = Math.PI * 0.5;
+  fg.add(body);
+  const tail = new THREE.Mesh(
+    new THREE.ConeGeometry(0.072, 0.15, 4),
+    new THREE.MeshToonMaterial({ color: fishCols[(i + 2) % fishCols.length] })
+  );
+  tail.rotation.x = -Math.PI * 0.5;
+  tail.position.z = -0.21;
+  fg.add(tail);
+  fg.userData = {
+    r: 0.72 + hash(i * 4.3) * 1.45,
+    ang0: hash(i * 9.7) * Math.PI * 2,
+    spd: 0.55 + hash(i * 2.1) * 0.45,
+    y0: (hash(i * 6.3) - 0.5) * 1.65,
+    tail
+  };
+  fishList.push(fg);
+  fishGroup.add(fg);
+}
+
+// Volumetric Coral Sunbeams & Marine Snow under Ocean
+const sunBeams = new THREE.Group();
+sunBeams.position.y = -2.2;
+scene.add(sunBeams);
+for (let i = 0; i < 5; i++) {
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.55 + i * 0.16, 4.6, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x67E8F9, transparent: true, opacity: 0.10, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
+  );
+  cone.position.set(-1.1 + i * 0.55, 0.2, -1.6 + (i % 2) * 0.6);
+  cone.rotation.z = -0.14;
+  sunBeams.add(cone);
+}
+
+function drawEnvBadges(ctx, t) {
+  if (t < 8.1) {
+    const a = smoothstep(0.45, 0.95, t) * (1 - smoothstep(7.45, 8.05, t));
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    const pw = 880, px = (W - pw) / 2, py = 1245;
+    ctx.fillStyle = 'rgba(6,16,24,0.78)';
+    ctx.strokeStyle = 'rgba(245,158,11,0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(px, py, pw, 130, 22); ctx.fill(); ctx.stroke();
+
+    const items = [
+      { k: 'SURFACE TEMP', v: '+5°C WARMER', col: '#FBBF24' },
+      { k: 'ATMOSPHERE', v: 'THICKER O2', col: '#34D399' },
+      { k: 'BIOME', v: 'GIANT FLIGHT', col: '#38BDF8' }
+    ];
+    const cw = pw / 3;
+    items.forEach((it, idx) => {
+      const cx = px + cw * (idx + 0.5);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(241,245,249,0.76)';
+      ctx.font = '700 20px "Jost", sans-serif';
+      ctx.fillText(it.k, cx, py + 44);
+      ctx.fillStyle = it.col;
+      ctx.font = '800 32px "Jost", sans-serif';
+      ctx.fillText(it.v, cx, py + 94);
+    });
+    ctx.restore();
+  }
+}
+
+function renderAt(t, absT, sp) {
+  // Smooth plunge into turquoise ocean across t = 7.75 .. 8.75s
+  const plunge = easeInOutCubic(smoothstep(7.75, 8.85, t));
+
+  skyMat.opacity = 1.0 - plunge;
+  reefMat.opacity = plunge;
+  skyPlane.position.x = Math.sin(t * 0.4) * 0.25;
+  reefPlane.position.x = Math.sin(t * 0.35 + 1.1) * 0.20;
+
+  mistGroup.visible = plunge < 0.92;
+  mistGroup.children.forEach((sp, i) => {
+    const zSpan = 16.0;
+    const zOff = ((sp.userData.z0 + t * sp.userData.spd + 10) % zSpan) - 10;
+    sp.position.set(sp.userData.x, sp.userData.y, zOff);
+    sp.material.opacity = 0.32 * (1 - plunge);
+  });
+
+  seaSurf.visible = plunge > 0.04 && plunge < 0.88;
+  // Undulating deterministic ocean surface waves during plunge
+  if (seaSurf.visible) {
+    const pos = seaSurf.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const px = pos.getX(i), py = pos.getY(i);
+      pos.setZ(i, Math.sin(px * 0.9 + t * 4.5) * 0.14 + Math.cos(py * 1.1 + t * 3.8) * 0.12);
+    }
+    pos.needsUpdate = true;
+  }
+
+  // Flyers gliding majestically in 3D space (well inside camera frustum, never clipping lens!)
+  flyers.forEach((f, idx) => {
+    f.visible = plunge < 0.85;
+    const ph = t * 2.4 + idx * 1.45;
+    const flap = Math.sin(ph) * 0.44;
+    f.userData.wingL.rotation.z = flap;
+    f.userData.wingR.rotation.z = -flap;
+    const offsets = [
+      { x: -0.45, y: 2.02, z: -1.15 },
+      { x:  0.48, y: 2.38, z: -1.85 },
+      { x:  0.02, y: 1.72, z: -2.55 }
+    ];
+    const o = offsets[idx];
+    f.position.set(
+      o.x + Math.sin(t * 0.85 + idx * 1.3) * 0.32,
+      o.y + Math.cos(ph * 0.55) * 0.14,
+      o.z + Math.sin(t * 0.5 + idx) * 0.45
+    );
+    f.rotation.y = Math.sin(t * 0.7 + idx) * 0.22 + (idx === 0 ? 0.25 : -0.2);
+    f.rotation.z = Math.cos(t * 0.85 + idx) * 0.14;
+  });
+
+  // Reef fish & underwater sunbeams
+  fishList.forEach((fg, idx) => {
+    const a = fg.userData.ang0 + t * fg.userData.spd;
+    fg.position.set(Math.cos(a) * fg.userData.r, fg.userData.y0 + Math.sin(t * 1.8 + idx) * 0.12, Math.sin(a) * fg.userData.r);
+    fg.rotation.y = -a;
+    fg.userData.tail.rotation.y = Math.sin(t * 12 + idx) * 0.34;
+  });
+  sunBeams.rotation.y = Math.sin(t * 0.28) * 0.12;
+
+  // 2-beat sky flight: panoramic island formation (0->3.8s) -> sleek 3/4 tracking sweep alongside lead flyer (3.8->7.6s) -> plunge underwater!
+  const closeSweep = smoothstep(3.4, 4.6, t) * (1 - smoothstep(7.2, 8.0, t));
+  const camX = lerp(Math.sin(t * 0.55) * 0.24, flyers[0].position.x + 0.72, closeSweep);
+  const camY = lerp(2.05, -2.28, plunge) + closeSweep * (flyers[0].position.y + 0.24 - 2.05);
+  const camZ = lerp(lerp(3.40 - t * 0.08, 3.25, plunge), flyers[0].position.z + 2.95, closeSweep);
+  const lookX = lerp(0, flyers[0].position.x, closeSweep);
+  const lookY = lerp(1.62, -2.42, plunge) + closeSweep * (flyers[0].position.y - 1.62);
+  const lookZ = lerp(-1.2, flyers[0].position.z, closeSweep);
+  camera.position.set(camX, camY, camZ);
+  camera.lookAt(lookX, lookY, lookZ);
+
+  let callout = null;
+  if (t < 8.1) {
+    callout = {
+      kicker: 'ATMOSPHERE & CLIMATE',
+      title: '+5°C • THICKER O2',
+      sub: 'Denser Air Lets Giant Creatures Take Wing',
+      y: 255, accent: '#F59E0B',
+      alpha: smoothstep(0.3, 0.9, t) * (1 - smoothstep(7.45, 8.05, t)),
+      size: 70
+    };
+  } else {
+    callout = {
+      kicker: 'SHALLOW REEFS',
+      title: 'SUNLIT SEAS',
+      sub: 'Light Pours Directly To The Coral Floor',
+      y: 255, accent: '#2DD4BF',
+      alpha: smoothstep(8.55, 9.15, t) * (1 - smoothstep(SHOT_DUR - 0.65, SHOT_DUR - 0.05, t)),
+      size: 76
+    };
+  }
+
+  S.drawHUD(ctx, absT, callout, {
+    accent: plunge > 0.5 ? '#2DD4BF' : '#F59E0B',
+    customDraw: (c) => drawEnvBadges(c, t)
+  });
+
+  if (t < 0.45) {
+    const fl = 1 - invlerp(0.0, 0.45, t);
+    ctx.fillStyle = `rgba(45,212,191,${(fl * 0.78).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const fOut = smoothstep(SHOT_DUR - 0.45, SHOT_DUR, t);
+  if (fOut > 0.01) {
+    ctx.fillStyle = `rgba(2,5,12,${(fOut * 0.90).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+
+window.film = {
+  ready: false,
+  async init() {
+    await Promise.all(LOADED_TEX);
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    renderer.render(scene, camera);
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SHOT_START + t;
+    const sp = S.getSpeechLevel(absT);
+    renderAt(t, absT, sp);
+    renderer.render(scene, camera);
+  }
+};
+</script>
+</body>
+</html>

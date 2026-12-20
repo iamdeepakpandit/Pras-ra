@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 6: Camera 4 POV (The Reveal)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #030508;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 80px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(3, 5, 8, 0.85);
+      border-left: 4px solid #ea580c;
+      padding: 16px 36px;
+      border-radius: 4px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+      max-width: 1400px;
+    }
+    .subtitle-text {
+      color: #f1f5f9;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">Because I’m looking at Camera 4 right now... and there is a woman standing two inches on the other side of that glass, staring directly at your face.</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    // Hard cut to black at t > 10.7
+    if (t > 10.7) {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
+
+    // High-Angle Monochrome CCTV Feed (CAM 04 - EAST WING)
+    ctx.fillStyle = '#080c10';
+    ctx.fillRect(0, 0, W, H);
+
+    // High CCTV angle hallway perspective
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(W * 0.15, H); ctx.lineTo(W * 0.4, H * 0.2); ctx.lineTo(W * 0.6, H * 0.2); ctx.lineTo(W * 0.85, H); ctx.stroke();
+
+    // Double Glass doors in midground
+    const gx = W * 0.38, gy = H * 0.22, gw = W * 0.24, gh = H * 0.42;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fillRect(gx, gy, gw, gh);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(gx, gy, gw, gh);
+
+    // Narrator silhouette standing on near side
+    ctx.fillStyle = '#020408';
+    ctx.beginPath();
+    ctx.ellipse(W * 0.46, H * 0.58, 45, 120, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // THE HORROR REVEAL: Pale, motionless woman pressed 2 inches from the glass
+    ctx.save();
+    // Pale white face pressed against pane
+    ctx.fillStyle = '#e2e8f0';
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.ellipse(W * 0.52, H * 0.36, 32, 44, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Dark sunken hollow eyes staring directly forward
+    ctx.fillStyle = '#020617';
+    ctx.beginPath(); ctx.arc(W * 0.51, H * 0.34, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W * 0.53, H * 0.34, 6, 0, Math.PI * 2); ctx.fill();
+
+    // Dark unmoving hair framing face
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(W * 0.49, H * 0.30, 6, 80);
+    ctx.fillRect(W * 0.55, H * 0.30, 6, 80);
+    ctx.restore();
+
+    // CCTV CRT Scanlines & Grain
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+    for (let y = 0; y < H; y += 4) {
+      ctx.fillRect(0, y, W, 2);
+    }
+
+    // CCTV Telemetry HUD
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 24px "Courier New", monospace';
+    ctx.fillText('CAM 04 - EAST WING', 100, 100);
+    const secs = (14 + Math.floor(t)).toString().padStart(2, '0');
+    ctx.fillText(`2023-10-18 03:14:${secs} AM // FPS: 12`, 100, 140);
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.arc(70, 92, 10, 0, Math.PI * 2); ctx.fill();
+  }
+};
+
+
+    // Auto-preview loop for browser debugging
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = ((now - st) / 1000);
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

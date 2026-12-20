@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 3: Sector 4 Glass Doors</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #030508;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 80px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(3, 5, 8, 0.85);
+      border-left: 4px solid #ea580c;
+      padding: 16px 36px;
+      border-radius: 4px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+      max-width: 1400px;
+    }
+    .subtitle-text {
+      color: #f1f5f9;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">I was standing ten feet from the double glass doors of Sector 4... Dust motes floating in the beam. Dead silent.</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    const p = Math.min(t / 10.0, 1.0);
+    // Slow creeping camera push-in
+    const zoom = 1.0 + p * 0.12;
+
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-W / 2, -H / 2);
+
+    ctx.fillStyle = '#020305';
+    ctx.fillRect(0, 0, W, H);
+
+    // Concrete hallway walls (perspective lines)
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    // Floor perspective
+    ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(W * 0.3, H * 0.72); ctx.lineTo(W * 0.7, H * 0.72); ctx.lineTo(W, H); ctx.stroke();
+    // Ceiling perspective
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W * 0.3, H * 0.2); ctx.lineTo(W * 0.7, H * 0.2); ctx.lineTo(W, 0); ctx.stroke();
+
+    // Double Glass Doors in center
+    const dx = W * 0.32, dy = H * 0.22, dw = W * 0.36, dh = H * 0.50;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.6)';
+    ctx.fillRect(dx, dy, dw, dh);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(dx, dy, dw, dh);
+
+    // Center divider
+    ctx.beginPath(); ctx.moveTo(W / 2, dy); ctx.lineTo(W / 2, dy + dh); ctx.stroke();
+
+    // Stenciled text "SECTOR 4" on glass
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.font = '900 48px "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SECTOR 4', W / 2, H * 0.44);
+
+    // High-contrast 1000-Lumen White Flashlight Beam cutting across frame
+    const beamGrad = ctx.createRadialGradient(W * 0.1, H * 0.9, 20, W * 0.55, H * 0.45, 650);
+    beamGrad.addColorStop(0, 'rgba(255, 255, 255, 0.75)');
+    beamGrad.addColorStop(0.3, 'rgba(241, 245, 249, 0.35)');
+    beamGrad.addColorStop(0.7, 'rgba(203, 213, 225, 0.08)');
+    beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.05, H * 0.95);
+    ctx.lineTo(W * 0.35, H * 0.15);
+    ctx.lineTo(W * 0.75, H * 0.65);
+    ctx.closePath();
+    ctx.fill();
+
+    // Floating dust motes in the flashlight beam
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    for (let i = 0; i < 45; i++) {
+      const mx = (W * 0.3 + (i * 73.1 + t * 15 * (i % 2 === 0 ? 1 : -1))) % (W * 0.4) + W * 0.25;
+      const my = (H * 0.3 + (i * 47.9 + Math.sin(t * 1.5 + i) * 20)) % (H * 0.4) + H * 0.25;
+      const rad = 1.5 + (i % 3);
+      ctx.beginPath(); ctx.arc(mx, my, rad, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.restore();
+  }
+};
+
+
+    // Auto-preview loop for browser debugging
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = ((now - st) / 1000);
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

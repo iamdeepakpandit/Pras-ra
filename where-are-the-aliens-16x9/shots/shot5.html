@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-deepfield" src="../assets/images/scene_deep_field.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s05.start;
+const L12_START = D.BEATS.lines[12].start - SHOT_START;
+const SHOT_DUR = D.BEATS.shots.s05.end - SHOT_START;
+const imgDeep = document.getElementById('img-deepfield');
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    D.drawCosmicNoirBg(ctx, absT, { driftX: -t * 18, driftY: -t * 2, nebula: 0.84, grid: 0.042, bokeh: 0.95 });
+
+    // Real deep-field galaxies sliding across deep space void
+    D.drawRealSceneBg(ctx, imgDeep, t, {
+      alpha: 0.42,
+      scale: 1.06 + t * 0.008,
+      panX: D.lerp(28, -28, D.invlerp(0, SHOT_DUR, t)),
+      tint: 'rgba(2, 6, 16, 0.48)'
+    });
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#38BDF8';
+    ctx.font = '700 18px monospace';
+    ctx.fillText('HYPOTHESIS 03 // COSMIC ISOLATION', 110, 175);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '800 66px Jost, sans-serif';
+    ctx.fillText('IMPOSSIBLE DISTANCE', 110, 242);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '600 22px Jost, sans-serif';
+    ctx.fillText('Even at 299,792 km/s, light crawls across the cosmic void.', 110, 286);
+
+    const axisY = 535;
+    const xStart = 210, xEnd = 1710;
+    const axisLen = xEnd - xStart;
+
+    for (let k = 1; k <= 5; k++) {
+      const rArc = k * 255;
+      ctx.strokeStyle = `rgba(56, 189, 248, ${0.14 - k * 0.02})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(xStart, axisY, rArc, -0.45, 0.45); ctx.stroke();
+    }
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(xStart, axisY); ctx.lineTo(xEnd, axisY); ctx.stroke();
+
+    const milestones = [
+      { pos: 0.00, label: 'EARTH', sub: '0 LY', col: '#38BDF8' },
+      { pos: 0.22, label: 'PROXIMA CENTAURI', sub: '4.2 LY', col: '#FBBF24' },
+      { pos: 0.48, label: 'OUR RADIO EDGE', sub: '100 LY', col: '#10B981' },
+      { pos: 0.74, label: 'MILKY WAY CORE', sub: '26,000 LY', col: '#A855F7' },
+      { pos: 1.00, label: 'ANDROMEDA GALAXY', sub: '2,500,000 LY', col: '#F472B6' }
+    ];
+
+    for (let i = 0; i < milestones.length; i++) {
+      const m = milestones[i];
+      const mx = xStart + m.pos * axisLen;
+      const reveal = D.easeOutCubic(D.invlerp(0.35 + i * 0.75, 1.2 + i * 0.75, t));
+
+      ctx.save();
+      ctx.globalAlpha = reveal;
+      ctx.strokeStyle = m.col;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(mx, axisY - 22); ctx.lineTo(mx, axisY + 22); ctx.stroke();
+
+      ctx.fillStyle = m.col;
+      ctx.beginPath(); ctx.arc(mx, axisY, i === 0 ? 11 : 7.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 18px Jost, sans-serif';
+      ctx.fillText(m.label, mx, axisY - 46);
+      ctx.fillStyle = m.col;
+      ctx.font = '700 16px monospace';
+      ctx.fillText(m.sub, mx, axisY + 52);
+      ctx.restore();
+    }
+
+    const beamU = D.clamp(0.48 * D.easeOutCubic(D.invlerp(0.6, L12_START + 1.4, t)) + 0.05 * D.invlerp(L12_START + 1.4, SHOT_DUR, t), 0, 0.56);
+    const beamX = xStart + beamU * axisLen;
+
+    const beamGrad = ctx.createLinearGradient(xStart, axisY, beamX, axisY);
+    beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
+    beamGrad.addColorStop(0.85, 'rgba(56, 189, 248, 0.78)');
+    beamGrad.addColorStop(1, '#F8FAFC');
+    ctx.strokeStyle = beamGrad;
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(xStart, axisY); ctx.lineTo(beamX, axisY); ctx.stroke();
+
+    D.drawStarFlare(ctx, beamX, axisY, 22, '#BAE6FD', 0.95);
+    D.drawAnamorphicFlare(ctx, beamX, axisY, 120, '56, 189, 248', 0.65);
+
+    const cardP = D.easeOutCubic(D.invlerp(2.6, 4.0, t));
+    if (cardP > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = cardP;
+      ctx.translate(185, 675);
+      D.roundRectPath(ctx, 0, 0, 720, 185, 10);
+      ctx.fillStyle = 'rgba(10, 15, 28, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = '700 15px monospace';
+      ctx.fillText('SIGNAL TRAVEL TIME // NEAREST NEIGHBOR', 28, 38);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 44px Jost, sans-serif';
+      ctx.fillText('8.4 YEARS', 28, 96);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 18px Jost, sans-serif';
+      ctx.fillText('Just to say "hello" and hear a single reply from Proxima Centauri.', 28, 140);
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = D.easeOutCubic(D.invlerp(L12_START, L12_START + 1.4, t));
+      ctx.translate(1015, 675);
+      D.roundRectPath(ctx, 0, 0, 720, 185, 10);
+      ctx.fillStyle = 'rgba(10, 15, 28, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#F59E0B';
+      ctx.font = '700 15px monospace';
+      ctx.fillText('SIGNAL TRAVEL TIME // ACROSS OUR GALAXY', 28, 38);
+      ctx.fillStyle = '#FBBF24';
+      ctx.font = '800 44px Jost, sans-serif';
+      ctx.fillText('52,000+ YEARS', 28, 96);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 18px Jost, sans-serif';
+      ctx.fillText('Civilizations could rise, transmit, and die out before messages arrive.', 28, 140);
+      ctx.restore();
+    }
+
+    D.drawCinemaFrameOverlay(ctx, absT, 'CHAPTER 04 // THE SPEED LIMIT OF SPACE');
+    D.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

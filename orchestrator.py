@@ -27,12 +27,36 @@ FINAL_DIR = ROOT_DIR / "1.final content"
 FINAL_DIR.mkdir(parents=True, exist_ok=True)
 
 # =========================================================================
-# 1. AUDIO SYNTHESIS ENGINE
+# 1. AUDIO SYNTHESIS ENGINE (VoiceStudio Local Engine + Edge-TTS Fallback)
 # =========================================================================
 
+from voicestudio_client import VoiceStudioClient
+
 class AudioEngine:
-    @staticmethod
-    async def _synth_voice_clip(text: str, voice: str, rate: str, out_path: Path):
+    _vs_client = VoiceStudioClient()
+    _vs_checked = False
+    _vs_available = False
+
+    @classmethod
+    async def _check_voicestudio(cls):
+        if not cls._vs_checked:
+            cls._vs_available = await cls._vs_client.is_available()
+            cls._vs_checked = True
+            if cls._vs_available:
+                print("  [AudioEngine] Connected to local VoiceStudio service (http://127.0.0.1:3900) - 100% Free Local TTS & Cloned Voices active!")
+            else:
+                print("  [AudioEngine] VoiceStudio offline at :3900. Using ultra-fast Edge-TTS fallback.")
+
+    @classmethod
+    async def _synth_voice_clip(cls, text: str, voice: str, rate: str, out_path: Path):
+        await cls._check_voicestudio()
+        # 1. Try VoiceStudio if available (zero-cost cloned / designed voices)
+        if cls._vs_available:
+            ok = await cls._vs_client.synthesize(text, voice, out_path)
+            if ok:
+                return
+
+        # 2. Reliable high-speed fallback
         import edge_tts
         comm = edge_tts.Communicate(text, voice, rate=rate)
         await comm.save(str(out_path))
@@ -706,8 +730,8 @@ def main():
     print(f"=======================================================\n")
 
     audio_cfg = config.get("audio", {})
-    voice = audio_cfg.get("voice", "en-US-BrianNeural")
-    rate = audio_cfg.get("rate", "+22%")
+    voice = audio_cfg.get("voice", "en-US-AndrewNeural")
+    rate = audio_cfg.get("rate", "+4%")
     preset = audio_cfg.get("preset", "educational_ambient")
     bpm = audio_cfg.get("bpm", 110)
 

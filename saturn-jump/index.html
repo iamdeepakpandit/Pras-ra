@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>What If You Fell Into Saturn?</title>
+<style>
+  @font-face {
+    font-family: "Jost";
+    src: url("fonts/Jost.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #030408;
+    font-family: "Jost", system-ui, -apple-system, sans-serif;
+  }
+  #stage {
+    position: relative;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+    background: #030408;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <canvas id="hud"></canvas>
+</div>
+
+<script type="module">
+import * as THREE from './vendor/three.module.js';
+
+const W = 2160;
+const H = 3840;
+const DURATION = 63.0;
+
+// Locked to exact Kokoro WAV durations + ~0.55s silent SFX bridges
+const SCENES = [
+  { id: 's01', start: 0.00,  end: 8.20,  voAt: 0.25,  voDur: 7.362, text: "What if you stepped off a platform and fell straight into Saturn? Welcome to the most beautiful and violent planet in our solar system." },
+  { id: 's02', start: 8.20,  end: 16.60, voAt: 8.45,  voDur: 7.613, text: "Saturn radiates twice as much energy as it gets from the Sun, powered by a mysterious internal heat source deep in its core." },
+  { id: 's03', start: 16.60, end: 23.40, voAt: 16.85, voDur: 6.019, text: "As you plunge through the outer clouds, winds whip past at 1800 kilometers per hour." },
+  { id: 's04', start: 23.40, end: 31.85, voAt: 23.65, voDur: 7.640, text: "At Saturn's North Pole sits a giant hurricane shaped like a perfect hexagon, wide enough to swallow six United States." },
+  { id: 's05', start: 31.85, end: 40.20, voAt: 32.10, voDur: 7.542, text: "Even stranger, this colossal storm shifted color from deep blue to golden amber, and scientists still are not sure why." },
+  { id: 's06', start: 40.20, end: 47.20, voAt: 40.45, voDur: 6.177, text: "Ten times wider than Earth, Saturn crushes anything that falls deeper into liquid metallic hydrogen." },
+  { id: 's07', start: 47.20, end: 54.15, voAt: 47.45, voDur: 6.135, text: "Every thirty years, a planet-wide mega-storm called the Great White Spot erupts across its skies." },
+  { id: 's08', start: 54.15, end: 63.00, voAt: 54.40, voDur: 7.242, text: "With no solid ground to land on, you would simply keep falling until Saturn's crushing pressure turns you into part of the planet." }
+];
+
+function mulberry32(a) {
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+// WebGL Renderer
+const glCanvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(W, H, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(48, W / H, 0.05, 400);
+
+// Rich Starfield
+const starGeo = new THREE.BufferGeometry();
+const starCount = 3600;
+const starPos = new Float32Array(starCount * 3);
+const starCol = new Float32Array(starCount * 3);
+const rng = mulberry32(4209);
+for (let i = 0; i < starCount; i++) {
+  const th = rng() * Math.PI * 2;
+  const ph = Math.acos(2 * rng() - 1);
+  const r = 110 + rng() * 80;
+  starPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+  starPos[i * 3 + 1] = r * Math.cos(ph);
+  starPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  const b = 0.55 + rng() * 0.45;
+  starCol[i * 3] = b * (0.92 + rng() * 0.08);
+  starCol[i * 3 + 1] = b * (0.92 + rng() * 0.08);
+  starCol[i * 3 + 2] = b;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+const starMat = new THREE.PointsMaterial({ size: 0.34, vertexColors: true, transparent: true, opacity: 0.9 });
+scene.add(new THREE.Points(starGeo, starMat));
+
+// =========================================================================
+// PHOTOREALISTIC SATURN SHADER (FBM Banding + Polar Hexagon + White Spot + Ring Shadow + Limb Scattering)
+// =========================================================================
+const SUN_DIR = new THREE.Vector3(0.72, 0.38, 0.58).normalize();
+const saturnGroup = new THREE.Group();
+scene.add(saturnGroup);
+
+const saturnMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uSunDir: { value: SUN_DIR },
+    uBluePolar: { value: 0.0 },
+    uWhiteSpot: { value: 0.0 },
+    uHexGlow: { value: 0.0 },
+    uPlanetMatrixInv: { value: new THREE.Matrix4() }
+  },
+  vertexShader: `
+    varying vec3 vLocalPos;
+    varying vec3 vWorldPos;
+    varying vec3 vWorldNormal;
+    void main() {
+      vLocalPos = position;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      vWorldNormal = normalize(mat3(modelMatrix) * normal);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uSunDir;
+    uniform float uBluePolar;
+    uniform float uWhiteSpot;
+    uniform float uHexGlow;
+    uniform mat4 uPlanetMatrixInv;
+
+    varying vec3 vLocalPos;
+    varying vec3 vWorldPos;
+    varying vec3 vWorldNormal;
+
+    float hash(vec3 p) {
+      p = fract(p * 0.3183099 + 0.1);
+      p *= 17.0;
+      return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+
+    float noise(vec3 x) {
+      vec3 i = floor(x);
+      vec3 f = fract(x);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+            mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+        mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+            mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+    }
+
+    float fbm(vec3 p) {
+      float v = 0.0;
+      float a = 0.5;
+      for (int i = 0; i < 5; i++) {
+        v += a * noise(p);
+        p *= 2.04;
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    void main() {
+      vec3 p = normalize(vLocalPos);
+      float lat = p.y; // -1 south to +1 north
+      float lon = atan(p.z, p.x);
+
+      // Multi-octave zonal jet turbulence
+      float turb = fbm(vec3(p.x * 4.5 + uTime * 0.03, lat * 18.0, p.z * 4.5)) - 0.5;
+      float fine = fbm(vec3(p.x * 16.0 - uTime * 0.05, lat * 48.0, p.z * 16.0)) - 0.5;
+      float yBand = lat + turb * 0.045 + fine * 0.014;
+
+      // Authentic Cassini cream, ochre, pale-gold, and polar slate palette
+      vec3 colEq    = vec3(0.95, 0.87, 0.72);
+      vec3 colMid   = vec3(0.82, 0.69, 0.48);
+      vec3 colDark  = vec3(0.58, 0.46, 0.31);
+      vec3 colPale  = vec3(0.89, 0.81, 0.66);
+      vec3 colPolar = mix(vec3(0.46, 0.43, 0.36), vec3(0.18, 0.42, 0.72), uBluePolar);
+
+      float b1 = sin(yBand * 26.0) * 0.5 + 0.5;
+      float b2 = sin(yBand * 54.0 + 1.2) * 0.5 + 0.5;
+      float b3 = cos(yBand * 12.0) * 0.5 + 0.5;
+
+      vec3 surf = mix(colMid, colEq, smoothstep(0.2, 0.85, b3));
+      surf = mix(surf, colPale, b1 * 0.45);
+      surf = mix(surf, colDark, smoothstep(0.55, 0.95, b2) * 0.42);
+      surf += (fine * 0.08);
+
+      // Polar Hexagon (north pole: lat > 0.70)
+      if (lat > 0.70) {
+        vec2 polarXY = p.xz;
+        float r = length(polarXY);
+        float ang = atan(polarXY.y, polarXY.x) + uTime * 0.14;
+        float hexWave = cos(ang * 6.0) * 0.026;
+        float hexR = r + hexWave + fine * 0.016;
+        float hexZone = smoothstep(0.68, 0.78, lat);
+        float hexEdge = exp(-pow((hexR - 0.34) * 22.0, 2.0));
+        float eye = smoothstep(0.11, 0.0, r);
+        vec3 hexCol = mix(colPolar, vec3(0.95, 0.78, 0.42), (1.0 - uBluePolar) * 0.55);
+        surf = mix(surf, hexCol, hexZone * 0.85);
+        surf = mix(surf, vec3(0.12, 0.14, 0.18), eye * 0.65);
+        surf += hexEdge * mix(vec3(0.45, 0.78, 1.0), vec3(1.0, 0.80, 0.40), 1.0 - uBluePolar) * (0.14 + 0.20 * uHexGlow);
+      }
+
+      // Great White Spot storm (northern mid-latitude)
+      if (uWhiteSpot > 0.01) {
+        vec3 spotCenter = normalize(vec3(0.32, 0.42, 0.85));
+        float dSpot = length((p - spotCenter) * vec3(1.1, 2.4, 1.1));
+        float stormMask = smoothstep(0.34, 0.02, dSpot + turb * 0.08);
+        surf = mix(surf, vec3(0.98, 0.97, 0.95), stormMask * uWhiteSpot);
+      }
+
+      // Ring shadow cast onto Saturn's cloud bands
+      vec3 sunLocal = normalize(mat3(uPlanetMatrixInv) * uSunDir);
+      vec3 posLocal = vLocalPos;
+      if (abs(sunLocal.y) > 0.01) {
+        float tHit = -posLocal.y / sunLocal.y;
+        if (tHit > 0.0) {
+          vec3 hitPt = posLocal + sunLocal * tHit;
+          float rr = length(hitPt.xz);
+          if (rr > 4.9 && rr < 10.6) {
+            float u = (rr - 4.9) / (10.6 - 4.9);
+            float ringDens = smoothstep(0.05, 0.22, u) * (1.0 - smoothstep(0.56, 0.63, u) * 0.85) * (1.0 - smoothstep(0.90, 0.96, u));
+            surf *= (1.0 - ringDens * 0.58);
+          }
+        }
+      }
+
+      // Diffuse + atmospheric limb scattering
+      vec3 N = normalize(vWorldNormal);
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      float ndl = max(dot(N, uSunDir), 0.0);
+      float wrap = smoothstep(-0.18, 0.85, dot(N, uSunDir));
+      float rim = pow(1.0 - max(dot(N, V), 0.0), 3.6);
+      vec3 limbCol = mix(vec3(1.0, 0.76, 0.42), vec3(0.45, 0.78, 1.0), uBluePolar);
+
+      vec3 lit = surf * (0.04 + 1.05 * wrap) + limbCol * rim * (0.28 * ndl + 0.10);
+      gl_FragColor = vec4(lit, 1.0);
+    }
+  `
+});
+
+const saturnGeo = new THREE.SphereGeometry(4.0, 128, 96);
+const saturnMesh = new THREE.Mesh(saturnGeo, saturnMat);
+saturnMesh.scale.set(1, 0.902, 1);
+saturnGroup.add(saturnMesh);
+
+// =========================================================================
+// PHOTOREALISTIC RINGS SHADER (Cassini Division + Planet Shadow on Rings)
+// =========================================================================
+const ringGeo = new THREE.RingGeometry(4.9, 10.6, 256, 4);
+const rPos = ringGeo.attributes.position;
+const rUv = ringGeo.attributes.uv;
+for (let i = 0; i < rPos.count; i++) {
+  const vx = rPos.getX(i);
+  const vy = rPos.getY(i);
+  const dist = Math.sqrt(vx * vx + vy * vy);
+  rUv.setXY(i, clamp((dist - 4.9) / (10.6 - 4.9), 0, 1), 0.5);
+}
+
+const ringMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+  uniforms: {
+    uSunDir: { value: SUN_DIR },
+    uPlanetMatrixInv: { value: new THREE.Matrix4() }
+  },
+  vertexShader: `
+    uniform mat4 uPlanetMatrixInv;
+    varying vec2 vUv;
+    varying vec3 vLocalPos;
+    void main() {
+      vUv = uv;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vLocalPos = (uPlanetMatrixInv * wp).xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uSunDir;
+    uniform mat4 uPlanetMatrixInv;
+    varying vec2 vUv;
+    varying vec3 vLocalPos;
+
+    void main() {
+      float u = vUv.x;
+      float alpha = 0.0;
+      float lum = 0.85;
+      float fine = sin(u * 380.0) * 0.5 + 0.5;
+      float med  = sin(u * 110.0 + 0.7) * 0.5 + 0.5;
+
+      if (u > 0.06 && u < 0.22) {
+        alpha = 0.18 + 0.10 * fine;
+        lum = 0.62;
+      } else if (u >= 0.22 && u < 0.57) {
+        alpha = 0.78 + 0.16 * fine + 0.06 * med;
+        lum = 0.88 + 0.12 * med;
+      } else if (u >= 0.57 && u < 0.625) {
+        alpha = 0.04; // Cassini division
+        lum = 0.35;
+      } else if (u >= 0.625 && u < 0.91) {
+        alpha = 0.62 + 0.14 * fine;
+        lum = 0.80 + 0.08 * med;
+        if (u > 0.82 && u < 0.835) alpha = 0.05; // Encke gap
+      } else if (u >= 0.94 && u < 0.958) {
+        alpha = 0.42; // F ring
+        lum = 0.92;
+      }
+
+      vec3 ringCol = vec3(lum, lum * 0.94, lum * 0.83);
+
+      // Planet shadow cast onto back of rings
+      vec3 sunLocal = normalize(mat3(uPlanetMatrixInv) * uSunDir);
+      vec3 ro = vLocalPos;
+      vec3 rd = sunLocal;
+      // Sphere intersection with oblate Saturn (r=4.0, y-scale=0.902)
+      vec3 roS = ro / vec3(1.0, 0.902, 1.0);
+      vec3 rdS = normalize(rd / vec3(1.0, 0.902, 1.0));
+      float b = dot(roS, rdS);
+      float c = dot(roS, roS) - 16.0;
+      float disc = b * b - c;
+      if (disc > 0.0 && -b > 0.0) {
+        ringCol *= 0.08;
+      }
+
+      gl_FragColor = vec4(ringCol, clamp(alpha, 0.0, 0.96));
+    }
+  `
+});
+
+const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+ringMesh.rotation.x = Math.PI / 2;
+saturnGroup.add(ringMesh);
+
+// =========================================================================
+// 3D METALLIC CATWALK PLATFORM (Scene 1)
+// =========================================================================
+const catwalkGroup = new THREE.Group();
+scene.add(catwalkGroup);
+
+const steelDark = new THREE.MeshStandardMaterial({ color: '#1b2029', metalness: 0.82, roughness: 0.35 });
+const steelRail = new THREE.MeshStandardMaterial({ color: '#8a98ad', metalness: 0.85, roughness: 0.25 });
+const hazardMat = new THREE.MeshStandardMaterial({ color: '#f5b228', roughness: 0.4, metalness: 0.2, emissive: '#3a2200' });
+
+// Main deck
+const deck = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 5.2), steelDark);
+deck.position.set(0, -0.07, 0);
+catwalkGroup.add(deck);
+
+// Hazard front edge
+const edgeStrip = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.16, 0.16), hazardMat);
+edgeStrip.position.set(0, -0.06, -2.55);
+catwalkGroup.add(edgeStrip);
+
+// Grating crossbars
+for (let z = -2.2; z <= 2.2; z += 0.44) {
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.03, 0.05), steelRail);
+  bar.position.set(0, 0.01, z);
+  catwalkGroup.add(bar);
+}
+
+// Left & Right safety railings
+for (const sx of [-1.22, 1.22]) {
+  const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 5.1, 12), steelRail);
+  topRail.rotation.x = Math.PI / 2;
+  topRail.position.set(sx, 0.95, 0);
+  catwalkGroup.add(topRail);
+
+  const midRail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 5.1, 12), steelRail);
+  midRail.rotation.x = Math.PI / 2;
+  midRail.position.set(sx, 0.50, 0);
+  catwalkGroup.add(midRail);
+
+  for (let z = -2.4; z <= 2.4; z += 1.2) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.98, 12), steelRail);
+    post.position.set(sx, 0.48, z);
+    catwalkGroup.add(post);
+  }
+}
+
+// =========================================================================
+// 3D ARTICULATED HUMAN ASTRONAUT (Jumping off catwalk & skydiving into Saturn)
+// =========================================================================
+const astroGroup = new THREE.Group();
+scene.add(astroGroup);
+
+const suitWhite = new THREE.MeshStandardMaterial({ color: '#e6ebf2', roughness: 0.48, metalness: 0.12 });
+const suitJoint = new THREE.MeshStandardMaterial({ color: '#2b313d', roughness: 0.65, metalness: 0.2 });
+const suitOrange = new THREE.MeshStandardMaterial({ color: '#e88b26', roughness: 0.42, metalness: 0.18 });
+const visorGold = new THREE.MeshStandardMaterial({ color: '#f2b84b', roughness: 0.12, metalness: 0.94, emissive: '#221200' });
+
+// Pelvis / root
+const pelvis = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.12, 8, 16), suitWhite);
+pelvis.scale.set(1.1, 1.0, 0.78);
+astroGroup.add(pelvis);
+
+// Torso + Rounded Life Support Backpack
+const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.20, 0.34, 10, 18), suitWhite);
+torso.scale.set(1.05, 1.0, 0.74);
+torso.position.set(0, 0.36, 0);
+pelvis.add(torso);
+
+const neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.028, 12, 24), suitOrange);
+neckRing.rotation.x = Math.PI / 2;
+neckRing.position.set(0, 0.28, -0.01);
+torso.add(neckRing);
+
+const chestPack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.08), suitJoint);
+chestPack.position.set(0, 0.06, -0.17);
+torso.add(chestPack);
+
+const backpack = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.28, 8, 16), suitWhite);
+backpack.scale.set(1.15, 1.0, 0.75);
+backpack.position.set(0, 0.04, 0.22);
+torso.add(backpack);
+
+const packStripe = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.18), suitOrange);
+packStripe.position.set(0, 0.12, 0.22);
+torso.add(packStripe);
+
+// Helmet + Gold Visor
+const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.19, 28, 20), suitWhite);
+helmet.position.set(0, 0.42, -0.02);
+torso.add(helmet);
+
+const visor = new THREE.Mesh(new THREE.SphereGeometry(0.165, 24, 18, 0, Math.PI * 1.15, 0.3, Math.PI * 0.65), visorGold);
+visor.rotation.y = Math.PI * 0.92;
+visor.position.set(0, 0.01, -0.04);
+helmet.add(visor);
+
+// Articulated Arms
+function makeArm(side) {
+  const shoulder = new THREE.Group();
+  shoulder.position.set(side * 0.27, 0.18, 0);
+  torso.add(shoulder);
+
+  const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.24, 8, 14), suitWhite);
+  upper.position.set(0, -0.16, 0);
+  shoulder.add(upper);
+
+  const elbow = new THREE.Group();
+  elbow.position.set(0, -0.32, 0);
+  shoulder.add(elbow);
+
+  const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.22, 8, 14), suitWhite);
+  lower.position.set(0, -0.14, 0);
+  elbow.add(lower);
+
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 14), suitOrange);
+  cuff.position.set(0, -0.26, 0);
+  elbow.add(cuff);
+
+  const glove = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), suitJoint);
+  glove.scale.set(0.9, 1.35, 0.75);
+  glove.position.set(0, -0.34, 0);
+  elbow.add(glove);
+
+  return { shoulder, elbow };
+}
+const leftArm = makeArm(-1);
+const rightArm = makeArm(1);
+
+// Articulated Legs
+function makeLeg(side) {
+  const hip = new THREE.Group();
+  hip.position.set(side * 0.13, -0.10, 0);
+  pelvis.add(hip);
+
+  const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.28, 8, 14), suitWhite);
+  thigh.position.set(0, -0.20, 0);
+  hip.add(thigh);
+
+  const knee = new THREE.Group();
+  knee.position.set(0, -0.40, 0);
+  hip.add(knee);
+
+  const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.28, 8, 14), suitWhite);
+  shin.position.set(0, -0.19, 0);
+  knee.add(shin);
+
+  const boot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.24), suitJoint);
+  boot.position.set(0, -0.39, -0.04);
+  knee.add(boot);
+
+  return { hip, knee };
+}
+const leftLeg = makeLeg(-1);
+const rightLeg = makeLeg(1);
+
+// =========================================================================
+// EARTH & CASSINI PROBE (Scenes 6 & 7)
+// =========================================================================
+const earthGeo = new THREE.SphereGeometry(0.45, 64, 48);
+const earthMat = new THREE.ShaderMaterial({
+  uniforms: { uSunDir: { value: SUN_DIR } },
+  vertexShader: `
+    varying vec3 vLocal;
+    varying vec3 vWorldN;
+    varying vec3 vWorldP;
+    void main() {
+      vLocal = normalize(position);
+      vWorldN = normalize(mat3(modelMatrix) * normal);
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldP = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uSunDir;
+    varying vec3 vLocal;
+    varying vec3 vWorldN;
+    varying vec3 vWorldP;
+    float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+    float noise(vec3 x) {
+      vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+      return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+    }
+    void main() {
+      float cont = noise(vLocal * 3.8) + 0.5 * noise(vLocal * 8.0);
+      float cloud = smoothstep(0.62, 0.92, noise(vLocal * 6.5 + vec3(1.2, 0.0, 0.4)));
+      vec3 ocean = vec3(0.06, 0.24, 0.56);
+      vec3 land  = vec3(0.18, 0.46, 0.24);
+      vec3 col = mix(ocean, land, smoothstep(0.76, 0.84, cont));
+      col = mix(col, vec3(0.96), cloud * 0.85);
+      vec3 N = normalize(vWorldN);
+      vec3 V = normalize(cameraPosition - vWorldP);
+      float wrap = smoothstep(-0.15, 0.85, dot(N, uSunDir));
+      float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+      gl_FragColor = vec4(col * (0.04 + 1.05 * wrap) + vec3(0.35, 0.65, 1.0) * rim * 0.45, 1.0);
+    }
+  `
+});
+const earthMesh = new THREE.Mesh(earthGeo, earthMat);
+earthMesh.visible = false;
+scene.add(earthMesh);
+
+// Cassini-style 3D Probe
+const probeGroup = new THREE.Group();
+const goldFoil = new THREE.MeshStandardMaterial({ color: '#e6b245', metalness: 0.88, roughness: 0.24 });
+const darkMetal = new THREE.MeshStandardMaterial({ color: '#242933', metalness: 0.75, roughness: 0.35 });
+const whiteDish = new THREE.MeshStandardMaterial({ color: '#eef2f8', metalness: 0.22, roughness: 0.32, side: THREE.DoubleSide });
+
+const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.78, 16), goldFoil);
+probeGroup.add(bus);
+const dish = new THREE.Mesh(new THREE.ConeGeometry(0.84, 0.30, 40, 1, true), whiteDish);
+dish.position.y = 0.54;
+dish.rotation.x = Math.PI;
+probeGroup.add(dish);
+const dishRim = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.024, 12, 48), darkMetal);
+dishRim.rotation.x = Math.PI / 2;
+dishRim.position.y = 0.69;
+probeGroup.add(dishRim);
+const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.48, 8), darkMetal);
+feed.position.y = 0.72;
+probeGroup.add(feed);
+const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.0, 8), darkMetal);
+boom.rotation.z = Math.PI / 2.2;
+boom.position.set(0.88, -0.1, 0);
+probeGroup.add(boom);
+probeGroup.visible = false;
+scene.add(probeGroup);
+
+// Lighting
+const sunLight = new THREE.DirectionalLight('#fff3db', 3.6);
+sunLight.position.copy(SUN_DIR).multiplyScalar(30);
+scene.add(sunLight);
+const rimLight = new THREE.DirectionalLight('#ffae42', 1.5);
+rimLight.position.set(-14, -6, -12);
+scene.add(rimLight);
+scene.add(new THREE.AmbientLight('#202a40', 0.55));
+
+// =========================================================================
+// 2D OVERLAY (Volumetric Storm Vortex, Wind Streaks, Clean Telemetry & Captions)
+// =========================================================================
+const hudCanvas = document.getElementById('hud');
+const ctx = hudCanvas.getContext('2d');
+hudCanvas.width = W;
+hudCanvas.height = H;
+
+function drawStormVortex(t, intensity) {
+  if (intensity <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = intensity;
+  const cx = W * 0.5, cy = H * 0.46;
+
+  // Deep atmospheric cloud abyss
+  const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, H * 0.68);
+  bg.addColorStop(0.00, '#070503');
+  bg.addColorStop(0.28, '#2d1e0e');
+  bg.addColorStop(0.65, '#6e4d28');
+  bg.addColorStop(1.00, '#181008');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Layered cloud swirl bands
+  for (let i = 0; i < 64; i++) {
+    const angle = (i / 64) * Math.PI * 2 + t * (1.4 + (i % 4) * 0.22);
+    const r0 = 70 + (i % 6) * 55;
+    const r1 = 1550 + (i % 5) * 260;
+    ctx.beginPath();
+    for (let s = 0; s <= 16; s++) {
+      const f = s / 16;
+      const r = lerp(r0, r1, f);
+      const a = angle + f * 2.8;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r * 1.15;
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    const warm = i % 2 === 0;
+    ctx.strokeStyle = warm
+      ? `rgba(242, 198, 130, ${0.06 + (i % 3) * 0.03})`
+      : `rgba(120, 78, 36, ${0.09 + (i % 3) * 0.03})`;
+    ctx.lineWidth = 28 + (i % 4) * 18;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // Subtle internal storm lightning pulse
+  const flash = Math.pow(Math.max(0, Math.sin(t * 7.3) * Math.sin(t * 13.7)), 6.0);
+  if (flash > 0.05) {
+    const fg = ctx.createRadialGradient(cx + 180, cy - 220, 20, cx + 180, cy - 220, 950);
+    fg.addColorStop(0, `rgba(255, 232, 195, ${0.42 * flash})`);
+    fg.addColorStop(1, 'rgba(255, 200, 120, 0)');
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, 0, W, H);
+  }
+  ctx.restore();
+}
+
+function drawWindStreaks(t, alpha) {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const cx = W * 0.5, cy = H * 0.45;
+  for (let i = 0; i < 42; i++) {
+    const a = (i / 42) * Math.PI * 2 + 0.13;
+    const phase = ((t * 2.8 + i * 0.17) % 1);
+    const r1 = 220 + phase * 1100;
+    const r2 = r1 + 280 + phase * 360;
+    ctx.strokeStyle = `rgba(255, 230, 185, ${(1 - phase) * 0.38})`;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 1.4);
+    ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2 * 1.4);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTopBanner(title, sub, alpha) {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const tg = ctx.createLinearGradient(0, 0, 0, 740);
+  tg.addColorStop(0, 'rgba(3,4,8,0.88)');
+  tg.addColorStop(1, 'rgba(3,4,8,0)');
+  ctx.fillStyle = tg;
+  ctx.fillRect(0, 0, W, 740);
+
+  ctx.font = '800 104px "Jost", sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = 24;
+  const lines = title.split('\n');
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, W * 0.5, 320 + idx * 118);
+  });
+
+  if (sub) {
+    ctx.shadowBlur = 12;
+    ctx.font = '600 46px "Jost", sans-serif';
+    ctx.fillStyle = '#ffcf70';
+    ctx.fillText(sub, W * 0.5, 340 + lines.length * 118);
+  }
+  ctx.restore();
+}
+
+function drawTelemetryPill(label, value, yPos, alpha, accent = '#ffcf70') {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const pw = 1120, ph = 136;
+  const px = (W - pw) * 0.5, py = yPos;
+
+  ctx.fillStyle = 'rgba(10, 14, 24, 0.78)';
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(px, py, pw, ph, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.font = '600 36px "Jost", sans-serif';
+  ctx.fillStyle = '#9aa8c4';
+  ctx.fillText(label, W * 0.5, py + 46);
+
+  ctx.font = '700 54px "Jost", sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(value, W * 0.5, py + 102);
+  ctx.restore();
+}
+
+function drawSubtitles(t) {
+  let active = null;
+  for (const s of SCENES) {
+    if (t >= s.voAt && t <= s.voAt + s.voDur + 0.15) {
+      active = s;
+      break;
+    }
+  }
+  if (!active) return;
+
+  const words = active.text.split(' ');
+  const progress = clamp((t - active.voAt) / active.voDur, 0, 0.999);
+  const chunkSize = 6;
+  const totalChunks = Math.ceil(words.length / chunkSize);
+  const chunkIdx = Math.min(totalChunks - 1, Math.floor(progress * totalChunks));
+  const chunkWords = words.slice(chunkIdx * chunkSize, (chunkIdx + 1) * chunkSize);
+
+  ctx.save();
+  ctx.font = '700 72px "Jost", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const maxW = W * 0.80;
+  const outLines = [];
+  let cur = '';
+  for (const w of chunkWords) {
+    const test = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && cur) {
+      outLines.push(cur);
+      cur = w;
+    } else {
+      cur = test;
+    }
+  }
+  if (cur) outLines.push(cur);
+
+  const baseY = H * 0.795;
+  ctx.shadowColor = 'rgba(0,0,0,0.95)';
+  ctx.shadowBlur = 22;
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = 'rgba(3,4,8,0.94)';
+
+  outLines.forEach((l, i) => {
+    const y = baseY + i * 88;
+    ctx.strokeText(l, W * 0.5, y);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(l, W * 0.5, y);
+  });
+  ctx.restore();
+}
+
+// Helper to pose the 3D human astronaut
+function poseAstronaut(mode, t) {
+  // Default standing pose (negative Z on left limb = outward left, positive Z on right limb = outward right)
+  leftArm.shoulder.rotation.set(0, 0, -0.14);
+  rightArm.shoulder.rotation.set(0, 0, 0.14);
+  leftArm.elbow.rotation.set(-0.20, 0, 0);
+  rightArm.elbow.rotation.set(-0.20, 0, 0);
+  leftLeg.hip.rotation.set(0, 0, -0.05);
+  rightLeg.hip.rotation.set(0, 0, 0.05);
+  leftLeg.knee.rotation.set(0.05, 0, 0);
+  rightLeg.knee.rotation.set(0.05, 0, 0);
+
+  if (mode === 'stand_and_jump') {
+    const crouch = smoothstep(2.2, 2.9, t) * (1 - smoothstep(2.9, 3.4, t));
+    const leap = smoothstep(2.9, 3.6, t);
+    const dive = smoothstep(3.3, 5.2, t);
+
+    const kneeBend = crouch * 1.15 + leap * (1 - dive) * 0.35 + dive * 0.35;
+    const hipBend = -crouch * 0.75 + dive * 0.22;
+    leftLeg.hip.rotation.set(hipBend + Math.sin(t * 5) * dive * 0.10, 0, -0.06 - dive * 0.22);
+    rightLeg.hip.rotation.set(hipBend - Math.sin(t * 5) * dive * 0.10, 0, 0.06 + dive * 0.22);
+    leftLeg.knee.rotation.set(kneeBend, 0, 0);
+    rightLeg.knee.rotation.set(kneeBend, 0, 0);
+
+    const armFwd = -crouch * 0.8 + dive * 1.65;
+    leftArm.shoulder.rotation.set(armFwd, 0, -0.14 - dive * 0.68);
+    rightArm.shoulder.rotation.set(armFwd, 0, 0.14 + dive * 0.68);
+    leftArm.elbow.rotation.set(-0.30 - dive * 0.45, 0, 0);
+    rightArm.elbow.rotation.set(-0.30 - dive * 0.45, 0, 0);
+  } else if (mode === 'skydive') {
+    const flail = Math.sin(t * 6.5) * 0.16;
+    leftArm.shoulder.rotation.set(1.65 + flail, 0, -0.82);
+    rightArm.shoulder.rotation.set(1.65 - flail, 0, 0.82);
+    leftArm.elbow.rotation.set(-0.65, 0, 0);
+    rightArm.elbow.rotation.set(-0.65, 0, 0);
+    leftLeg.hip.rotation.set(0.22 + flail * 0.5, 0, -0.26);
+    rightLeg.hip.rotation.set(0.22 - flail * 0.5, 0, 0.26);
+    leftLeg.knee.rotation.set(0.45, 0, 0);
+    rightLeg.knee.rotation.set(0.35, 0, 0);
+  }
+}
+
+window.film = {
+  duration: DURATION,
+  frame(t) {
+    t = clamp(t, 0, DURATION);
+
+    // Update shader uniforms
+    saturnMat.uniforms.uTime.value = t;
+    saturnMat.uniforms.uBluePolar.value = 0.0;
+    saturnMat.uniforms.uWhiteSpot.value = 0.0;
+    saturnMat.uniforms.uHexGlow.value = 0.0;
+
+    saturnGroup.visible = true;
+    catwalkGroup.visible = false;
+    astroGroup.visible = false;
+    earthMesh.visible = false;
+    probeGroup.visible = false;
+
+    saturnMesh.rotation.y = t * 0.04;
+    saturnGroup.rotation.set(0.18, 0, 0.24);
+
+    if (t < 8.20) {
+      // Scene 1: 3D Human Astronaut standing centered on catwalk & jumping into Saturn!
+      catwalkGroup.visible = true;
+      astroGroup.visible = true;
+
+      catwalkGroup.position.set(0, 6.2, 13.5);
+      catwalkGroup.rotation.set(0.18, 0, 0);
+
+      const jumpT = Math.max(0, t - 3.0);
+      const leap = smoothstep(2.9, 3.5, t);
+      const fallDist = 0.5 * 1.15 * jumpT * jumpT;
+      const fwdDist = jumpT * 1.65;
+
+      // Astronaut stands at front edge of catwalk (z = 11.4, y = 7.05), then arcs forward & down
+      astroGroup.position.set(
+        0,
+        7.05 - smoothstep(2.2, 2.9, t) * (1 - leap) * 0.22 + Math.sin(clamp(jumpT, 0, 1.1) * Math.PI / 1.1) * 0.72 - fallDist,
+        11.4 - fwdDist
+      );
+      // Pitch forward from upright (0) into headfirst dive (-1.28 rad)
+      astroGroup.rotation.set(-smoothstep(3.0, 5.2, t) * 1.28, 0, 0);
+      poseAstronaut('stand_and_jump', t);
+
+      // Camera stays centered behind-right, swooping past catwalk edge at t=3.2s so catwalk clears!
+      const camTrack = smoothstep(3.1, 6.0, t);
+      camera.position.set(
+        lerp(0.45, 0.25, camTrack),
+        lerp(8.55, astroGroup.position.y + 1.45, camTrack),
+        lerp(15.2, astroGroup.position.z + 2.55, camTrack)
+      );
+      camera.lookAt(
+        0,
+        lerp(6.4, astroGroup.position.y - 0.65, camTrack),
+        lerp(8.5, astroGroup.position.z - 2.8, camTrack)
+      );
+    } else if (t < 16.60) {
+      // Scene 2: 3D Human Astronaut skydiving centered in frame toward Saturn
+      const p = smoothstep(8.20, 16.60, t);
+      astroGroup.visible = true;
+      astroGroup.position.set(lerp(-0.15, 0.12, p), lerp(3.8, 1.2, p), lerp(9.4, 6.2, p));
+      astroGroup.rotation.set(-1.32 + Math.sin(t * 2.1) * 0.08, Math.sin(t * 1.4) * 0.14, Math.cos(t * 1.7) * 0.10);
+      poseAstronaut('skydive', t);
+
+      camera.position.set(astroGroup.position.x + 0.15, astroGroup.position.y + 1.35, astroGroup.position.z + 2.75);
+      camera.lookAt(astroGroup.position.x, astroGroup.position.y - 0.45, astroGroup.position.z - 2.5);
+    } else if (t < 23.40) {
+      // Scene 3: Astronaut plummeting centered inside swirling storm vortex
+      saturnGroup.visible = false;
+      astroGroup.visible = true;
+      const p = smoothstep(16.60, 23.40, t);
+      astroGroup.position.set(Math.sin(t * 2.5) * 0.18, Math.cos(t * 2.0) * 0.14, 8.0);
+      astroGroup.rotation.set(-1.42, Math.sin(t * 3.0) * 0.22, t * 0.30);
+      poseAstronaut('skydive', t);
+
+      camera.position.set(0.12, 1.25, 10.85 - p * 0.5);
+      camera.lookAt(0, -0.25, 6.5);
+    } else if (t < 31.85) {
+      // Scene 4: North Pole Hexagon
+      const p = smoothstep(23.40, 31.85, t);
+      saturnMat.uniforms.uHexGlow.value = 1.0;
+      saturnGroup.rotation.set(1.28, 0, 0.04);
+      camera.position.set(0, lerp(7.8, 6.6, p), lerp(9.2, 7.6, p));
+      camera.lookAt(0, 0.4, 0);
+    } else if (t < 40.20) {
+      // Scene 5: Blue-to-Gold Polar Storm Shift
+      const p = smoothstep(31.85, 40.20, t);
+      const blueMix = 1.0 - smoothstep(34.2, 37.8, t);
+      saturnMat.uniforms.uBluePolar.value = blueMix;
+      saturnMat.uniforms.uHexGlow.value = 1.0;
+      saturnGroup.rotation.set(1.30, 0, 0.05);
+      camera.position.set(lerp(-0.9, 0.9, p), 6.8, 7.8);
+      camera.lookAt(0, 0.4, 0);
+    } else if (t < 47.20) {
+      // Scene 6: 10x Earth Scale Comparison
+      const p = smoothstep(40.20, 47.20, t);
+      earthMesh.visible = true;
+      earthMesh.position.set(-2.2, 4.6, 4.5);
+      earthMesh.rotation.y = t * 0.25;
+      saturnGroup.rotation.set(0.22, 0, 0.18);
+      camera.position.set(lerp(-1.0, 0.4, p), lerp(2.2, 1.4, p), lerp(16.2, 14.2, p));
+      camera.lookAt(-0.2, 0.5, 0);
+    } else if (t < 54.15) {
+      // Scene 7: Cassini Probe & Great White Spot
+      const p = smoothstep(47.20, 54.15, t);
+      saturnMat.uniforms.uWhiteSpot.value = 1.0;
+      probeGroup.visible = true;
+      probeGroup.position.set(lerp(-1.5, 1.1, p), lerp(0.8, 0.4, p), lerp(7.4, 6.4, p));
+      probeGroup.rotation.set(-0.55, -0.45 + p * 0.35, 0.25);
+      saturnGroup.rotation.set(0.20, -0.10, 0.22);
+      camera.position.set(0.4, 2.0, 11.4);
+      camera.lookAt(0, 0.4, 0);
+    } else {
+      // Scene 8: Sweeping Rings & Abyssal Fade
+      const p = smoothstep(54.15, 63.00, t);
+      saturnGroup.rotation.set(0.24, 0, 0.26);
+      camera.position.set(lerp(2.4, 0.2, p), lerp(1.2, 0.4, p), lerp(10.2, 6.8, p));
+      camera.lookAt(0, 0, 0);
+    }
+
+    // Update inverse planet matrix for ring & planet shadows
+    saturnGroup.updateMatrixWorld(true);
+    const invM = saturnGroup.matrixWorld.clone().invert();
+    saturnMat.uniforms.uPlanetMatrixInv.value.copy(invM);
+    ringMat.uniforms.uPlanetMatrixInv.value.copy(invM);
+
+    // Render 2D overlay BEFORE or AFTER WebGL:
+    // Note: in Scene 3, storm vortex is drawn on HUD canvas behind astronaut?
+    // Wait: hudCanvas sits ON TOP of glCanvas! So in Scene 3, we draw vortex on hudCanvas with radial cutout or render WebGL on top?
+    // Actually, if we clear hudCanvas and only draw subtle translucent storm streaks + lighting in Scene 3, or better:
+    // Let's keep hudCanvas transparent in the center during Scene 3 or put a 3D storm backdrop in WebGL!
+    renderer.render(scene, camera);
+
+    ctx.clearRect(0, 0, W, H);
+
+    if (t < 8.20) {
+      const a = 1 - smoothstep(7.7, 8.2, t);
+      drawTopBanner("WHAT IF YOU FELL\nINTO SATURN?", "A ONE-WAY DIVE INTO THE GAS GIANT", a);
+    }
+
+    if (t >= 8.20 && t < 16.60) {
+      const a = smoothstep(8.2, 8.7, t) * (1 - smoothstep(16.1, 16.6, t));
+      drawWindStreaks(t, a * 0.55);
+      drawTelemetryPill("INTERNAL HEAT SOURCE", "RADIATES 2.3X SOLAR ENERGY", 320, a);
+    }
+
+    if (t >= 16.60 && t < 23.40) {
+      const a = smoothstep(16.6, 17.0, t) * (1 - smoothstep(22.9, 23.4, t));
+      // Draw storm vortex with composite 'destination-over' would only affect hudCanvas;
+      // Instead, draw radial storm edges with transparent center so 3D astronaut stays crisp!
+      ctx.save();
+      ctx.globalAlpha = a * 0.72;
+      drawStormVortex(t, 0.65);
+      ctx.restore();
+      drawWindStreaks(t, a * 0.85);
+      drawTelemetryPill("OUTER CLOUD DECK", "1,800 KM/H SUPERSONIC WINDS", 320, a, '#ff8e3c');
+    }
+
+    if (t >= 23.40 && t < 31.85) {
+      const a = smoothstep(23.4, 24.0, t) * (1 - smoothstep(31.3, 31.85, t));
+      drawTelemetryPill("NORTH POLE HEXAGON", "29,000 KM WIDE • 6X THE USA", 320, a, '#68b5ff');
+    }
+
+    if (t >= 31.85 && t < 40.20) {
+      const a = smoothstep(31.85, 32.4, t) * (1 - smoothstep(39.7, 40.2, t));
+      const shift = smoothstep(34.2, 37.6, t);
+      drawTelemetryPill("POLAR VORTEX ANOMALY", shift < 0.5 ? "PHASE 1: DEEP BLUE" : "PHASE 2: GOLDEN AMBER", 320, a, shift < 0.5 ? '#68b5ff' : '#ffcf70');
+    }
+
+    if (t >= 40.20 && t < 47.20) {
+      const a = smoothstep(40.2, 40.8, t) * (1 - smoothstep(46.7, 47.2, t));
+      drawTelemetryPill("PLANETARY SCALE", "10X WIDER THAN EARTH", 320, a, '#78c8ff');
+    }
+
+    if (t >= 47.20 && t < 54.15) {
+      const a = smoothstep(47.2, 47.8, t) * (1 - smoothstep(53.6, 54.15, t));
+      drawTelemetryPill("THE GREAT WHITE SPOT", "ERUPTS EVERY 30 YEARS • NEXT: 2040", 320, a, '#ffffff');
+    }
+
+    if (t >= 54.15) {
+      const dark = smoothstep(58.5, 62.6, t);
+      ctx.fillStyle = `rgba(3, 4, 8, ${dark * 0.92})`;
+      ctx.fillRect(0, 0, W, H);
+      const closerAlpha = smoothstep(56.2, 57.5, t);
+      drawTopBanner("NO SURFACE.\nNO ESCAPE.", "PRESSURE: >1,000,000 BAR", closerAlpha);
+    }
+
+    drawSubtitles(t);
+  }
+};
+
+window.render = window.film.frame;
+window.DUR = DURATION;
+window.EV = [];
+
+document.fonts.ready.then(() => {
+  window.READY = true;
+});
+</script>
+</body>
+</html>

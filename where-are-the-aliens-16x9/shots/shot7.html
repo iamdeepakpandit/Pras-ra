@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-radiocity" src="../assets/images/scene_radio_city.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s07.start;
+const L16_START = D.BEATS.lines[16].start - SHOT_START; // 100 years
+const L17_START = D.BEATS.lines[17].start - SHOT_START; // 13.8B year old universe
+const imgRadioCity = document.getElementById('img-radiocity');
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    const cityFadeOut = D.smoothstep(L16_START - 0.1, L16_START + 1.4, t);
+    const orbitFadeIn = D.smoothstep(L16_START - 0.3, L16_START + 1.2, t);
+    const pullOut = D.easeInOutCubic(D.invlerp(L16_START + 1.6, L17_START + 1.4, t));
+
+    D.drawCosmicNoirBg(ctx, absT, {
+      driftX: -t * 6,
+      driftY: -t * 1.2,
+      zoom: D.lerp(1.0, 0.85, pullOut),
+      nebula: 0.95,
+      grid: 0.032,
+      bokeh: 1.05
+    });
+
+    // Cutaway 7A (0..L16_START): Real-life night city skyline + radio tower beaming waves into the Milky Way!
+    if (cityFadeOut < 0.99) {
+      const cA = (1.0 - cityFadeOut) * 0.88;
+      D.drawRealSceneBg(ctx, imgRadioCity, t, {
+        alpha: cA,
+        scale: 1.02 + t * 0.016,
+        panY: D.lerp(14, -24, D.invlerp(0, L16_START + 1.2, t)),
+        tint: 'rgba(3, 6, 14, 0.25)'
+      });
+
+      // Cyan radio carrier pulses beaming upward from tower apex (~1110, 88)
+      ctx.save();
+      ctx.globalAlpha = 1.0 - cityFadeOut;
+      const tx = 1108, ty = 86;
+      for (let k = 0; k < 4; k++) {
+        const ph = ((t * 0.65 + k * 0.25) % 1.0);
+        const rr = 24 + ph * 340;
+        const al = (1 - ph) * 0.72;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${al})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(tx, ty, rr, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Cutaway 7B: Smooth transition into Space Orbit -> 3D Sunlit Earth -> Full Milky Way Galaxy!
+    if (orbitFadeIn > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = orbitFadeIn;
+
+      if (pullOut > 0.04) {
+        ctx.save();
+        ctx.globalAlpha = orbitFadeIn * pullOut * 0.94;
+        D.drawSpiralGalaxy(ctx, 960, 445, D.lerp(960, 415, pullOut), 0.45, -0.20, t * 0.035, absT, {
+          arms: 4, starCount: 440, coreScale: 1.1
+        });
+        ctx.restore();
+      }
+
+      const earthX = D.lerp(960, 815, pullOut);
+      const earthY = D.lerp(445, 495, pullOut);
+      const earthR = D.lerp(186, 12, pullOut);
+
+      const maxWaveR = D.lerp(660, 50, pullOut);
+      for (let k = 0; k < 5; k++) {
+        const ph = ((t * 0.42 + k * 0.2) % 1.0);
+        const wr = earthR + ph * maxWaveR;
+        const al = (1 - ph) * 0.65;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${al})`;
+        ctx.lineWidth = D.lerp(2.8, 1.5, pullOut);
+        ctx.beginPath(); ctx.arc(earthX, earthY, wr, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      if (earthR > 16) {
+        D.drawEarth3D(ctx, earthX, earthY, earthR, absT);
+      } else {
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath(); ctx.arc(earthX, earthY, 6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (pullOut > 0.55) {
+        const cA = D.invlerp(0.55, 0.9, pullOut);
+        ctx.save();
+        ctx.globalAlpha = orbitFadeIn * cA;
+        ctx.strokeStyle = '#FBBF24';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(earthX, earthY, 34, 0, Math.PI * 2); ctx.stroke();
+
+        const bx = earthX + 128, by = earthY - 196;
+        ctx.beginPath();
+        ctx.moveTo(earthX + 24, earthY - 24);
+        ctx.lineTo(bx, by + 44);
+        ctx.stroke();
+
+        D.roundRectPath(ctx, bx, by, 392, 82, 8);
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FDE68A';
+        ctx.font = '800 18px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('OUR 100-YEAR RADIO BUBBLE', bx + 20, by + 32);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '600 16px Jost, sans-serif';
+        ctx.fillText('0.2% across a 100,000-light-year galaxy', bx + 20, by + 60);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#F59E0B';
+    ctx.font = '700 18px monospace';
+    ctx.fillText('THE HUMBLING PERSPECTIVE', 110, 165);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '800 54px Jost, sans-serif';
+    ctx.fillText('~100 YEARS OF RADIO', 110, 226);
+    ctx.restore();
+
+    const barP = D.easeOutCubic(D.invlerp(L17_START - 0.4, L17_START + 0.9, t));
+    if (barP > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = barP;
+      const bx = 240, by = 770, bw = 1440, bh = 95;
+      D.roundRectPath(ctx, bx, by, bw, bh, 10);
+      ctx.fillStyle = 'rgba(8, 13, 24, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '700 15px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('13.8 BILLION YEARS AGO (BIG BANG)', bx + 26, by + 28);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillText('TODAY // 100 YRS OF BROADCASTING', bx + bw - 26, by + 28);
+
+      const tx = bx + 28, ty = by + 56, tw = bw - 56;
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+      D.roundRectPath(ctx, tx, ty, tw, 12, 6);
+      ctx.fill();
+
+      const fillW = tw * D.easeOutExpo(D.invlerp(L17_START + 0.2, L17_START + 3.2, t));
+      const g = ctx.createLinearGradient(tx, ty, tx + tw, ty);
+      g.addColorStop(0, '#334155');
+      g.addColorStop(0.96, '#38BDF8');
+      g.addColorStop(1, '#FBBF24');
+      ctx.fillStyle = g;
+      D.roundRectPath(ctx, tx, ty, fillW, 12, 6);
+      ctx.fill();
+
+      if (fillW > tw * 0.92) {
+        ctx.fillStyle = '#FBBF24';
+        ctx.beginPath(); ctx.arc(tx + tw, ty + 6, 8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    D.drawCinemaFrameOverlay(ctx, absT, 'CHAPTER 06 // A WHISPER IN COSMIC TIME');
+    D.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

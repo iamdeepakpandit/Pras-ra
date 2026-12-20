@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #050814; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createHeroAstronaut3D, createSpaceWaterProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 33.452;
+    const {
+      clamp, lerp, easeOutCubic, easeOutBack, isTalking,
+      drawGlassCard, drawVignette, drawCaption
+    } = window.SpaceWater;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera, rim } = setupSceneLighting(0x050814);
+    rim.color.setHex(0xEF4444);
+
+    const space = createSpaceWaterProps3D();
+    space.treadmillGroup.visible = false;
+    space.fanGroup.visible = false;
+    space.towelGroup.visible = false;
+    scene.add(space.group);
+
+    // Floating Buster drifting peacefully in backdrop behind the closing modal!
+    const astro = createHeroAstronaut3D('buster');
+    scene.add(astro.root);
+
+    function drawCursor(ctx, x, y, clickScale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(clickScale, clickScale);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#090D16';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(0, 62); ctx.lineTo(16, 48);
+      ctx.lineTo(30, 74); ctx.lineTo(42, 68); ctx.lineTo(28, 42);
+      ctx.lineTo(48, 42); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const p = easeOutCubic(clamp(t / 5.0));
+
+        space.earth.rotation.y = absT * 0.07;
+        space.starGroup.rotation.z = absT * 0.015;
+
+        astro.root.position.set(lerp(-0.65, 0.55, p), 0.15, -1.2);
+        astro.root.rotation.set(0.15, lerp(0.35, -0.35, p), -0.15 + p * 0.25);
+        astro.pose({ t: absT, talk, blink: (t % 2.9) > 2.75, mood: 'happy', wipeArm: true, zeroG: true });
+
+        space.dropsGroup.visible = true;
+        space.droplets.forEach((d, idx) => {
+          const ang = idx * 0.8 + t * 0.9;
+          d.position.set(Math.cos(ang) * 1.1, 1.4 + Math.sin(t * 1.4 + idx) * 0.45, -0.6);
+          d.scale.setScalar(0.7);
+        });
+
+        camera.fov = 40;
+        camera.updateProjectionMatrix();
+        camera.position.set(0, 1.45, 3.85);
+        camera.lookAt(0, 1.25, 0);
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+        drawVignette(ctx2d, 0.24);
+
+        // Mars-Food-Delivery Closer Modal overlaid crisply over drifting 3D astronaut!
+        const modalS = easeOutBack(clamp(t / 0.30 + 0.25));
+        drawGlassCard(ctx2d, 110, 480, 860, 470, 'rgba(255, 255, 255, 0.24)', modalS);
+        if (modalS > 0.5) {
+          ctx2d.save();
+          ctx2d.textAlign = 'center';
+          ctx2d.fillStyle = '#FFFFFF'; ctx2d.font = "900 54px 'Jost', sans-serif";
+          ctx2d.fillText('STILL WANT TO CRY?', 540, 575);
+          ctx2d.fillStyle = '#94A3B8'; ctx2d.font = "600 28px 'Jost', sans-serif";
+          ctx2d.fillText('Zero-G liquid dome guaranteed within 2 seconds.', 540, 630);
+
+          const clicked = t >= 2.70;
+          const chips = ['HOLD IT', 'EYEBALL BLOB', 'EARTH LATER'];
+          for (let i = 0; i < 3; i++) {
+            const cx = 240 + i * 300;
+            const active = i === 2 && clicked;
+            ctx2d.fillStyle = active ? '#22C55E' : '#1E293B';
+            ctx2d.strokeStyle = active ? '#86EFAC' : '#334155';
+            ctx2d.lineWidth = 3;
+            ctx2d.beginPath(); ctx2d.roundRect(cx - 125, 685, 250, 76, 16); ctx2d.fill(); ctx2d.stroke();
+            ctx2d.fillStyle = '#FFFFFF'; ctx2d.font = "800 26px 'Jost', sans-serif";
+            ctx2d.fillText(chips[i], cx, 725);
+          }
+
+          const btnScale = clicked && t < 3.00 ? 0.95 : 1.0;
+          ctx2d.save();
+          ctx2d.translate(540, 850);
+          ctx2d.scale(btnScale, btnScale);
+          ctx2d.fillStyle = clicked ? '#EA580C' : '#EF4444';
+          ctx2d.beginPath(); ctx2d.roundRect(-360, -48, 720, 96, 20); ctx2d.fill();
+          ctx2d.fillStyle = '#FFFFFF'; ctx2d.font = "900 34px 'Jost', sans-serif";
+          ctx2d.fillText('WAIT UNTIL YOU LAND  →', 0, 2);
+          ctx2d.restore();
+
+          // Click ripple burst!
+          if (t >= 2.70 && t < 3.40) {
+            const rp = (t - 2.70) / 0.70;
+            ctx2d.strokeStyle = `rgba(255, 255, 255, ${1 - rp})`;
+            ctx2d.lineWidth = 6 * (1 - rp);
+            ctx2d.beginPath(); ctx2d.arc(540, 855, 20 + rp * 110, 0, Math.PI * 2); ctx2d.stroke();
+          }
+
+          const moveP = easeOutCubic(clamp((t - 1.25) / 1.35));
+          drawCursor(ctx2d, lerp(860, 540, moveP), lerp(1020, 855, moveP), clicked && t < 3.00 ? 0.86 : 1.0);
+          ctx2d.restore();
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

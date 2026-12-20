@@ -1,0 +1,1653 @@
+{
+  "voice": "en-US-AndrewMultilingualNeural",
+  "total_duration": 49.316,
+  "shots": {
+    "s01": {
+      "start": 0.0,
+      "end": 12.287
+    },
+    "s02": {
+      "start": 12.287,
+      "end": 25.077
+    },
+    "s03": {
+      "start": 25.077,
+      "end": 38.021
+    },
+    "s04": {
+      "start": 38.021,
+      "end": 49.316
+    }
+  },
+  "lines": [
+    {
+      "idx": 0,
+      "shot": "s01",
+      "text": "Earth looks like a cosmic paradise\u2014until you realize most of it is frozen ice, scorching desert, or empty ocean.",
+      "caption": "Earth looks like paradise\u2014until you see how extreme it really is.",
+      "rate": "+16%",
+      "pitch": "+0Hz",
+      "start": 0.18,
+      "end": 6.786,
+      "duration": 6.606
+    },
+    {
+      "idx": 1,
+      "shot": "s01",
+      "text": "So astrobiologists designed something far better: Hestia, a superhabitable world.",
+      "caption": "So astrobiologists designed a better world: Hestia.",
+      "rate": "+10%",
+      "pitch": "-1Hz",
+      "start": 6.946,
+      "end": 12.207,
+      "duration": 5.261
+    },
+    {
+      "idx": 2,
+      "shot": "s02",
+      "text": "Instead of our sun, Hestia orbits an orange dwarf that shines steadily for seventy billion years.",
+      "caption": "Hestia orbits an orange dwarf shining for 70 billion years.",
+      "rate": "+14%",
+      "pitch": "+0Hz",
+      "start": 12.427,
+      "end": 18.524,
+      "duration": 6.097
+    },
+    {
+      "idx": 3,
+      "shot": "s02",
+      "text": "Seventy percent larger than Earth, it trades dry supercontinents for thousands of lush tropical islands.",
+      "caption": "70% larger surface area\u2014trading dry continents for tropical archipelagos.",
+      "rate": "+14%",
+      "pitch": "+0Hz",
+      "start": 18.704,
+      "end": 24.997,
+      "duration": 6.293
+    },
+    {
+      "idx": 4,
+      "shot": "s03",
+      "text": "Five degrees warmer, with thicker oxygen-rich air, evolution could build giant winged creatures gliding over endless rainforest.",
+      "caption": "+5\u00b0C warmer with thick O2 air for giant flyers over endless rainforest.",
+      "rate": "+12%",
+      "pitch": "+1Hz",
+      "start": 25.217,
+      "end": 33.283,
+      "duration": 8.066
+    },
+    {
+      "idx": 5,
+      "shot": "s03",
+      "text": "And shallow turquoise seas let sunlight pour straight to the coral seafloor.",
+      "caption": "Shallow turquoise seas let sunlight reach straight to the coral seafloor.",
+      "rate": "+8%",
+      "pitch": "-1Hz",
+      "start": 33.463,
+      "end": 37.941,
+      "duration": 4.478
+    },
+    {
+      "idx": 6,
+      "shot": "s04",
+      "text": "Earth supports around nine million species\u2014while a world like Hestia could nurture hundreds of millions.",
+      "caption": "Earth hosts 9 million species. Hestia could nurture hundreds of millions.",
+      "rate": "+14%",
+      "pitch": "+0Hz",
+      "start": 38.161,
+      "end": 44.379,
+      "duration": 6.218
+    },
+    {
+      "idx": 7,
+      "shot": "s04",
+      "text": "And somewhere out there, a planet like this may make Earth look barely alive.",
+      "caption": "Somewhere out there, a world like this may make Earth look barely alive.",
+      "rate": "+4%",
+      "pitch": "-2Hz",
+      "start": 44.619,
+      "end": 48.666,
+      "duration": 4.047
+    }
+  ],
+  "captions": [
+    {
+      "start": 0.18,
+      "end": 0.689,
+      "text": "Earth looks like a",
+      "words": [
+        {
+          "word": "Earth",
+          "start": 0.18,
+          "end": 0.342
+        },
+        {
+          "word": "looks",
+          "start": 0.331,
+          "end": 0.471
+        },
+        {
+          "word": "like",
+          "start": 0.471,
+          "end": 0.589
+        },
+        {
+          "word": "a",
+          "start": 0.589,
+          "end": 0.649
+        }
+      ]
+    },
+    {
+      "start": 0.643,
+      "end": 2.526,
+      "text": "cosmic paradise until you",
+      "words": [
+        {
+          "word": "cosmic",
+          "start": 0.643,
+          "end": 1.15
+        },
+        {
+          "word": "paradise",
+          "start": 1.16,
+          "end": 1.839
+        },
+        {
+          "word": "until",
+          "start": 2.163,
+          "end": 2.356
+        },
+        {
+          "word": "you",
+          "start": 2.356,
+          "end": 2.486
+        }
+      ]
+    },
+    {
+      "start": 2.486,
+      "end": 3.394,
+      "text": "realize most of it",
+      "words": [
+        {
+          "word": "realize",
+          "start": 2.486,
+          "end": 2.874
+        },
+        {
+          "word": "most",
+          "start": 2.884,
+          "end": 3.24
+        },
+        {
+          "word": "of",
+          "start": 3.24,
+          "end": 3.3
+        },
+        {
+          "word": "it",
+          "start": 3.294,
+          "end": 3.354
+        }
+      ]
+    },
+    {
+      "start": 3.348,
+      "end": 5.069,
+      "text": "is frozen ice scorching",
+      "words": [
+        {
+          "word": "is",
+          "start": 3.348,
+          "end": 3.445
+        },
+        {
+          "word": "frozen",
+          "start": 3.456,
+          "end": 3.897
+        },
+        {
+          "word": "ice",
+          "start": 4.005,
+          "end": 4.328
+        },
+        {
+          "word": "scorching",
+          "start": 4.544,
+          "end": 5.029
+        }
+      ]
+    },
+    {
+      "start": 5.04,
+      "end": 6.786,
+      "text": "desert or empty ocean",
+      "words": [
+        {
+          "word": "desert",
+          "start": 5.04,
+          "end": 5.471
+        },
+        {
+          "word": "or",
+          "start": 5.837,
+          "end": 6.02
+        },
+        {
+          "word": "empty",
+          "start": 6.139,
+          "end": 6.376
+        },
+        {
+          "word": "ocean",
+          "start": 6.376,
+          "end": 6.731
+        }
+      ]
+    },
+    {
+      "start": 6.946,
+      "end": 8.863,
+      "text": "So astrobiologists designed something",
+      "words": [
+        {
+          "word": "So",
+          "start": 6.946,
+          "end": 7.139
+        },
+        {
+          "word": "astrobiologists",
+          "start": 7.198,
+          "end": 8.096
+        },
+        {
+          "word": "designed",
+          "start": 8.096,
+          "end": 8.539
+        },
+        {
+          "word": "something",
+          "start": 8.539,
+          "end": 8.823
+        }
+      ]
+    },
+    {
+      "start": 8.834,
+      "end": 10.886,
+      "text": "far better Hestia a",
+      "words": [
+        {
+          "word": "far",
+          "start": 8.834,
+          "end": 9.187
+        },
+        {
+          "word": "better",
+          "start": 9.187,
+          "end": 9.528
+        },
+        {
+          "word": "Hestia",
+          "start": 10.016,
+          "end": 10.516
+        },
+        {
+          "word": "a",
+          "start": 10.778,
+          "end": 10.846
+        }
+      ]
+    },
+    {
+      "start": 11.005,
+      "end": 12.207,
+      "text": "superhabitable world",
+      "words": [
+        {
+          "word": "superhabitable",
+          "start": 11.005,
+          "end": 11.823
+        },
+        {
+          "word": "world",
+          "start": 11.823,
+          "end": 12.207
+        }
+      ]
+    },
+    {
+      "start": 12.427,
+      "end": 13.429,
+      "text": "Instead of our sun",
+      "words": [
+        {
+          "word": "Instead",
+          "start": 12.427,
+          "end": 12.756
+        },
+        {
+          "word": "of",
+          "start": 12.753,
+          "end": 12.829
+        },
+        {
+          "word": "our",
+          "start": 12.84,
+          "end": 12.961
+        },
+        {
+          "word": "sun",
+          "start": 12.972,
+          "end": 13.389
+        }
+      ]
+    },
+    {
+      "start": 13.75,
+      "end": 15.512,
+      "text": "Hestia orbits an orange",
+      "words": [
+        {
+          "word": "Hestia",
+          "start": 13.75,
+          "end": 14.277
+        },
+        {
+          "word": "orbits",
+          "start": 14.332,
+          "end": 14.77
+        },
+        {
+          "word": "an",
+          "start": 14.88,
+          "end": 15.011
+        },
+        {
+          "word": "orange",
+          "start": 15.066,
+          "end": 15.472
+        }
+      ]
+    },
+    {
+      "start": 15.472,
+      "end": 16.894,
+      "text": "dwarf that shines steadily",
+      "words": [
+        {
+          "word": "dwarf",
+          "start": 15.472,
+          "end": 15.823
+        },
+        {
+          "word": "that",
+          "start": 15.823,
+          "end": 15.932
+        },
+        {
+          "word": "shines",
+          "start": 15.932,
+          "end": 16.338
+        },
+        {
+          "word": "steadily",
+          "start": 16.338,
+          "end": 16.854
+        }
+      ]
+    },
+    {
+      "start": 17.128,
+      "end": 18.524,
+      "text": "for seventy billion years",
+      "words": [
+        {
+          "word": "for",
+          "start": 17.128,
+          "end": 17.248
+        },
+        {
+          "word": "seventy",
+          "start": 17.248,
+          "end": 17.687
+        },
+        {
+          "word": "billion",
+          "start": 17.698,
+          "end": 18.016
+        },
+        {
+          "word": "years",
+          "start": 18.016,
+          "end": 18.498
+        }
+      ]
+    },
+    {
+      "start": 18.704,
+      "end": 19.996,
+      "text": "Seventy percent larger than",
+      "words": [
+        {
+          "word": "Seventy",
+          "start": 18.704,
+          "end": 19.022
+        },
+        {
+          "word": "percent",
+          "start": 19.024,
+          "end": 19.495
+        },
+        {
+          "word": "larger",
+          "start": 19.506,
+          "end": 19.857
+        },
+        {
+          "word": "than",
+          "start": 19.857,
+          "end": 19.956
+        }
+      ]
+    },
+    {
+      "start": 19.956,
+      "end": 21.389,
+      "text": "Earth it trades dry",
+      "words": [
+        {
+          "word": "Earth",
+          "start": 19.956,
+          "end": 20.329
+        },
+        {
+          "word": "it",
+          "start": 20.647,
+          "end": 20.713
+        },
+        {
+          "word": "trades",
+          "start": 20.724,
+          "end": 21.052
+        },
+        {
+          "word": "dry",
+          "start": 21.052,
+          "end": 21.349
+        }
+      ]
+    },
+    {
+      "start": 21.349,
+      "end": 23.307,
+      "text": "supercontinents for thousands of",
+      "words": [
+        {
+          "word": "supercontinents",
+          "start": 21.349,
+          "end": 22.248
+        },
+        {
+          "word": "for",
+          "start": 22.248,
+          "end": 22.39
+        },
+        {
+          "word": "thousands",
+          "start": 22.39,
+          "end": 23.092
+        },
+        {
+          "word": "of",
+          "start": 23.147,
+          "end": 23.267
+        }
+      ]
+    },
+    {
+      "start": 23.267,
+      "end": 24.997,
+      "text": "lush tropical islands",
+      "words": [
+        {
+          "word": "lush",
+          "start": 23.267,
+          "end": 23.838
+        },
+        {
+          "word": "tropical",
+          "start": 23.947,
+          "end": 24.463
+        },
+        {
+          "word": "islands",
+          "start": 24.474,
+          "end": 24.967
+        }
+      ]
+    },
+    {
+      "start": 25.217,
+      "end": 26.774,
+      "text": "Five degrees warmer with",
+      "words": [
+        {
+          "word": "Five",
+          "start": 25.227,
+          "end": 25.484
+        },
+        {
+          "word": "degrees",
+          "start": 25.484,
+          "end": 25.875
+        },
+        {
+          "word": "warmer",
+          "start": 25.886,
+          "end": 26.265
+        },
+        {
+          "word": "with",
+          "start": 26.589,
+          "end": 26.734
+        }
+      ]
+    },
+    {
+      "start": 26.745,
+      "end": 29.073,
+      "text": "thicker oxygen-rich air evolution",
+      "words": [
+        {
+          "word": "thicker",
+          "start": 26.745,
+          "end": 27.147
+        },
+        {
+          "word": "oxygen-rich",
+          "start": 27.158,
+          "end": 27.85
+        },
+        {
+          "word": "air",
+          "start": 27.939,
+          "end": 28.241
+        },
+        {
+          "word": "evolution",
+          "start": 28.497,
+          "end": 29.033
+        }
+      ]
+    },
+    {
+      "start": 29.033,
+      "end": 30.435,
+      "text": "could build giant winged",
+      "words": [
+        {
+          "word": "could",
+          "start": 29.033,
+          "end": 29.256
+        },
+        {
+          "word": "build",
+          "start": 29.335,
+          "end": 29.602
+        },
+        {
+          "word": "giant",
+          "start": 29.692,
+          "end": 30.049
+        },
+        {
+          "word": "winged",
+          "start": 30.049,
+          "end": 30.395
+        }
+      ]
+    },
+    {
+      "start": 30.395,
+      "end": 33.283,
+      "text": "creatures gliding over endless rainforest",
+      "words": [
+        {
+          "word": "creatures",
+          "start": 30.395,
+          "end": 31.009
+        },
+        {
+          "word": "gliding",
+          "start": 31.187,
+          "end": 31.768
+        },
+        {
+          "word": "over",
+          "start": 31.868,
+          "end": 32.114
+        },
+        {
+          "word": "endless",
+          "start": 32.259,
+          "end": 32.515
+        },
+        {
+          "word": "rainforest",
+          "start": 32.515,
+          "end": 33.252
+        }
+      ]
+    },
+    {
+      "start": 33.463,
+      "end": 35.105,
+      "text": "And shallow turquoise seas",
+      "words": [
+        {
+          "word": "And",
+          "start": 33.463,
+          "end": 33.567
+        },
+        {
+          "word": "shallow",
+          "start": 33.549,
+          "end": 33.93
+        },
+        {
+          "word": "turquoise",
+          "start": 33.93,
+          "end": 34.579
+        },
+        {
+          "word": "seas",
+          "start": 34.741,
+          "end": 35.065
+        }
+      ]
+    },
+    {
+      "start": 35.076,
+      "end": 36.609,
+      "text": "let sunlight pour straight",
+      "words": [
+        {
+          "word": "let",
+          "start": 35.076,
+          "end": 35.204
+        },
+        {
+          "word": "sunlight",
+          "start": 35.215,
+          "end": 35.794
+        },
+        {
+          "word": "pour",
+          "start": 35.805,
+          "end": 36.118
+        },
+        {
+          "word": "straight",
+          "start": 36.13,
+          "end": 36.569
+        }
+      ]
+    },
+    {
+      "start": 36.72,
+      "end": 37.941,
+      "text": "to the coral seafloor",
+      "words": [
+        {
+          "word": "to",
+          "start": 36.72,
+          "end": 36.812
+        },
+        {
+          "word": "the",
+          "start": 36.812,
+          "end": 36.905
+        },
+        {
+          "word": "coral",
+          "start": 36.917,
+          "end": 37.287
+        },
+        {
+          "word": "seafloor",
+          "start": 37.299,
+          "end": 37.912
+        }
+      ]
+    },
+    {
+      "start": 38.161,
+      "end": 39.595,
+      "text": "Earth supports around nine",
+      "words": [
+        {
+          "word": "Earth",
+          "start": 38.161,
+          "end": 38.314
+        },
+        {
+          "word": "supports",
+          "start": 38.294,
+          "end": 38.689
+        },
+        {
+          "word": "around",
+          "start": 38.689,
+          "end": 39.029
+        },
+        {
+          "word": "nine",
+          "start": 39.15,
+          "end": 39.555
+        }
+      ]
+    },
+    {
+      "start": 39.566,
+      "end": 41.075,
+      "text": "million species while a",
+      "words": [
+        {
+          "word": "million",
+          "start": 39.566,
+          "end": 39.895
+        },
+        {
+          "word": "species",
+          "start": 39.895,
+          "end": 40.509
+        },
+        {
+          "word": "while",
+          "start": 40.838,
+          "end": 40.97
+        },
+        {
+          "word": "a",
+          "start": 40.97,
+          "end": 41.035
+        }
+      ]
+    },
+    {
+      "start": 41.035,
+      "end": 42.665,
+      "text": "world like Hestia could",
+      "words": [
+        {
+          "word": "world",
+          "start": 41.035,
+          "end": 41.386
+        },
+        {
+          "word": "like",
+          "start": 41.386,
+          "end": 41.518
+        },
+        {
+          "word": "Hestia",
+          "start": 41.518,
+          "end": 42.165
+        },
+        {
+          "word": "could",
+          "start": 42.428,
+          "end": 42.625
+        }
+      ]
+    },
+    {
+      "start": 42.625,
+      "end": 44.379,
+      "text": "nurture hundreds of millions",
+      "words": [
+        {
+          "word": "nurture",
+          "start": 42.625,
+          "end": 43.075
+        },
+        {
+          "word": "hundreds",
+          "start": 43.086,
+          "end": 43.579
+        },
+        {
+          "word": "of",
+          "start": 43.59,
+          "end": 43.656
+        },
+        {
+          "word": "millions",
+          "start": 43.656,
+          "end": 44.358
+        }
+      ]
+    },
+    {
+      "start": 44.619,
+      "end": 45.611,
+      "text": "And somewhere out there",
+      "words": [
+        {
+          "word": "And",
+          "start": 44.619,
+          "end": 44.727
+        },
+        {
+          "word": "somewhere",
+          "start": 44.718,
+          "end": 45.078
+        },
+        {
+          "word": "out",
+          "start": 45.078,
+          "end": 45.283
+        },
+        {
+          "word": "there",
+          "start": 45.283,
+          "end": 45.571
+        }
+      ]
+    },
+    {
+      "start": 46.016,
+      "end": 46.897,
+      "text": "a planet like this",
+      "words": [
+        {
+          "word": "a",
+          "start": 46.016,
+          "end": 46.076
+        },
+        {
+          "word": "planet",
+          "start": 46.076,
+          "end": 46.449
+        },
+        {
+          "word": "like",
+          "start": 46.449,
+          "end": 46.653
+        },
+        {
+          "word": "this",
+          "start": 46.665,
+          "end": 46.857
+        }
+      ]
+    },
+    {
+      "start": 46.869,
+      "end": 47.919,
+      "text": "may make Earth look",
+      "words": [
+        {
+          "word": "may",
+          "start": 46.869,
+          "end": 47.025
+        },
+        {
+          "word": "make",
+          "start": 47.025,
+          "end": 47.302
+        },
+        {
+          "word": "Earth",
+          "start": 47.362,
+          "end": 47.638
+        },
+        {
+          "word": "look",
+          "start": 47.65,
+          "end": 47.879
+        }
+      ]
+    },
+    {
+      "start": 47.879,
+      "end": 48.666,
+      "text": "barely alive",
+      "words": [
+        {
+          "word": "barely",
+          "start": 47.879,
+          "end": 48.203
+        },
+        {
+          "word": "alive",
+          "start": 48.203,
+          "end": 48.666
+        }
+      ]
+    }
+  ],
+  "words": [
+    {
+      "line_idx": 0,
+      "word": "Earth",
+      "start": 0.18,
+      "end": 0.342
+    },
+    {
+      "line_idx": 0,
+      "word": "looks",
+      "start": 0.331,
+      "end": 0.471
+    },
+    {
+      "line_idx": 0,
+      "word": "like",
+      "start": 0.471,
+      "end": 0.589
+    },
+    {
+      "line_idx": 0,
+      "word": "a",
+      "start": 0.589,
+      "end": 0.649
+    },
+    {
+      "line_idx": 0,
+      "word": "cosmic",
+      "start": 0.643,
+      "end": 1.15
+    },
+    {
+      "line_idx": 0,
+      "word": "paradise",
+      "start": 1.16,
+      "end": 1.839
+    },
+    {
+      "line_idx": 0,
+      "word": "until",
+      "start": 2.163,
+      "end": 2.356
+    },
+    {
+      "line_idx": 0,
+      "word": "you",
+      "start": 2.356,
+      "end": 2.486
+    },
+    {
+      "line_idx": 0,
+      "word": "realize",
+      "start": 2.486,
+      "end": 2.874
+    },
+    {
+      "line_idx": 0,
+      "word": "most",
+      "start": 2.884,
+      "end": 3.24
+    },
+    {
+      "line_idx": 0,
+      "word": "of",
+      "start": 3.24,
+      "end": 3.3
+    },
+    {
+      "line_idx": 0,
+      "word": "it",
+      "start": 3.294,
+      "end": 3.354
+    },
+    {
+      "line_idx": 0,
+      "word": "is",
+      "start": 3.348,
+      "end": 3.445
+    },
+    {
+      "line_idx": 0,
+      "word": "frozen",
+      "start": 3.456,
+      "end": 3.897
+    },
+    {
+      "line_idx": 0,
+      "word": "ice",
+      "start": 4.005,
+      "end": 4.328
+    },
+    {
+      "line_idx": 0,
+      "word": "scorching",
+      "start": 4.544,
+      "end": 5.029
+    },
+    {
+      "line_idx": 0,
+      "word": "desert",
+      "start": 5.04,
+      "end": 5.471
+    },
+    {
+      "line_idx": 0,
+      "word": "or",
+      "start": 5.837,
+      "end": 6.02
+    },
+    {
+      "line_idx": 0,
+      "word": "empty",
+      "start": 6.139,
+      "end": 6.376
+    },
+    {
+      "line_idx": 0,
+      "word": "ocean",
+      "start": 6.376,
+      "end": 6.731
+    },
+    {
+      "line_idx": 1,
+      "word": "So",
+      "start": 6.946,
+      "end": 7.139
+    },
+    {
+      "line_idx": 1,
+      "word": "astrobiologists",
+      "start": 7.198,
+      "end": 8.096
+    },
+    {
+      "line_idx": 1,
+      "word": "designed",
+      "start": 8.096,
+      "end": 8.539
+    },
+    {
+      "line_idx": 1,
+      "word": "something",
+      "start": 8.539,
+      "end": 8.823
+    },
+    {
+      "line_idx": 1,
+      "word": "far",
+      "start": 8.834,
+      "end": 9.187
+    },
+    {
+      "line_idx": 1,
+      "word": "better",
+      "start": 9.187,
+      "end": 9.528
+    },
+    {
+      "line_idx": 1,
+      "word": "Hestia",
+      "start": 10.016,
+      "end": 10.516
+    },
+    {
+      "line_idx": 1,
+      "word": "a",
+      "start": 10.778,
+      "end": 10.846
+    },
+    {
+      "line_idx": 1,
+      "word": "superhabitable",
+      "start": 11.005,
+      "end": 11.823
+    },
+    {
+      "line_idx": 1,
+      "word": "world",
+      "start": 11.823,
+      "end": 12.207
+    },
+    {
+      "line_idx": 2,
+      "word": "Instead",
+      "start": 12.427,
+      "end": 12.756
+    },
+    {
+      "line_idx": 2,
+      "word": "of",
+      "start": 12.753,
+      "end": 12.829
+    },
+    {
+      "line_idx": 2,
+      "word": "our",
+      "start": 12.84,
+      "end": 12.961
+    },
+    {
+      "line_idx": 2,
+      "word": "sun",
+      "start": 12.972,
+      "end": 13.389
+    },
+    {
+      "line_idx": 2,
+      "word": "Hestia",
+      "start": 13.75,
+      "end": 14.277
+    },
+    {
+      "line_idx": 2,
+      "word": "orbits",
+      "start": 14.332,
+      "end": 14.77
+    },
+    {
+      "line_idx": 2,
+      "word": "an",
+      "start": 14.88,
+      "end": 15.011
+    },
+    {
+      "line_idx": 2,
+      "word": "orange",
+      "start": 15.066,
+      "end": 15.472
+    },
+    {
+      "line_idx": 2,
+      "word": "dwarf",
+      "start": 15.472,
+      "end": 15.823
+    },
+    {
+      "line_idx": 2,
+      "word": "that",
+      "start": 15.823,
+      "end": 15.932
+    },
+    {
+      "line_idx": 2,
+      "word": "shines",
+      "start": 15.932,
+      "end": 16.338
+    },
+    {
+      "line_idx": 2,
+      "word": "steadily",
+      "start": 16.338,
+      "end": 16.854
+    },
+    {
+      "line_idx": 2,
+      "word": "for",
+      "start": 17.128,
+      "end": 17.248
+    },
+    {
+      "line_idx": 2,
+      "word": "seventy",
+      "start": 17.248,
+      "end": 17.687
+    },
+    {
+      "line_idx": 2,
+      "word": "billion",
+      "start": 17.698,
+      "end": 18.016
+    },
+    {
+      "line_idx": 2,
+      "word": "years",
+      "start": 18.016,
+      "end": 18.498
+    },
+    {
+      "line_idx": 3,
+      "word": "Seventy",
+      "start": 18.704,
+      "end": 19.022
+    },
+    {
+      "line_idx": 3,
+      "word": "percent",
+      "start": 19.024,
+      "end": 19.495
+    },
+    {
+      "line_idx": 3,
+      "word": "larger",
+      "start": 19.506,
+      "end": 19.857
+    },
+    {
+      "line_idx": 3,
+      "word": "than",
+      "start": 19.857,
+      "end": 19.956
+    },
+    {
+      "line_idx": 3,
+      "word": "Earth",
+      "start": 19.956,
+      "end": 20.329
+    },
+    {
+      "line_idx": 3,
+      "word": "it",
+      "start": 20.647,
+      "end": 20.713
+    },
+    {
+      "line_idx": 3,
+      "word": "trades",
+      "start": 20.724,
+      "end": 21.052
+    },
+    {
+      "line_idx": 3,
+      "word": "dry",
+      "start": 21.052,
+      "end": 21.349
+    },
+    {
+      "line_idx": 3,
+      "word": "supercontinents",
+      "start": 21.349,
+      "end": 22.248
+    },
+    {
+      "line_idx": 3,
+      "word": "for",
+      "start": 22.248,
+      "end": 22.39
+    },
+    {
+      "line_idx": 3,
+      "word": "thousands",
+      "start": 22.39,
+      "end": 23.092
+    },
+    {
+      "line_idx": 3,
+      "word": "of",
+      "start": 23.147,
+      "end": 23.267
+    },
+    {
+      "line_idx": 3,
+      "word": "lush",
+      "start": 23.267,
+      "end": 23.838
+    },
+    {
+      "line_idx": 3,
+      "word": "tropical",
+      "start": 23.947,
+      "end": 24.463
+    },
+    {
+      "line_idx": 3,
+      "word": "islands",
+      "start": 24.474,
+      "end": 24.967
+    },
+    {
+      "line_idx": 4,
+      "word": "Five",
+      "start": 25.227,
+      "end": 25.484
+    },
+    {
+      "line_idx": 4,
+      "word": "degrees",
+      "start": 25.484,
+      "end": 25.875
+    },
+    {
+      "line_idx": 4,
+      "word": "warmer",
+      "start": 25.886,
+      "end": 26.265
+    },
+    {
+      "line_idx": 4,
+      "word": "with",
+      "start": 26.589,
+      "end": 26.734
+    },
+    {
+      "line_idx": 4,
+      "word": "thicker",
+      "start": 26.745,
+      "end": 27.147
+    },
+    {
+      "line_idx": 4,
+      "word": "oxygen-rich",
+      "start": 27.158,
+      "end": 27.85
+    },
+    {
+      "line_idx": 4,
+      "word": "air",
+      "start": 27.939,
+      "end": 28.241
+    },
+    {
+      "line_idx": 4,
+      "word": "evolution",
+      "start": 28.497,
+      "end": 29.033
+    },
+    {
+      "line_idx": 4,
+      "word": "could",
+      "start": 29.033,
+      "end": 29.256
+    },
+    {
+      "line_idx": 4,
+      "word": "build",
+      "start": 29.335,
+      "end": 29.602
+    },
+    {
+      "line_idx": 4,
+      "word": "giant",
+      "start": 29.692,
+      "end": 30.049
+    },
+    {
+      "line_idx": 4,
+      "word": "winged",
+      "start": 30.049,
+      "end": 30.395
+    },
+    {
+      "line_idx": 4,
+      "word": "creatures",
+      "start": 30.395,
+      "end": 31.009
+    },
+    {
+      "line_idx": 4,
+      "word": "gliding",
+      "start": 31.187,
+      "end": 31.768
+    },
+    {
+      "line_idx": 4,
+      "word": "over",
+      "start": 31.868,
+      "end": 32.114
+    },
+    {
+      "line_idx": 4,
+      "word": "endless",
+      "start": 32.259,
+      "end": 32.515
+    },
+    {
+      "line_idx": 4,
+      "word": "rainforest",
+      "start": 32.515,
+      "end": 33.252
+    },
+    {
+      "line_idx": 5,
+      "word": "And",
+      "start": 33.463,
+      "end": 33.567
+    },
+    {
+      "line_idx": 5,
+      "word": "shallow",
+      "start": 33.549,
+      "end": 33.93
+    },
+    {
+      "line_idx": 5,
+      "word": "turquoise",
+      "start": 33.93,
+      "end": 34.579
+    },
+    {
+      "line_idx": 5,
+      "word": "seas",
+      "start": 34.741,
+      "end": 35.065
+    },
+    {
+      "line_idx": 5,
+      "word": "let",
+      "start": 35.076,
+      "end": 35.204
+    },
+    {
+      "line_idx": 5,
+      "word": "sunlight",
+      "start": 35.215,
+      "end": 35.794
+    },
+    {
+      "line_idx": 5,
+      "word": "pour",
+      "start": 35.805,
+      "end": 36.118
+    },
+    {
+      "line_idx": 5,
+      "word": "straight",
+      "start": 36.13,
+      "end": 36.569
+    },
+    {
+      "line_idx": 5,
+      "word": "to",
+      "start": 36.72,
+      "end": 36.812
+    },
+    {
+      "line_idx": 5,
+      "word": "the",
+      "start": 36.812,
+      "end": 36.905
+    },
+    {
+      "line_idx": 5,
+      "word": "coral",
+      "start": 36.917,
+      "end": 37.287
+    },
+    {
+      "line_idx": 5,
+      "word": "seafloor",
+      "start": 37.299,
+      "end": 37.912
+    },
+    {
+      "line_idx": 6,
+      "word": "Earth",
+      "start": 38.161,
+      "end": 38.314
+    },
+    {
+      "line_idx": 6,
+      "word": "supports",
+      "start": 38.294,
+      "end": 38.689
+    },
+    {
+      "line_idx": 6,
+      "word": "around",
+      "start": 38.689,
+      "end": 39.029
+    },
+    {
+      "line_idx": 6,
+      "word": "nine",
+      "start": 39.15,
+      "end": 39.555
+    },
+    {
+      "line_idx": 6,
+      "word": "million",
+      "start": 39.566,
+      "end": 39.895
+    },
+    {
+      "line_idx": 6,
+      "word": "species",
+      "start": 39.895,
+      "end": 40.509
+    },
+    {
+      "line_idx": 6,
+      "word": "while",
+      "start": 40.838,
+      "end": 40.97
+    },
+    {
+      "line_idx": 6,
+      "word": "a",
+      "start": 40.97,
+      "end": 41.035
+    },
+    {
+      "line_idx": 6,
+      "word": "world",
+      "start": 41.035,
+      "end": 41.386
+    },
+    {
+      "line_idx": 6,
+      "word": "like",
+      "start": 41.386,
+      "end": 41.518
+    },
+    {
+      "line_idx": 6,
+      "word": "Hestia",
+      "start": 41.518,
+      "end": 42.165
+    },
+    {
+      "line_idx": 6,
+      "word": "could",
+      "start": 42.428,
+      "end": 42.625
+    },
+    {
+      "line_idx": 6,
+      "word": "nurture",
+      "start": 42.625,
+      "end": 43.075
+    },
+    {
+      "line_idx": 6,
+      "word": "hundreds",
+      "start": 43.086,
+      "end": 43.579
+    },
+    {
+      "line_idx": 6,
+      "word": "of",
+      "start": 43.59,
+      "end": 43.656
+    },
+    {
+      "line_idx": 6,
+      "word": "millions",
+      "start": 43.656,
+      "end": 44.358
+    },
+    {
+      "line_idx": 7,
+      "word": "And",
+      "start": 44.619,
+      "end": 44.727
+    },
+    {
+      "line_idx": 7,
+      "word": "somewhere",
+      "start": 44.718,
+      "end": 45.078
+    },
+    {
+      "line_idx": 7,
+      "word": "out",
+      "start": 45.078,
+      "end": 45.283
+    },
+    {
+      "line_idx": 7,
+      "word": "there",
+      "start": 45.283,
+      "end": 45.571
+    },
+    {
+      "line_idx": 7,
+      "word": "a",
+      "start": 46.016,
+      "end": 46.076
+    },
+    {
+      "line_idx": 7,
+      "word": "planet",
+      "start": 46.076,
+      "end": 46.449
+    },
+    {
+      "line_idx": 7,
+      "word": "like",
+      "start": 46.449,
+      "end": 46.653
+    },
+    {
+      "line_idx": 7,
+      "word": "this",
+      "start": 46.665,
+      "end": 46.857
+    },
+    {
+      "line_idx": 7,
+      "word": "may",
+      "start": 46.869,
+      "end": 47.025
+    },
+    {
+      "line_idx": 7,
+      "word": "make",
+      "start": 47.025,
+      "end": 47.302
+    },
+    {
+      "line_idx": 7,
+      "word": "Earth",
+      "start": 47.362,
+      "end": 47.638
+    },
+    {
+      "line_idx": 7,
+      "word": "look",
+      "start": 47.65,
+      "end": 47.879
+    },
+    {
+      "line_idx": 7,
+      "word": "barely",
+      "start": 47.879,
+      "end": 48.203
+    },
+    {
+      "line_idx": 7,
+      "word": "alive",
+      "start": 48.203,
+      "end": 48.666
+    }
+  ]
+}

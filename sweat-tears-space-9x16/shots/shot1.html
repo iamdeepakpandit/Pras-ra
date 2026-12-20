@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #050814; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createHeroAstronaut3D, createSpaceWaterProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 0.0;
+    const {
+      clamp, lerp, easeOutCubic, easeOutBack, isTalking,
+      drawGlassCard, drawAlertPill, drawDisplayHeadline, drawVignette, drawCaption
+    } = window.SpaceWater;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x050814);
+
+    const space = createSpaceWaterProps3D();
+    space.treadmillGroup.visible = false;
+    space.fanGroup.visible = false;
+    space.towelGroup.visible = false;
+    scene.add(space.group);
+
+    const astro = createHeroAstronaut3D('buster');
+    scene.add(astro.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 2.9) > 2.76;
+
+        space.earth.rotation.y = t * 0.07;
+        space.starGroup.rotation.z = t * 0.015;
+
+        // Smooth continuous orbital push-in toward Buster's eyes!
+        const zoomP = easeOutCubic(clamp(t / 6.2));
+        const blobP = clamp((t - 2.3) / 3.2);
+
+        astro.root.position.set(0, -0.05, 0);
+        astro.root.rotation.set(0, Math.sin(t * 1.4) * 0.16, Math.sin(t * 1.1) * 0.05);
+        astro.pose({
+          t, talk, blink: blobP > 0.2 ? false : blink,
+          mood: blobP > 0.15 ? 'shock' : 'normal',
+          tearLevel: blobP * 0.72,
+          wipeArm: blobP > 0.45,
+          zeroG: true,
+        });
+
+        // Floating zero-G cyan tear beads drifting lazily around his helmet!
+        space.dropsGroup.visible = true;
+        space.droplets.forEach((d, idx) => {
+          const ang = idx * 0.65 + t * 0.9;
+          const r = 0.65 + (idx % 4) * 0.22;
+          d.position.set(Math.cos(ang) * r, 1.5 + Math.sin(t * 1.6 + idx) * 0.45, 0.25 + Math.sin(ang) * 0.3);
+          const ds = (idx % 3 === 0 ? 0.95 : 0.6) * clamp((t - 1.5) / 1.5);
+          d.scale.setScalar(Math.max(0.01, ds));
+        });
+
+        camera.fov = lerp(42, 35, zoomP);
+        camera.updateProjectionMatrix();
+        camera.position.set(lerp(-0.45, 0.10, zoomP), lerp(1.52, 1.78, zoomP), lerp(3.65, 2.35, zoomP));
+        camera.lookAt(0, lerp(1.38, 1.72, zoomP), 0);
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+        drawVignette(ctx2d, 0.24);
+
+        // Top SuitOS frosted glass UI notification (Mars Food Delivery tone!)
+        const bannerS = easeOutBack(clamp(t / 0.28 + 0.35));
+        drawGlassCard(ctx2d, 110, 195, 860, 120, 'rgba(56, 189, 248, 0.48)', bannerS);
+        ctx2d.save();
+        ctx2d.fillStyle = '#0EA5E9';
+        ctx2d.beginPath(); ctx2d.roundRect(142, 226, 58, 58, 14); ctx2d.fill();
+        ctx2d.fillStyle = '#FFFFFF'; ctx2d.font = "900 32px 'Jost', sans-serif";
+        ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+        ctx2d.fillText('💧', 171, 256);
+        ctx2d.textAlign = 'left'; ctx2d.fillStyle = '#F8FAFC'; ctx2d.font = "800 30px 'Jost', sans-serif";
+        ctx2d.fillText('SuitOS · Eye Monitor', 222, 238);
+        ctx2d.fillStyle = '#94A3B8'; ctx2d.font = "600 23px 'Jost', sans-serif";
+        ctx2d.fillText('WATER DRIPPING: DISABLED', 222, 276);
+        ctx2d.textAlign = 'right'; ctx2d.fillStyle = '#38BDF8'; ctx2d.font = "800 28px 'Jost', sans-serif";
+        ctx2d.fillText('0.00 G', 935, 256);
+        ctx2d.restore();
+
+        if (t < 3.0) {
+          drawDisplayHeadline(ctx2d, 540, 1285, 'CRY OR SWEAT', 'IN SPACE?', '#38BDF8', easeOutBack(clamp(t / 0.30 + 0.25)));
+        } else {
+          const lt = t - 3.0;
+          drawDisplayHeadline(ctx2d, 540, 1185, 'GIANT EYEBALL', 'LIQUID BLOB', '#38BDF8', easeOutBack(clamp(lt / 0.28)));
+          drawAlertPill(ctx2d, 540, 1325, 'VISIBILITY: 12%', '#EF4444', '#FFFFFF', easeOutBack(clamp((lt - 0.45) / 0.28)));
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

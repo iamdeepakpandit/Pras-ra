@@ -1,0 +1,173 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #f0f2f5 0%, #c8cdd4 65%, #9aa1ab 100%);
+      font-family: "Inter", sans-serif;
+    }
+    .s07-channel-pill {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 430px;
+      padding: 16px 38px;
+      border-radius: 999px;
+      background: #111827;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.25);
+      z-index: 20;
+    }
+    .s07-dock-shelf {
+      position: absolute;
+      left: -200px;
+      top: 630px;
+      height: 360px;
+      padding: 36px 80px;
+      border-radius: 84px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 3px solid rgba(255, 255, 255, 0.72);
+      box-shadow:
+        0 40px 100px rgba(0, 0, 0, 0.24),
+        inset 0 2px 0 rgba(255, 255, 255, 0.8);
+      display: flex;
+      align-items: center;
+      gap: 44px;
+    }
+    .s07-icon {
+      width: 240px;
+      height: 240px;
+      border-radius: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.22), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+      position: relative;
+      overflow: hidden;
+    }
+    .s07-icon-lbl {
+      margin-top: 8px;
+      font-size: 26px;
+      font-weight: 700;
+    }
+    .s07-cursor {
+      position: absolute;
+      left: 510px;
+      top: 790px;
+      width: 140px;
+      height: 170px;
+      z-index: 40;
+      filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.45));
+      transform-origin: 18px 14px;
+    }
+    .s07-ripple {
+      position: absolute;
+      left: 460px;
+      top: 740px;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 6px solid rgba(10, 102, 194, 0.85);
+      opacity: 0;
+      z-index: 35;
+    }
+    .s07-bottom-copy {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      top: 1120px;
+      text-align: center;
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #111827;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s07" data-width="1080" data-height="1920">
+    <div id="s07-pill-email" class="clip" data-start="0" data-duration="1.25">
+      <div class="s07-channel-pill">01 • EMAIL</div>
+    </div>
+    <div id="s07-pill-li" class="clip" data-start="1.25" data-duration="1.15">
+      <div class="s07-channel-pill" style="background:#0a66c2;">02 • LINKEDIN</div>
+    </div>
+    <div id="s07-pill-phone" class="clip" data-start="2.40" data-duration="0.803">
+      <div class="s07-channel-pill" style="background:#16a34a;">03 • PHONE</div>
+    </div>
+
+    <div id="s07-dock" class="s07-dock-shelf" data-layout-allow-overflow="true">
+      <div class="s07-icon" style="background:linear-gradient(145deg,#38bdf8,#0284c7); color:#fff;">
+        <span style="font-size:112px; font-weight:800;">A</span>
+      </div>
+      <div class="s07-icon" style="background:#ffffff; color:#111;">
+        <span style="font-size:112px;">✿</span>
+      </div>
+      <div class="s07-icon" style="background:linear-gradient(145deg,#fef08a,#22c55e); color:#1e3a8a;">
+        <span style="font-size:100px; font-weight:800;">➤</span>
+      </div>
+      <!-- Gmail -->
+      <div class="s07-icon" style="background:#ffffff; color:#ea4335;">
+        <span style="font-size:116px; font-weight:900;">M</span>
+        <span class="s07-icon-lbl" style="color:#4b5563;">Email</span>
+      </div>
+      <!-- Rocket / Outreach -->
+      <div class="s07-icon" style="background:linear-gradient(145deg,#be123c,#881337); color:#fff;">
+        <span style="font-size:104px;">🚀</span>
+        <span class="s07-icon-lbl" data-layout-ignore="true">Outreach</span>
+      </div>
+      <!-- LinkedIn -->
+      <div class="s07-icon" style="background:linear-gradient(145deg,#0284c7,#075985); color:#fff;">
+        <span style="font-size:118px; font-weight:900;">in</span>
+      </div>
+      <!-- Phone -->
+      <div class="s07-icon" style="background:linear-gradient(145deg,#15803d,#14532d); color:#fff;">
+        <span style="font-size:112px;">✆</span>
+        <span class="s07-icon-lbl" data-layout-ignore="true">Phone</span>
+      </div>
+    </div>
+
+    <div id="s07-ripple" class="s07-ripple" data-layout-ignore="true"></div>
+
+    <svg id="s07-cursor" class="s07-cursor" viewBox="0 0 120 150" data-layout-ignore="true">
+      <path
+        d="M12 8 L12 118 L40 92 L62 138 L80 129 L58 83 L96 83 Z"
+        fill="#111111"
+        stroke="#ffffff"
+        stroke-width="8"
+        stroke-linejoin="round"
+      />
+    </svg>
+
+    <div class="s07-bottom-copy">Hits them on email, LinkedIn &amp; phone.</div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Whip slide across dock icons from App Store/Maps -> Email -> LinkedIn -> Phone
+    tl.fromTo(
+      "#s07-dock",
+      { x: 260, filter: "blur(8px)" },
+      { x: -340, filter: "blur(0px)", duration: 0.6, ease: "power3.out" },
+      0,
+    );
+    tl.to("#s07-dock", { x: -955, duration: 0.95, ease: "power2.inOut" }, 0.72);
+    tl.to("#s07-dock", { x: -1245, duration: 0.85, ease: "power2.inOut" }, 2.15);
+
+    // Cursor click on Email (~0.9s), LinkedIn (~1.75s), Phone (~2.7s)
+    [0.85, 1.75, 2.65].forEach((t) => {
+      tl.to("#s07-cursor", { scale: 0.84, duration: 0.08, ease: "power2.out" }, t);
+      tl.to("#s07-cursor", { scale: 1.0, duration: 0.14, ease: "back.out(2)" }, t + 0.08);
+      tl.fromTo("#s07-ripple", { scale: 0.4, opacity: 0.9 }, { scale: 1.6, opacity: 0, duration: 0.35, ease: "power2.out" }, t + 0.04);
+    });
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["s07"] = tl;
+  </script>
+</template>

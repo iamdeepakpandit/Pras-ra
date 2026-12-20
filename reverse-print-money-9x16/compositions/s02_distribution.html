@@ -1,0 +1,204 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #06070a;
+      font-family: "Inter", sans-serif;
+    }
+    .s02-ambient {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 900px 600px at 50% 42%, rgba(255, 136, 20, 0.11), transparent 70%),
+        linear-gradient(180deg, #040507 0%, #0b0d12 50%, #040507 100%);
+    }
+    .s02-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(circle at 50% 45%, black 30%, transparent 80%);
+    }
+    .s02-monitor {
+      position: absolute;
+      left: 54px;
+      right: 54px;
+      top: 410px;
+      height: 620px;
+      border-radius: 36px;
+      background: rgba(14, 16, 22, 0.94);
+      border: 2px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 36px 90px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 54px;
+    }
+    .s02-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 34px;
+      height: 54px;
+    }
+    .s02-brand-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 24px;
+      color: #fff;
+    }
+    .s02-brand-name {
+      font-size: 34px;
+      font-weight: 700;
+      color: #e5e7eb;
+      letter-spacing: -0.02em;
+    }
+    .s02-brand-sub {
+      margin-left: auto;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      color: #6b7280;
+    }
+    .s02-search-bar {
+      width: 100%;
+      min-height: 158px;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 2px solid rgba(255, 159, 46, 0.42);
+      box-shadow: 0 0 42px rgba(255, 145, 30, 0.16);
+      padding: 28px 34px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .s02-search-icon {
+      font-size: 32px;
+      color: #9ca3af;
+      flex-shrink: 0;
+    }
+    .s02-prompt-text {
+      font-family: "Inter", sans-serif;
+      font-size: 42px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: #ffae42;
+      text-shadow: 0 0 22px rgba(255, 140, 20, 0.72), 0 0 6px rgba(255, 200, 120, 0.45);
+    }
+    .s02-cursor {
+      display: inline-block;
+      width: 4px;
+      height: 44px;
+      background: #ffae42;
+      margin-left: 6px;
+      vertical-align: middle;
+      box-shadow: 0 0 14px #ff9f2e;
+    }
+    .s02-footer-pills {
+      margin-top: 34px;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .s02-pill {
+      padding: 14px 24px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 24px;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+    .s02-flash {
+      position: absolute;
+      inset: 0;
+      background: #ffae42;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 30;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s02" data-width="1080" data-height="1920">
+    <div class="s02-ambient" data-layout-ignore="true"></div>
+    <div class="s02-grid" data-layout-ignore="true"></div>
+
+    <div id="s02-monitor" class="s02-monitor">
+      <div id="s02-head-ddg" class="clip s02-brand-row" data-start="0" data-duration="0.45" style="position:relative; inset:auto;">
+        <div class="s02-brand-badge" style="background:#de5833;">D</div>
+        <div class="s02-brand-name">DuckDuckGo</div>
+        <div class="s02-brand-sub">SEARCH</div>
+      </div>
+      <div id="s02-head-bing" class="clip s02-brand-row" data-start="0.45" data-duration="0.50" style="position:relative; inset:auto;">
+        <div class="s02-brand-badge" style="background:#008373;">B</div>
+        <div class="s02-brand-name">Bing</div>
+        <div class="s02-brand-sub">66,400,000 RESULTS</div>
+      </div>
+      <div id="s02-head-google" class="clip s02-brand-row" data-start="0.95" data-duration="0.55" style="position:relative; inset:auto;">
+        <div class="s02-brand-badge" style="background:#4285f4;">G</div>
+        <div class="s02-brand-name">Google</div>
+        <div class="s02-brand-sub">I'M FEELING LUCKY</div>
+      </div>
+      <div id="s02-head-gpt" class="clip s02-brand-row" data-start="1.50" data-duration="0.48" style="position:relative; inset:auto;">
+        <div class="s02-brand-badge" style="background:#10a37f;">✦</div>
+        <div class="s02-brand-name">ChatGPT</div>
+        <div class="s02-brand-sub">GPT-5.1</div>
+      </div>
+      <div id="s02-head-veo" class="clip s02-brand-row" data-start="1.98" data-duration="0.556" style="position:relative; inset:auto;">
+        <div class="s02-brand-badge" style="background:#7c3aed;">▶</div>
+        <div class="s02-brand-name">Videos with Veo</div>
+        <div class="s02-brand-sub">NANO BANANA PRO</div>
+      </div>
+
+      <div class="s02-search-bar">
+        <div class="s02-search-icon">⌕</div>
+        <div class="s02-prompt-text">
+          <span id="s02-typed">The</span><span class="s02-cursor"></span>
+        </div>
+      </div>
+
+      <div class="s02-footer-pills">
+        <div class="s02-pill">+ Tools</div>
+        <div class="s02-pill">3:4</div>
+        <div class="s02-pill">1K</div>
+        <div class="s02-pill">Search anything</div>
+      </div>
+    </div>
+
+    <div id="s02-flash" class="s02-flash" data-layout-ignore="true"></div>
+  </div>
+
+  <script>
+    const fullText = "The only thing that still costs power.";
+    const typedEl = document.getElementById("s02-typed");
+    const tl = gsap.timeline({ paused: true });
+    const state = { chars: 3 };
+    tl.fromTo(
+      state,
+      { chars: 3 },
+      {
+        chars: fullText.length,
+        duration: 2.05,
+        ease: "none",
+        onUpdate: () => {
+          typedEl.textContent = fullText.slice(0, Math.round(state.chars));
+        },
+      },
+      0,
+    );
+    tl.fromTo("#s02-monitor", { scale: 0.96, rotateX: 4 }, { scale: 1.03, rotateX: 0, duration: 2.536, ease: "power1.out" }, 0);
+    // Warm flash at 4.805s global = 2.436s local
+    tl.fromTo("#s02-flash", { opacity: 0 }, { opacity: 0.55, duration: 0.05 }, 2.42);
+    tl.to("#s02-flash", { opacity: 0, duration: 0.06 }, 2.47);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["s02"] = tl;
+  </script>
+</template>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 7: Facility Exterior (map_animation)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #0c0a09;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .hud-meta {
+      position: absolute;
+      top: 40px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: rgba(234, 88, 12, 0.85);
+      border-bottom: 1px solid rgba(234, 88, 12, 0.3);
+      padding-bottom: 12px;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 60px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(12, 10, 9, 0.92);
+      border-left: 4px solid #ea580c;
+      padding: 16px 38px;
+      border-radius: 4px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 36px rgba(0,0,0,0.9);
+      max-width: 1450px;
+    }
+    .subtitle-text {
+      color: #f8fafc;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-meta">
+    <span>THE NIGHT GUARD ARCHIVES // SHOT_07</span>
+    <span>STYLE: MAP_ANIMATION // CARTOGRAPHIC BLUEPRINT</span>
+  </div>
+
+  <canvas id="c" width="1920" height="1080"></canvas>
+
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">Before we get to what happened next, you need to understand how this building worked. In the autumn of 2023...</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    const p = Math.min(t / 13.0, 1.0);
+    ctx.fillStyle = '#0c0a09';
+    ctx.fillRect(0, 0, W, H);
+
+    // Regional Satellite / Topographic Contour Map
+    ctx.strokeStyle = 'rgba(234, 88, 12, 0.2)';
+    ctx.lineWidth = 1.5;
+    for (let r = 1; r <= 8; r++) {
+      ctx.beginPath();
+      ctx.ellipse(W / 2, H / 2, 200 + r * 100, 120 + r * 60, 0.2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Chain-link Perimeter Fence boundary drawn progressively
+    ctx.strokeStyle = '#ea580c';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([14, 8]);
+    const fw = 1100 * p, fh = 650 * p;
+    ctx.strokeRect(W / 2 - fw / 2, H / 2 - fh / 2, fw, fh);
+    ctx.setLineDash([]);
+
+    // 4-Story Concrete Facility footprint
+    ctx.fillStyle = '#292524';
+    ctx.fillRect(W / 2 - 160, H / 2 - 120, 320, 240);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(W / 2 - 160, H / 2 - 120, 320, 240);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 24px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ISOLATED 4-STORY CONCRETE FACILITY', W / 2, H / 2 - 150);
+    ctx.font = '600 18px "Courier New", monospace';
+    ctx.fillStyle = '#ea580c';
+    ctx.fillText('AUTUMN WOODS PERIMETER // 100 ACRE BUFFER', W / 2, H / 2 + 160);
+  }
+};
+
+
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = (now - st) / 1000;
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

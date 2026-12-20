@@ -1,0 +1,178 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[{"id":"brandUrl","type":"string","label":"Target Website URL","default":"https://ramp.com"},{"id":"ctaText","type":"string","label":"Primary CTA","default":"Print Money"},{"id":"accentGreen","type":"color","label":"Money Green","default":"#196f3d"},{"id":"accentAmber","type":"color","label":"Prompt Amber","default":"#ff9f2e"}]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #000000;
+        --ink: #ffffff;
+        --accentGreen: #196f3d;
+        --accentAmber: #ff9f2e;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="31.131"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30000/1001"
+    >
+      <div
+        id="s01"
+        class="clip"
+        data-composition-id="s01"
+        data-composition-src="compositions/s01_building.html"
+        data-start="0"
+        data-duration="2.369"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="s02"
+        class="clip"
+        data-composition-id="s02"
+        data-composition-src="compositions/s02_distribution.html"
+        data-start="2.369"
+        data-duration="2.536"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="s03"
+        class="clip"
+        data-composition-id="s03"
+        data-composition-src="compositions/s03_founders.html"
+        data-start="4.905"
+        data-duration="1.768"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="s04"
+        class="clip"
+        data-composition-id="s04"
+        data-composition-src="compositions/s04_algorithms.html"
+        data-start="6.673"
+        data-duration="6.774"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="s05"
+        class="clip"
+        data-composition-id="s05"
+        data-composition-src="compositions/s05_money_printer_ui.html"
+        data-start="13.447"
+        data-duration="2.903"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="s06"
+        class="clip"
+        data-composition-id="s06"
+        data-composition-src="compositions/s06_radar_earth.html"
+        data-start="16.35"
+        data-duration="4.271"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="s07"
+        class="clip"
+        data-composition-id="s07"
+        data-composition-src="compositions/s07_dock_outreach.html"
+        data-start="20.621"
+        data-duration="3.203"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="s08"
+        class="clip"
+        data-composition-id="s08"
+        data-composition-src="compositions/s08_sleep_pipeline.html"
+        data-start="23.824"
+        data-duration="4.638"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="s09"
+        class="clip"
+        data-composition-id="s09"
+        data-composition-src="compositions/s09_outro_print_money.html"
+        data-start="28.462"
+        data-duration="2.669"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <audio
+        id="soundtrack"
+        class="clip"
+        src="assets/reference.mp4"
+        data-start="0"
+        data-duration="31.131"
+        data-volume="1"
+        data-track-index="1"
+      ></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

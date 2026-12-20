@@ -1,0 +1,51 @@
+[
+ {
+  "id": "v1",
+  "voice": "bm_george",
+  "speed": 0.96,
+  "text": "Nineteen fifty-seven. The Space Race wasn't about science—it was a Cold War turf war.",
+  "asr": "1957. The Space Race wasn't about science, it was a Cold War turf war."
+ },
+ {
+  "id": "v2",
+  "voice": "bm_george",
+  "speed": 0.98,
+  "text": "The Soviet Union slapped Sputnik into orbit first, then launched the first human in nineteen sixty-one.",
+  "asr": "The Soviet Union slapped Sputnik into orbit first, then launched the first human in 1961."
+ },
+ {
+  "id": "v3",
+  "voice": "bm_george",
+  "speed": 0.96,
+  "text": "America grabbed the scissors and made a bold promise: the Moon by nineteen sixty-nine.",
+  "asr": "America grabbed the scissors and made a bold promise: the Moon by 1969."
+ },
+ {
+  "id": "v4",
+  "voice": "bm_george",
+  "speed": 0.90,
+  "text": "Tragedy struck first. The Apollo One fire killed three astronauts on the launch pad.",
+  "asr": "Tragedy struck first. The Apollo 1 fire killed three astronauts on the launch pad."
+ },
+ {
+  "id": "v5",
+  "voice": "bm_george",
+  "speed": 0.98,
+  "text": "To survive the trip, NASA stacked a skyscraper of fuel, shedding stages through radiation and orbit.",
+  "asr": "To survive the trip, NASA stacked a skyscraper of fuel, shedding stages through radiation and orbit."
+ },
+ {
+  "id": "v6",
+  "voice": "bm_george",
+  "speed": 0.96,
+  "text": "July twentieth, nineteen sixty-nine. Computer alarms blared with twenty-five seconds of fuel left.",
+  "asr": "July 20, 1969. Computer alarms blared with 25 seconds of fuel left."
+ },
+ {
+  "id": "v7",
+  "voice": "bm_george",
+  "speed": 0.94,
+  "text": "Touchdown on the Sea of Tranquility. One giant paper leap.",
+  "asr": "Touchdown on the Sea of Tranquility. One giant paper leap."
+ }
+]

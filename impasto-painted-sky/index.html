@@ -1,0 +1,238 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Cormorant'; src: url(fonts/Cormorant.ttf); font-weight: 300 700; font-display: block; }
+html, body { margin: 0; background: #141620; overflow: hidden; }
+#wrap { position: relative; width: 1080px; height: 1920px; }
+canvas { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+#sub {
+  position: absolute; left: 72px; right: 72px; bottom: 150px;
+  text-align: center; font-family: 'Cormorant', serif; font-weight: 600;
+  font-size: 40px; line-height: 1.25; color: #F7EFE0;
+  text-shadow: 0 2px 10px rgba(10,12,22,0.85);
+  pointer-events: none;
+}
+#titleCard {
+  position: absolute; left: 72px; right: 72px; top: 220px;
+  text-align: center; font-family: 'Cormorant', serif; font-weight: 700;
+  font-size: 68px; letter-spacing: 3px; color: #F7D47A;
+  text-shadow: 0 3px 16px rgba(10,12,22,0.9);
+  opacity: 0; pointer-events: none;
+}
+</style></head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <div id="titleCard">PAINTED LIGHT</div>
+  <div id="sub"></div>
+</div>
+<script type="module">
+import { Impasto, Strokes, KNIFE, BRUSH, DAB, hex, POST_DEFAULT } from './engine/impasto.js';
+import { Ref, paintRef, seedRng } from './engine/plate.js';
+
+const W = 1080, H = 1920, DUR = 40;
+const QS = new URLSearchParams(location.search), FROM = +(QS.get('from') || 0), TO = +(QS.get('to') || DUR);
+window.DUR = TO - FROM;
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
+const EASE = {
+  io: u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
+  o: u => 1 - Math.pow(1 - u, 3),
+};
+
+// ---------------------------------------------------------------- Voice & Subtitles (40s)
+const SUBS = [
+  [0.5, 6.2, "Thick oil paint is not flat. Every ridge catches the light like a tiny sculpture."],
+  [6.6, 13.5, "With one sweep of a steel knife, a grey world wakes up in blue and gold."],
+  [14.0, 21.8, "Above the quiet roofs, swirling strokes trap the motion of a living storm."],
+  [22.4, 30.2, "Below, broken dabs of paint turn a dark river into liquid starlight."],
+  [31.0, 38.8, "And when the studio light fades, only the tallest ridges still glow."],
+];
+window.SUBS = SUBS;
+const VO = [['v1', 0.5], ['v2', 6.6], ['v3', 14.0], ['v4', 22.4], ['v5', 31.0]];
+
+const EV = [];
+for (const [id, t] of VO) EV.push({ t, type: 'vo', id });
+EV.push(
+  { t: 0.2, type: 'scrape', dur: 0.7, pan: 0 },
+  { t: 6.5, type: 'scrape', dur: 1.1, pan: 0 },
+  { t: 14.2, type: 'dab', pan: -0.3 },
+  { t: 16.0, type: 'dab', pan: 0.3 },
+  { t: 18.0, type: 'dab', pan: 0.0 },
+  { t: 22.4, type: 'scrape', dur: 0.9, pan: 0 },
+  { t: 26.0, type: 'step', pan: -0.2 },
+  { t: 27.2, type: 'step', pan: 0.0 },
+  { t: 28.4, type: 'step', pan: 0.2 },
+  { t: 31.0, type: 'scrape', dur: 0.8, pan: 0 }
+);
+window.EV = EV;
+
+// ---------------------------------------------------------------- Build Impasto Painted Plate (1080x1920)
+function makeTex(gl, src) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+}
+
+const E = new Impasto(document.getElementById('c'), { W, H, ss: 2 });
+
+function buildNightPlate() {
+  seedRng(1889);
+  const ref = new Ref(W, H, 1);
+
+  // 1. Deep cobalt-to-indigo night sky (stepped bands for stroke-to-stroke gradient)
+  ref.fill(c => c.rect(0, 0, W, 420), '#152447', { dir: 0.05, maxR: 48, group: 'sky' });
+  ref.fill(c => c.rect(0, 420, W, 420), '#1E3563', { dir: -0.06, maxR: 44, group: 'sky' });
+  ref.fill(c => c.rect(0, 840, W, 400), '#284A7E', { dir: 0.04, maxR: 40, group: 'sky' });
+
+  // 2. Swirling luminous nebula ribbons in sky
+  for (let i = 0; i < 3; i++) {
+    const y0 = 320 + i * 210;
+    ref.line(c => {
+      c.moveTo(-40, y0);
+      c.bezierCurveTo(320, y0 - 150, 740, y0 + 160, W + 40, y0 - 40);
+    }, i === 1 ? '#5E88B8' : '#3E6599', 64, { dir: 'edge', maxR: 26, hgt: 1.5, group: 'swirl' + i });
+  }
+
+  // 3. Distant dark-teal rolling hills
+  ref.fill(c => {
+    c.moveTo(0, 1080);
+    c.quadraticCurveTo(320, 960, 680, 1060);
+    c.quadraticCurveTo(920, 1110, W, 1020);
+    c.lineTo(W, 1340); c.lineTo(0, 1340); c.closePath();
+  }, '#1B2D38', { dir: 0.1, maxR: 32, group: 'hills' });
+
+  // 4. Village roofs (warm umber & ochre planes)
+  const houses = [
+    [90, 1140, 170, 140, '#3C2F2B', '#9E6838'],
+    [280, 1120, 190, 160, '#352A27', '#B57B42'],
+    [510, 1150, 160, 130, '#44352E', '#8C5B32'],
+    [710, 1110, 210, 170, '#322825', '#A86E3B'],
+  ];
+  houses.forEach(([x, y, w, h, wall, roof], i) => {
+    ref.fill(c => c.rect(x, y + 55, w, h - 55), wall, { dir: Math.PI / 2, maxR: 18, group: 'h' + i });
+    ref.fill(c => { c.moveTo(x - 12, y + 55); c.lineTo(x + w / 2, y); c.lineTo(x + w + 12, y + 55); c.closePath(); }, roof, { dir: 0.2, maxR: 16, group: 'r' + i });
+    // Glowing sodium-gold window
+    ref.fill(c => c.rect(x + w * 0.4, y + 85, 36, 46), '#F5B841', { maxR: 8, hgt: 1.6, group: 'win' + i });
+  });
+
+  // 5. Dark river foreground (1280..1920)
+  ref.fill(c => c.rect(0, 1280, W, 640), '#111B2E', { dir: 0.0, maxR: 36, group: 'river' });
+
+  const strokes = paintRef(ref, { R: [42, 22, 11, 5.5] });
+
+  // 6. Explicit stars & crescent moon as thick impasto KNIFE/DAB strokes
+  const cGold = hex('#F7C948'), cGold2 = hex('#FFF1B8'), cOr = hex('#E87D35');
+  const stars = [[240, 340, 44], [540, 260, 56], [830, 420, 48], [380, 620, 38], [760, 740, 42]];
+  stars.forEach(([sx, sy, sr], idx) => {
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
+      strokes.push({
+        x: sx + Math.cos(a) * sr * 0.7, y: sy + Math.sin(a) * sr * 0.7,
+        ang: a + Math.PI / 2, len: sr * 0.95, wid: sr * 0.36,
+        c: cGold, c2: cOr, type: KNIFE, hgt: 1.65, bend: 0.25, seed: 500 + idx * 20 + k
+      });
+    }
+    strokes.push({ x: sx, y: sy, len: sr * 0.65, wid: sr * 0.65, c: cGold2, c2: cGold, type: DAB, hgt: 1.9, seed: 900 + idx });
+  });
+
+  // 7. Explicit horizontal knife-dab reflections in the river under each star & window
+  const refX = [240, 540, 830, 175, 375, 590, 815];
+  refX.forEach((rx, idx) => {
+    for (let j = 0; j < 11; j++) {
+      const ry = 1320 + j * 42;
+      const w = Math.max(18, 68 - j * 4.5);
+      strokes.push({
+        x: rx + Math.sin(j * 1.7 + idx) * 14, y: ry, ang: 0.03 * Math.sin(j + idx),
+        len: w, wid: 12, c: cGold, c2: cOr, type: KNIFE, hgt: 1.4, seed: 1200 + idx * 20 + j, alpha: 0.9 - j * 0.06
+      });
+    }
+  });
+
+  return { batch: E.batch(strokes.data()), under: makeTex(E.gl, ref.ctx.canvas) };
+}
+
+const PLATE = buildNightPlate();
+const DYN = new Strokes();
+const subEl = document.getElementById('sub');
+const titleEl = document.getElementById('titleCard');
+
+function render(tLocal) {
+  const t = FROM + tLocal;
+
+  // Camera path: macro ridge -> wide village -> tilt up to sky -> tilt down to river -> pull back
+  let camX = W / 2, camY = H / 2, zoom = 1.0;
+  if (t < 6.5) {
+    const u = EASE.io(t / 6.5);
+    camX = lerp(540, 540, u); camY = lerp(340, 960, u); zoom = lerp(2.4, 1.0, u);
+  } else if (t < 14.0) {
+    camX = 540; camY = 960; zoom = lerp(1.0, 1.06, (t - 6.5) / 7.5);
+  } else if (t < 22.0) {
+    const u = EASE.io(clamp((t - 14.0) / 3.0, 0, 1));
+    camY = lerp(960, 540, u); zoom = lerp(1.06, 1.28, u);
+  } else if (t < 31.0) {
+    const u = EASE.io(clamp((t - 22.0) / 3.0, 0, 1));
+    camY = lerp(540, 1380, u); zoom = lerp(1.28, 1.15, u);
+  } else {
+    const u = EASE.io(clamp((t - 31.0) / 4.0, 0, 1));
+    camY = lerp(1380, 960, u); zoom = lerp(1.15, 1.0, u);
+  }
+  camX = clamp(camX, W / (2 * zoom), W - W / (2 * zoom));
+  camY = clamp(camY, H / (2 * zoom), H - H / (2 * zoom));
+  const cam = { x: camX, y: camY, zoom, rot: 0 };
+
+  // Raking light: sweeps grazing at start (0-5s) and sinks to low grazing at end (33-40s)
+  const lightElev = t < 5.0 ? lerp(0.18, 0.72, EASE.o(t / 5.0)) : t > 33.0 ? lerp(0.72, 0.12, EASE.io((t - 33.0) / 6.5)) : 0.72;
+  const spec = t > 22.0 && t < 31.0 ? 0.28 : 0.18;
+
+  // Colour reveal wave: monochrome (grey: 1) -> full cobalt & gold at t=6.5s
+  const reveal = 6.5, revC = [540, 960, 480];
+
+  E.begin();
+  E.under(PLATE.under, W, H, { cam, t, reveal, revC, grey: 1, tint: [0.85, 0.88, 0.96] });
+  E.draw(PLATE.batch, { cam, t, reveal, revC, revDur: 0.45, grey: 1, tint: [0.85, 0.88, 0.96], hgt: 1.15, wet: 0.35 });
+
+  // Moving lantern walker along riverbank (t = 22..31s): motion paints the picture
+  if (t >= 22.0 && t <= 32.0) {
+    const DYN = new Strokes();
+    const wx = lerp(140, 920, (t - 22.0) / 10.0), wy = 1280;
+    const cRed = hex('#D6453A'), cLantern = hex('#FFD45E');
+    // Cloak & head
+    DYN.push({ x: wx, y: wy - 44, ang: Math.PI / 2, len: 74, wid: 28, c: cRed, c2: hex('#962B24'), type: KNIFE, taper: 0.4, hgt: 1.5, seed: 1 });
+    DYN.push({ x: wx, y: wy - 92, len: 24, wid: 24, c: hex('#F0C8A0'), type: DAB, hgt: 1.5, seed: 2 });
+    // Glowing lantern
+    DYN.push({ x: wx + 28, y: wy - 48 + Math.sin(t * 7) * 4, len: 22, wid: 22, c: cLantern, c2: hex('#FF8A2B'), type: DAB, hgt: 1.8, seed: 3 });
+    // Trail of warm dabs left behind
+    for (let k = 0; k < 8; k++) {
+      const tx = wx - k * 42;
+      if (tx > 140) DYN.push({ x: tx, y: wy + 6, len: 24, wid: 10, c: cLantern, type: KNIFE, alpha: 0.7 - k * 0.08, hgt: 1.2, seed: 10 + k });
+    }
+    E.drawNow(DYN.data(), { cam, t, grey: 0 });
+  }
+
+  E.finish({
+    ...POST_DEFAULT,
+    light: [-0.55, -0.55, lightElev],
+    norm: 3.6,
+    spec,
+    expo: t > 34.0 ? lerp(1.04, 0.76, (t - 34.0) / 6.0) : 1.04,
+    contrast: 1.08,
+    sat: 1.12,
+  });
+
+  // Crisp serif subtitles & end title
+  const cue = SUBS.find(([a, b]) => t >= a && t <= b);
+  subEl.textContent = cue ? cue[2] : '';
+  titleEl.style.opacity = t >= 35.5 ? clamp((t - 35.5) / 0.8, 0, 1) : 0;
+}
+
+window.render = render;
+window.TEXTS = () => SUBS.map(([a, b, text]) => ({ t: (a + b) / 2, text }));
+window.__ready = document.fonts.ready.then(() => { window.READY = true; render(0); });
+</script>
+</body></html>

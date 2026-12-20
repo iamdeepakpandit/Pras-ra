@@ -1,0 +1,368 @@
+{
+  "commons": {
+    "video:spark": [
+      {
+        "title": "File:Lighting From Storms Spark Wildfires in the Southern Plains (CIRA 2026-05-15 - labels).webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Lighting_From_Storms_Spark_Wildfires_in_the_Southern_Plains_%28CIRA_2026-05-15_-_labels%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 14679413,
+        "width": 1920,
+        "height": 1080,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Lighting From Storms Spark Wildfires in the Southern Plains (CIRA 2026-05-15 - nolabels).webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/18/Lighting_From_Storms_Spark_Wildfires_in_the_Southern_Plains_%28CIRA_2026-05-15_-_nolabels%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 15090119,
+        "width": 1920,
+        "height": 1080,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Lighting From Storms Spark Wildfires in the Southern Plains (CIRA 2026-05-15 - nolabels portrait).webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/3/32/Lighting_From_Storms_Spark_Wildfires_in_the_Southern_Plains_%28CIRA_2026-05-15_-_nolabels_portrait%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 19497402,
+        "width": 1080,
+        "height": 1920,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Spark counter.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Spark_counter.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 1866707,
+        "width": 480,
+        "height": 360,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Spark gap and electrometer.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Spark_gap_and_electrometer.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 11333056,
+        "width": 640,
+        "height": 480,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Sparking commutator.ogv",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/2/22/Sparking_commutator.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 90793006,
+        "width": 1920,
+        "height": 1080,
+        "mime": "application/ogg"
+      }
+    ],
+    "video:foundry": [
+      {
+        "title": "File:Aluminium pot-making in a foundry in Kaduna.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Aluminium_pot-making_in_a_foundry_in_Kaduna.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 717406825,
+        "width": 1280,
+        "height": 720,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:De-la-cannette-a-la-marmite-realisatrice-ramadan-bine-wiki-loves-africa-cote-divoire-fan-club.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/4/49/De-la-cannette-a-la-marmite-realisatrice-ramadan-bine-wiki-loves-africa-cote-divoire-fan-club.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 419789478,
+        "width": 1920,
+        "height": 1080,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Missile Excercise - USS Valley Forge CG-50.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Missile_Excercise_-_USS_Valley_Forge_CG-50.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 3659675,
+        "width": 320,
+        "height": 240,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Nexus Forge SM Reel (951119).webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/11/Nexus_Forge_SM_Reel_%28951119%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 10421900,
+        "width": 2160,
+        "height": 3840,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:USS Valley Forge (CG-50) Aft Missile Launcher.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/USS_Valley_Forge_%28CG-50%29_Aft_Missile_Launcher.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 1106316,
+        "width": 352,
+        "height": 262,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Valley Forge Yule Log.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/2/20/Valley_Forge_Yule_Log.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 307344355,
+        "width": 1280,
+        "height": 720,
+        "mime": "video/webm"
+      }
+    ],
+    "video:molten": [
+      {
+        "title": "File:Ice-melting hg.ogg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/2/20/Ice-melting_hg.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 3108722,
+        "width": 1920,
+        "height": 1080,
+        "mime": "application/ogg"
+      },
+      {
+        "title": "File:Ice cubes melting in a glass.ogv",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Ice_cubes_melting_in_a_glass.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 2089818,
+        "width": 803,
+        "height": 600,
+        "mime": "application/ogg"
+      },
+      {
+        "title": "File:Melting an iron nail.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/8/87/Melting_an_iron_nail.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 169847775,
+        "width": 3840,
+        "height": 2160,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Melting snow and ice on a sidewalk in Budapest.ogv",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Melting_snow_and_ice_on_a_sidewalk_in_Budapest.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 1821341,
+        "width": 720,
+        "height": 480,
+        "mime": "application/ogg"
+      },
+      {
+        "title": "File:Rapid melting of platinum cubes.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Rapid_melting_of_platinum_cubes.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 3033921,
+        "width": 404,
+        "height": 720,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Woods-metal-melting.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Woods-metal-melting.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 4585906,
+        "width": 1920,
+        "height": 1080,
+        "mime": "video/webm"
+      }
+    ],
+    "video:electric arc": [
+      {
+        "title": "File:20240119 xl 045400064-Oberleitung-Stromabnehmer-Lichtbogen.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/20240119_xl_045400064-Oberleitung-Stromabnehmer-Lichtbogen.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 93876118,
+        "width": 1080,
+        "height": 1080,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:20240119 xl 051435672-Oberleitung-Stromabnehmer-Lichtbogen.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/e/e6/20240119_xl_051435672-Oberleitung-Stromabnehmer-Lichtbogen.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 73540861,
+        "width": 1080,
+        "height": 1080,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Arc 2V 16kA disjoncteur ultra rapide courant continu.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/ba/Arc_2V_16kA_disjoncteur_ultra_rapide_courant_continu.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 770496,
+        "width": 568,
+        "height": 320,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Arc 2V 16kA disjoncteur ultra rapide courant continu (dessus).webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Arc_2V_16kA_disjoncteur_ultra_rapide_courant_continu_%28dessus%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 5865783,
+        "width": 720,
+        "height": 1280,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:ER2R with electric arcs after catenary icing.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/1d/ER2R_with_electric_arcs_after_catenary_icing.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 7330535,
+        "width": 854,
+        "height": 480,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Electrical arc flash.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Electrical_arc_flash.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 1603047,
+        "width": 960,
+        "height": 720,
+        "mime": "video/webm"
+      }
+    ],
+    "video:tesla coil": [
+      {
+        "title": "File:DrivingTeslaCoilWithBonettiMachin.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/1c/DrivingTeslaCoilWithBonettiMachin.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 215659007,
+        "width": 1920,
+        "height": 1080,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Experimental double-resonance solid-state Tesla coil II.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Experimental_double-resonance_solid-state_Tesla_coil_II.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 8923042,
+        "width": 1280,
+        "height": 720,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Tesla Coil Lightning.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/0/08/Tesla_Coil_Lightning.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 222268,
+        "width": 464,
+        "height": 848,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Tesla coil in action.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Tesla_coil_in_action.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 1479227,
+        "width": 720,
+        "height": 1280,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Tesla coil makes music.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/0/03/Tesla_coil_makes_music.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 2717979,
+        "width": 720,
+        "height": 1280,
+        "mime": "video/webm"
+      },
+      {
+        "title": "File:Tesla coil sparks through a lamp.webm",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/9/96/Tesla_coil_sparks_through_a_lamp.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 11789447,
+        "width": 320,
+        "height": 240,
+        "mime": "video/webm"
+      }
+    ],
+    "bitmap:microprocessor die": [
+      {
+        "title": "File:13-die AMD microprocessor (SiliconANGLE theCUBE).png",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/2/2e/13-die_AMD_microprocessor_%28SiliconANGLE_theCUBE%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 1321856,
+        "width": 1920,
+        "height": 1080,
+        "mime": "image/png"
+      },
+      {
+        "title": "File:A80386DX-25 SX218.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/A80386DX-25_SX218.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 830448,
+        "width": 2925,
+        "height": 2225,
+        "mime": "image/jpeg"
+      },
+      {
+        "title": "File:Ferranti F100-L Microprocessor Die Photograph.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Ferranti_F100-L_Microprocessor_Die_Photograph.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 6109771,
+        "width": 3418,
+        "height": 3402,
+        "mime": "image/jpeg"
+      },
+      {
+        "title": "File:Hitachi HD61700 microprocessor top metal die shot.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Hitachi_HD61700_microprocessor_top_metal_die_shot.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 38826218,
+        "width": 8080,
+        "height": 8080,
+        "mime": "image/jpeg"
+      },
+      {
+        "title": "File:IDT R4600 die (9026438003).jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/f/f3/IDT_R4600_die_%289026438003%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 3793288,
+        "width": 2282,
+        "height": 1728,
+        "mime": "image/jpeg"
+      },
+      {
+        "title": "File:Intel SB80486DX2-50.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/0/07/Intel_SB80486DX2-50.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 10566625,
+        "width": 5260,
+        "height": 4636,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bitmap:flint stone": [
+      {
+        "title": "File:Flint & brick detail.JPG",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/0/0c/Flint_%26_brick_detail.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 4146882,
+        "width": 3888,
+        "height": 2592,
+        "mime": "image/jpeg"
+      },
+      {
+        "title": "File:Flint (Vanport Flint, Middle Pennsylvanian; Nethers Flint Quarries, Flint Ridge, Ohio, USA) 267.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Flint_%28Vanport_Flint%2C_Middle_Pennsylvanian%3B_Nethers_Flint_Quarries%2C_Flint_Ridge%2C_Ohio%2C_USA%29_267.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 3495019,
+        "width": 3361,
+        "height": 1772,
+        "mime": "image/jpeg"
+      },
+      {
+        "title": "File:Flint hagstone found on the shore of the Thames.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Flint_hagstone_found_on_the_shore_of_the_Thames.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 1504828,
+        "width": 2713,
+        "height": 3727,
+        "mime": "image/jpeg"
+      },
+      {
+        "title": "File:Stone on the beach of Le Tilleul, Normandy-8335.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Stone_on_the_beach_of_Le_Tilleul%2C_Normandy-8335.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 14900661,
+        "width": 5184,
+        "height": 3456,
+        "mime": "image/jpeg"
+      },
+      {
+        "title": "File:Stone on the beach of Le Tilleul, Normandy-8337.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/0/07/Stone_on_the_beach_of_Le_Tilleul%2C_Normandy-8337.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 11604674,
+        "width": 5184,
+        "height": 3456,
+        "mime": "image/jpeg"
+      },
+      {
+        "title": "File:Stone on the beach of Le Tilleul, Normandy-8338.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Stone_on_the_beach_of_Le_Tilleul%2C_Normandy-8338.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "size": 13323287,
+        "width": 5184,
+        "height": 3456,
+        "mime": "image/jpeg"
+      }
+    ]
+  },
+  "nasa": {
+    "silicon wafer cleanroom": [],
+    "microchip spacecraft": [
+      {
+        "nasa_id": "JPL-20240311-CLIPPRf-0001-NASA Unveils Design for Message Heading to Jupiters Moon Europa",
+        "title": "JPL-20240311-CLIPPRf-0001-NASA Unveils Design for Message Heading to Jupiters Moon Europa"
+      },
+      {
+        "nasa_id": "ksc_101005_bacteria",
+        "title": "KSC-05-S-00308"
+      }
+    ],
+    "laser plasma vacuum": []
+  }
+}

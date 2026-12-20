@@ -1,0 +1,32 @@
+{
+  "vo_s1": {
+    "text": "Your pizza arrives in seven months. Cold. Tip? Still expected.",
+    "dur": 2.957,
+    "file": "assets/audio/vo_s1.wav"
+  },
+  "vo_s2": {
+    "text": "You ordered DoorDash to Mars. The pizza was eighteen bucks. The rocket fuel surcharge? One point four billion. Priority delivery was four ninety-nine, and your driver still stopped in Ohio.",
+    "dur": 9.265,
+    "file": "assets/audio/vo_s2.wav"
+  },
+  "vo_s3": {
+    "text": "You open the Where's My Order tracker. It moves one pixel per day. Day eighty-four: your garlic knots just passed the Moon, and the app still says, preparing your order.",
+    "dur": 8.144,
+    "file": "assets/audio/vo_s3.wav"
+  },
+  "vo_s4": {
+    "text": "Halfway to Mars, your pizza drops to minus sixty degrees. You smash a one-star review. Driver response? Traffic on I-95 was crazy, bro.",
+    "dur": 6.768,
+    "file": "assets/audio/vo_s4.wav"
+  },
+  "vo_s5": {
+    "text": "Seven months later, your phone buzzes. Two hundred twenty-five million kilometers away, your UberEats driver texts: Contactless drop, left at your airlock. Bro, wrong planet.",
+    "dur": 8.66,
+    "file": "assets/audio/vo_s5.wav"
+  },
+  "vo_s6": {
+    "text": "Still hungry? Tap reorder, or leave a twenty percent tip to try again next year.",
+    "dur": 4.007,
+    "file": "assets/audio/vo_s6.wav"
+  }
+}

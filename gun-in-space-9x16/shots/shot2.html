@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #060B1E; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script>
+    const SHOT_START = 6.383;
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const {
+      W, clamp, lerp, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawFlatAstronaut, drawFlatBullet,
+      drawPillBadge, drawVignette, drawCaption
+    } = window.FlatSpace;
+
+    function drawBulletCutaway(ctx, cx, cy, scale, igniteP) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+      ctx.lineJoin = 'round';
+
+      // Brass casing cutaway shell
+      ctx.fillStyle = '#D97706';
+      ctx.strokeStyle = '#0B0E20';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(-240, -76, 300, 152, 16);
+      ctx.fill(); ctx.stroke();
+
+      // Inner dark chamber cutaway
+      ctx.fillStyle = '#1E293B';
+      ctx.beginPath();
+      ctx.roundRect(-220, -56, 265, 112, 10);
+      ctx.fill(); ctx.stroke();
+
+      // Primer at left base
+      ctx.fillStyle = igniteP > 0.4 ? '#FEF08A' : '#EF4444';
+      ctx.beginPath();
+      ctx.roundRect(-246, -24, 24, 48, 6);
+      ctx.fill(); ctx.stroke();
+
+      // Built-in Gunpowder + Oxidizer Crystals!
+      for (let i = 0; i < 16; i++) {
+        const px = -195 + (i % 5) * 44;
+        const py = -34 + Math.floor(i / 5) * 28;
+        const isOx = i % 2 === 0;
+        ctx.fillStyle = igniteP > 0.5 ? '#FFFBEB' : (isOx ? '#38BDF8' : '#F97316');
+        ctx.beginPath();
+        ctx.arc(px, py, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Copper bullet slug launching forward with igniteP!
+      const slugShift = Math.max(0, (igniteP - 0.55) / 0.45) * 140;
+      ctx.fillStyle = '#FBBF24';
+      ctx.beginPath();
+      ctx.moveTo(45 + slugShift, -54);
+      ctx.lineTo(175 + slugShift, -54);
+      ctx.quadraticCurveTo(285 + slugShift, 0, 175 + slugShift, 54);
+      ctx.lineTo(45 + slugShift, 54);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.restore();
+    }
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawSpaceBg(ctx, absT, 'deep');
+
+        if (t < 2.50) {
+          // POV 1: Vacuum alert — 0% OXYGEN badge + puzzled astronaut floating!
+          const p = easeOutCubic(t / 2.50);
+          drawFlatAstronaut(ctx, 540, 930 + Math.sin(t * 3) * 18, 1.55, Math.sin(t * 1.8) * 0.08, {
+            t, holdGun: true, mood: 'shock'
+          });
+          drawPillBadge(ctx, 540, 290, 'OXYGEN LEVEL: 0.00%', easeOutBack(clamp(t / 0.25)), '#EF4444', '#FCA5A5');
+          drawPillBadge(ctx, 540, 405, 'HOW DOES IT FIRE?', easeOutBack(clamp((t - 0.4) / 0.25)), '#FFE054', '#FFE054');
+        } else {
+          // POV 2: Sleek Flat Vector Bullet Cutaway revealing Built-in Oxidizer ignition!
+          const lt = t - 2.50;
+          const igniteP = clamp((lt - 2.4) / 2.2);
+
+          drawBulletCutaway(ctx, 540, 880, 1.48, igniteP);
+
+          if (igniteP > 0.55) {
+            const waveP = (igniteP - 0.55) / 0.45;
+            ctx.save();
+            ctx.strokeStyle = `rgba(250, 204, 21, ${1 - waveP})`;
+            ctx.lineWidth = 14 * (1 - waveP);
+            ctx.beginPath();
+            ctx.arc(680, 880, 80 + waveP * 380, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          drawPillBadge(ctx, 540, 290, 'BUILT-IN OXIDIZER', easeOutBack(clamp(lt / 0.25)), '#38BDF8', '#74E3FF');
+          if (lt > 2.8) {
+            drawPillBadge(ctx, 540, 405, 'NO AIR NEEDED · BOOM!', easeOutBack(clamp((lt - 2.8) / 0.28)), '#F59E0B', '#FFE054');
+          }
+        }
+
+        drawVignette(ctx, 0.24);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 800; }
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #000000; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const S = window.SCALE;
+const SH = S.BEATS.shots.s05;
+
+const imgIC1101 = new Image();
+imgIC1101.src = '../assets/images/ic1101_real.jpg';
+const imgHDF = new Image();
+imgHDF.src = '../assets/sprites/hubble_deepfield.jpg';
+
+window.film = {
+  ready: false,
+  async init() {
+    await Promise.all([imgIC1101, imgHDF].map(im => new Promise(res => {
+      if (im.complete) return res();
+      im.onload = res; im.onerror = res;
+    })));
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SH.start + t;
+    const dur = SH.end - SH.start;
+
+    // Lines in s05:
+    // 12: 71.84 -> 73.76 "Yet our galaxy is tiny too."
+    // 13: 74.06 -> 86.94 "IC 1101, a giant galaxy about a billion light-years away, may be around 4 million light-years wide..."
+
+    const tEnterIC = S.easeOutCubic(S.invlerp(1.4, 5.4, t));
+    const tZoomOut = S.easeInOutCubic(S.invlerp(dur - 2.3, dur, t));
+
+    S.drawCleanBlackBg(ctx, absT, {
+      zoom: 1.0 - tEnterIC * 0.16 - tZoomOut * 0.25,
+      stars: 0.85,
+      driftX: -t * 1.2
+    });
+
+    // Milky Way arrives from shot4 end (x=340, rx=92) -> shrinks to tiny blue spiral speck (rx=16px) beside giant IC 1101!
+    const mwX = S.lerp(340, 310, tEnterIC) + tZoomOut * 650;
+    const mwY = 490;
+    const mwRx = S.lerp(92, 16, tEnterIC) * (1 - tZoomOut * 0.82);
+    const mwRy = mwRx * 0.56;
+
+    // IC 1101 colossal golden elliptical supergiant enters from right -> (1180, 490), rx=440 -> shrinks down into cluster dot
+    const icX = S.lerp(2480, 1180, tEnterIC) - tZoomOut * 220;
+    const icY = 490;
+    const icRx = S.lerp(450, 18, tZoomOut);
+    const icRy = icRx * 0.72;
+
+    if (tEnterIC > 0.01) {
+      S.drawEllipticalGalaxy(ctx, icX, icY, icRx, icRy, -0.22, imgIC1101, tEnterIC);
+    }
+
+    if (mwRx > 1.5 && tZoomOut < 0.85) {
+      S.drawSpiralGalaxy(ctx, mwX, mwY, mwRx, mwRy, -0.3, absT, {
+        alpha: 1.0 - tZoomOut,
+        spinSpeed: 0.05
+      });
+      if (tZoomOut < 0.25) {
+        const mwLblA = S.smoothstep(0.6, 1.4, t) * (1 - tZoomOut * 4);
+        ctx.save();
+        ctx.globalAlpha = mwLblA;
+        ctx.font = '700 17px Jost, sans-serif';
+        ctx.fillStyle = '#38BDF8';
+        ctx.textAlign = 'center';
+        ctx.fillText('MILKY WAY (100K LY)', mwX, mwY + Math.max(44, mwRy + 32));
+        ctx.restore();
+      }
+    }
+
+    // Scale comparison bracket ("40x WIDER")
+    const brkA = S.smoothstep(4.2, 5.2, t) * (1.0 - S.smoothstep(dur - 2.3, dur - 1.3, t));
+    if (brkA > 0.02) {
+      S.drawScaleBracket(ctx, mwX, mwY, Math.max(12, mwRy), icX, icY, icRy, '40× WIDER · TRILLIONS OF STARS', '#FACC15', brkA);
+    }
+
+    // Prominent screenshot-able scale badge on upper-left
+    const stA = S.smoothstep(2.4, 3.3, t) * (1.0 - S.smoothstep(dur - 1.4, dur - 0.4, t));
+    S.drawScaleStamp(ctx, 110, 195, '4,000,000 LY', 'GIANT GALAXY · IC 1101', '1 BILLION LIGHT-YEARS AWAY · TRILLIONS OF STARS', '#FDE047', stA, 'left');
+
+    // Real Hubble Ultra Deep Field real clip card on bottom-left (no collision with Milky Way above!)
+    const hdfA = S.smoothstep(4.6, 5.6, t) * (1.0 - S.smoothstep(dur - 1.6, dur - 0.6, t));
+    S.drawRealClipCard(ctx, 110, 600, 410, 224, imgHDF,
+      'HUBBLE ULTRA DEEP FIELD · REAL GALAXIES', '#FDE047', hdfA,
+      { cols: 6, rows: 4, frames: 24, zoom: 1.04 }, (t / dur) % 1.0);
+
+    S.drawFilmGrain(ctx, absT, 0.016);
+    S.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

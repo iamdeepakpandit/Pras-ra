@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 800; }
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #000000; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const S = window.SCALE;
+const SH = S.BEATS.shots.s06;
+
+const imgHstWeb = new Image();
+imgHstWeb.src = '../assets/sprites/hst_cosmic_web.jpg';
+const imgAnimWeb = new Image();
+imgAnimWeb.src = '../assets/images/anim_cosmic_web.jpg';
+const imgWebReal = new Image();
+imgWebReal.src = '../assets/images/cosmic_web_real.jpg';
+
+const imgHDF = new Image();
+imgHDF.src = '../assets/sprites/hubble_deepfield.jpg';
+const imgObsUniv = new Image();
+imgObsUniv.src = '../assets/images/anim_observable_universe.jpg';
+
+window.film = {
+  ready: false,
+  async init() {
+    await Promise.all([imgHstWeb, imgAnimWeb, imgWebReal, imgHDF, imgObsUniv].map(im => new Promise(res => {
+      if (im.complete) return res();
+      im.onload = res; im.onerror = res;
+    })));
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SH.start + t;
+    const dur = SH.end - SH.start;
+
+    // Lines in s06:
+    // 14: 87.73 -> 92.22 "Galaxies gather into clusters, and clusters into superclusters."
+    // 15: 92.54 -> 101.07 "Our home, the Laniakea Supercluster, is over 500 million light-years across and holds about 100,000 galaxies."
+    // 16: 101.49 -> 111.86 "Between these giant structures are cosmic voids, like the Boötes Void, a hole 330 million light-years wide with almost nothing in it."
+    // + 1.55s SILENCE at [dur-1.55 .. dur] before Observable Universe!
+
+    const tVoidPhase = S.easeInOutCubic(S.invlerp(12.6, 17.0, t));
+    const tSilencePull = S.easeInOutCubic(S.invlerp(dur - 2.3, dur, t));
+
+    S.drawCleanBlackBg(ctx, absT, {
+      zoom: 1.0 - t * 0.012 - tSilencePull * 0.3,
+      stars: 0.72 * (1.0 - tSilencePull * 0.5)
+    });
+
+    // Opening bridge (0..4.5s): bright real Hubble galaxy cluster field zooming smoothly into the filaments of Laniakea!
+    const clusterOpenA = S.smoothstep(0.0, 0.4, t) * (1.0 - S.smoothstep(3.2, 5.2, t)) * 0.85;
+    if (clusterOpenA > 0.02) {
+      S.drawVideoSprite(ctx, imgHDF, 6, 4, 24, S.clamp(t / 5.0, 0, 1), 0, 0, 1920, 1080, {
+        alpha: clusterOpenA,
+        blend: 'screen',
+        vignette: true,
+        zoom: S.lerp(1.15, 0.92, S.clamp(t / 5.0))
+      });
+    }
+
+    // Main Laniakea + Boötes Void continuous artwork (fades in smoothly by t=1.2..3.6s!)
+    const webEnter = S.smoothstep(0.8, 3.4, t);
+    if (webEnter > 0.01) {
+      const scaleWeb = S.lerp(1.22, 0.96, S.invlerp(3.0, dur - 2.4, t)) * S.lerp(1.0, 0.24, tSilencePull);
+      const panX = S.lerp(160, -180, tVoidPhase) * (1 - tSilencePull);
+      const webAlpha = webEnter * (1.0 - tSilencePull * 0.65);
+
+      S.drawRealSceneBg(ctx, imgAnimWeb, t, {
+        alpha: webAlpha,
+        scale: scaleWeb,
+        panX: panX,
+        blend: 'screen',
+        vignette: true
+      });
+    }
+
+    // Pulsing cosmic filament cluster highlights on Laniakea side before panning right to the Void
+    const pulseA = S.smoothstep(4.8, 6.2, t) * (1.0 - S.smoothstep(13.2, 14.5, t));
+    if (pulseA > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = pulseA * 0.88;
+      const pulseR = 135 + Math.sin(t * 2.2) * 14;
+      const hx = 820, hy = 490;
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.arc(hx, hy, pulseR, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '700 17px Jost, sans-serif';
+      ctx.fillStyle = '#FDE68A';
+      ctx.textAlign = 'center';
+      ctx.fillText('LANIAKEA SUPERCLUSTER · 100,000 GALAXIES', hx, hy - pulseR - 20);
+      ctx.restore();
+    }
+
+    // Boötes Void dark target outline centered strictly inside dark cavity on right
+    const voidRingA = S.smoothstep(14.0, 15.6, t) * (1.0 - S.smoothstep(dur - 2.0, dur - 0.8, t));
+    if (voidRingA > 0.02) {
+      const vx = 1170, vy = 505, vr = 185;
+      ctx.save();
+      ctx.globalAlpha = voidRingA;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.58)';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = '700 19px Jost, sans-serif';
+      ctx.fillStyle = '#E2E8F0';
+      ctx.textAlign = 'center';
+      ctx.fillText('BOÖTES VOID', vx, vy - 8);
+      ctx.font = '600 15px Jost, sans-serif';
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillText('330M LY EMPTY SPACE', vx, vy + 18);
+      ctx.restore();
+    }
+
+    // Prominent screenshot scale stamps on upper-left
+    const st1A = S.smoothstep(4.6, 5.6, t) * (1.0 - S.smoothstep(13.2, 14.0, t));
+    S.drawScaleStamp(ctx, 110, 185, '500M LIGHT-YEARS', 'LANIAKEA SUPERCLUSTER', 'HOME TO ~100,000 GALAXIES', '#FACC15', st1A, 'left');
+
+    const st2A = S.smoothstep(14.2, 15.2, t) * (1.0 - S.smoothstep(dur - 1.6, dur - 0.5, t));
+    S.drawScaleStamp(ctx, 110, 185, '330M LIGHT-YEARS', 'THE BOÖTES VOID', '330 MILLION LIGHT-YEARS OF EMPTY SPACE', '#94A3B8', st2A, 'left');
+
+    // Real Hubble / Millennium Cosmic Web simulation card on bottom-left during Laniakea phase
+    const realCardA = S.smoothstep(5.0, 6.0, t) * (1.0 - S.smoothstep(13.0, 14.0, t));
+    S.drawRealClipCard(ctx, 110, 560, 400, 225, imgWebReal,
+      'OBSERVATIONAL COSMIC WEB · FILAMENTS & CLUSTERS', '#FACC15', realCardA);
+
+    // Seamless 1:52 Morph Pullback (t = dur - 2.6 -> dur) collapsing web into Observable Horizon sphere (r=255px)!
+    const tMorph = S.easeInOutCubic(S.invlerp(dur - 2.6, dur, t));
+    if (tMorph > 0.01) {
+      const morphR = S.lerp(780, 253, tMorph);
+      const cx = S.W * 0.5, cy = S.H * 0.5;
+      // Gently eclipse surrounding infinite dark outer void outside shrinking horizon radius
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, S.W, S.H);
+      ctx.arc(cx, cy, morphR, 0, Math.PI * 2, true);
+      ctx.fillStyle = `rgba(0, 0, 0, ${tMorph * 0.96})`;
+      ctx.fill();
+      ctx.restore();
+
+      // Pre-emerge faint Observable Universe sphere inside exact horizon match so shot7 opens seamlessly!
+      const obsPreA = S.smoothstep(dur - 1.55, dur, t) * 0.72;
+      if (obsPreA > 0.01 && imgObsUniv.complete && imgObsUniv.naturalWidth) {
+        const scPre = S.lerp(0.50, 0.62, S.invlerp(dur - 1.55, dur, t));
+        const dw = S.W * scPre, dh = S.H * scPre;
+        ctx.save();
+        ctx.globalAlpha = obsPreA;
+        ctx.drawImage(imgObsUniv, cx - dw * 0.5, cy - dh * 0.5, dw, dh);
+        ctx.restore();
+      }
+
+      // Luminous cosmological horizon ring sealing cleanly around sphere at handoff
+      ctx.save();
+      ctx.globalAlpha = S.smoothstep(dur - 2.1, dur - 0.5, t) * 0.85;
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.68)';
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([10, 10]);
+      ctx.beginPath(); ctx.arc(cx, cy, morphR, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    S.drawFilmGrain(ctx, absT, 0.016);
+    S.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

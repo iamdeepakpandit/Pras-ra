@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #181B3E; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createCrimsonKing3D, createPalaceHall3D, createGuard3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 7.666;
+    const { clamp, lerp, easeInOut, easeOutCubic, isTalking, drawWhiteWash, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x181B3E);
+
+    const hall = createPalaceHall3D();
+    scene.add(hall.group);
+
+    const king = createCrimsonKing3D();
+    scene.add(king.root);
+
+    const guard = createGuard3D();
+    guard.root.position.set(1.25, 0, -0.3);
+    guard.root.rotation.set(0, -0.45, 0);
+    scene.add(guard.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 2.9) > 2.75;
+
+        if (t < 4.25) {
+          // POV 1: Crimson King pacing frantically in front of his throne!
+          guard.root.visible = false;
+          const p = easeInOut(t / 4.25);
+          king.root.position.set(Math.sin(t * 2.2) * 0.65, 0, -0.15);
+          king.root.rotation.set(0, Math.cos(t * 2.2) * 0.45, 0);
+          king.pose({ t, talk, blink, walkSpeed: 1.0, mood: 'panic' });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-0.45, 0.45, p), 1.92, lerp(3.4, 2.85, p));
+          camera.lookAt(king.root.position.x * 0.5, 1.75, -0.2);
+        } else {
+          // POV 2: Over-the-Guard's-shoulder looking at King gesturing wildly ("You'd need a thousand tasters!")
+          guard.root.visible = true;
+          const lt = t - 4.25;
+          guard.pose({ t, blink, holdGoblet: true, sick: lt > 1.8 ? 0.8 : 0 });
+          const p = easeOutCubic(lt / 3.25);
+          king.root.position.set(-0.35, 0, -0.8);
+          king.root.rotation.set(0, 0.35, 0);
+          king.pose({ t, talk, blink, mood: 'panic' });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(1.85, 1.55, p), 2.02, lerp(1.35, 1.05, p));
+          camera.lookAt(-0.1, 1.72, -0.65);
+        }
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+        if (t < 0.28) drawWhiteWash(ctx2d, 1 - easeOutCubic(t / 0.28));
+        else drawVignette(ctx2d, 0.25);
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

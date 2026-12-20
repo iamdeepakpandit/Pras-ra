@@ -1,0 +1,188 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #030408;
+    }
+    #mars-canvas {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      display: block;
+    }
+  </style>
+
+  <div id="root" data-composition-id="mars3d" data-width="1080" data-height="1920">
+    <canvas id="mars-canvas" width="1080" height="1920"></canvas>
+  </div>
+
+  <script>
+    window.__hf = window.__hf || {};
+    window.__hf.buildReady = window.__hf.buildReady || {};
+    window.__timelines = window.__timelines || {};
+    window.__timelines["mars3d"] = gsap.timeline({ paused: true });
+
+    window.__hf.buildReady["mars3d"] = (async () => {
+      const threeUrl = new URL("assets/lib/three.module.js", document.baseURI).href;
+      const marsLibUrl = new URL("assets/lib/mars3d.js", document.baseURI).href;
+      const THREE = await import(threeUrl);
+      const { createMarsTextures, createEarthTextures, createMarsAtmosphere, createStarfield, createPizzaBox3D } = await import(marsLibUrl);
+
+      const canvas = document.getElementById("mars-canvas");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x030408);
+
+      const camera = new THREE.PerspectiveCamera(42, 1080 / 1920, 0.1, 100);
+      camera.position.set(0, 0, 5.2);
+
+      // Cinematic lighting: warm 3200K sun key + cool space rim
+      const ambient = new THREE.AmbientLight(0x1e293b, 0.75);
+      scene.add(ambient);
+
+      const sunKey = new THREE.DirectionalLight(0xffb88c, 3.1);
+      sunKey.position.set(5, 3, 4);
+      scene.add(sunKey);
+
+      const coolRim = new THREE.DirectionalLight(0x38bdf8, 0.95);
+      coolRim.position.set(-5, -2, -3);
+      scene.add(coolRim);
+
+      // Stars
+      const stars = createStarfield(THREE, 750, 2028);
+      scene.add(stars);
+
+      // 3D Mars Planet + Atmospheric Glow
+      const marsGroup = new THREE.Group();
+      const marsTex = createMarsTextures(THREE);
+      const marsGeo = new THREE.SphereGeometry(1.35, 64, 48);
+      const marsMat = new THREE.MeshStandardMaterial({
+        map: marsTex.map,
+        bumpMap: marsTex.bumpMap,
+        bumpScale: 0.045,
+        roughness: 0.88,
+        metalness: 0.04,
+      });
+      const marsMesh = new THREE.Mesh(marsGeo, marsMat);
+      marsGroup.add(marsMesh);
+
+      const atmoGeo = new THREE.SphereGeometry(1.52, 48, 36);
+      const atmoMat = createMarsAtmosphere(THREE, 1.52);
+      const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
+      marsGroup.add(atmoMesh);
+      marsGroup.rotation.z = 0.22;
+      scene.add(marsGroup);
+
+      // 3D Earth (shown in Scene 3 tracker comparison)
+      const earthTex = createEarthTextures(THREE);
+      const earthGeo = new THREE.SphereGeometry(0.68, 48, 36);
+      const earthMat = new THREE.MeshStandardMaterial({ map: earthTex, roughness: 0.65, metalness: 0.05 });
+      const earthMesh = new THREE.Mesh(earthGeo, earthMat);
+      earthMesh.visible = false;
+      scene.add(earthMesh);
+
+      // 3D Pizza Box orbiting Mars in Scene 1
+      const pizzaBox = createPizzaBox3D(THREE);
+      scene.add(pizzaBox);
+
+      if (renderer.compileAsync) {
+        await renderer.compileAsync(scene, camera);
+      }
+
+      function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+
+      function renderAt(t) {
+        // Continuous Mars rotation across entire 30.2s video
+        marsMesh.rotation.y = t * 0.28 + 0.6;
+        stars.rotation.y = t * 0.015;
+
+        if (t < 6.20) {
+          // Scene 1: Hero 3D Mars + orbiting 3D pizza box
+          const p = clamp01(t / 6.20);
+          marsGroup.visible = true;
+          earthMesh.visible = false;
+          pizzaBox.visible = true;
+
+          marsGroup.position.set(0, 0.12, 0);
+          marsGroup.scale.setScalar(lerp(1.0, 1.12, p));
+          camera.position.set(0, 0, lerp(4.8, 4.45, p));
+
+          pizzaBox.position.set(lerp(-0.48, 0.22, p), lerp(0.58, 0.36, p), lerp(1.55, 2.05, p));
+          pizzaBox.rotation.set(0.62 + t * 0.5, t * 1.4, -0.22 + Math.sin(t * 2) * 0.1);
+          pizzaBox.scale.setScalar(0.68);
+        } else if (t < 12.15) {
+          // Scene 2: Mars recedes softly behind DoorDash card
+          const p = clamp01((t - 6.20) / 5.95);
+          marsGroup.visible = true;
+          earthMesh.visible = false;
+          pizzaBox.visible = false;
+          marsGroup.position.set(0.4, -0.4, -1.2);
+          marsGroup.scale.setScalar(lerp(0.95, 0.88, p));
+          camera.position.set(0, 0, 5.4);
+        } else if (t < 17.10) {
+          // Scene 3: 3D Earth (top-left) -> 3D Mars (top-right)
+          const p = clamp01((t - 12.15) / 4.95);
+          marsGroup.visible = true;
+          earthMesh.visible = true;
+          pizzaBox.visible = false;
+
+          camera.position.set(0, 0, 5.2);
+          earthMesh.position.set(-0.92, 1.25, 0.2);
+          earthMesh.rotation.y = t * 0.45;
+          earthMesh.scale.setScalar(0.82);
+
+          marsGroup.position.set(0.95, 1.25, 0.2);
+          marsGroup.scale.setScalar(0.46);
+
+          // Tiny pizza box crawling 1px/day between Earth and Mars
+          pizzaBox.visible = true;
+          pizzaBox.position.set(lerp(-0.32, -0.14, p), 1.05, 0.6);
+          pizzaBox.scale.setScalar(0.22);
+          pizzaBox.rotation.set(0.8, t * 2.2, 0.2);
+        } else if (t < 23.10) {
+          // Scene 4: 3D Mars hero right behind rocket & 1-star modal
+          const p = clamp01((t - 17.10) / 6.0);
+          marsGroup.visible = true;
+          earthMesh.visible = false;
+          pizzaBox.visible = false;
+          marsGroup.position.set(0.55, -0.35, -0.4);
+          marsGroup.scale.setScalar(lerp(0.92, 1.15, p));
+          camera.position.set(0, 0, lerp(4.9, 4.4, p));
+        } else if (t < 28.60) {
+          // Scene 5: Mars shrinks to tiny distant red planet (225M km away!)
+          marsGroup.visible = true;
+          earthMesh.visible = false;
+          pizzaBox.visible = false;
+          marsGroup.position.set(0.85, 1.55, -6.5);
+          marsGroup.scale.setScalar(0.22);
+          camera.position.set(0, 0, 5.2);
+        } else {
+          // Scene 6: 3D Mars swells back warmly under outro
+          const p = clamp01((t - 28.60) / 3.25);
+          marsGroup.visible = true;
+          earthMesh.visible = false;
+          pizzaBox.visible = false;
+          marsGroup.position.set(0, -0.95, -0.5);
+          marsGroup.scale.setScalar(lerp(0.88, 1.08, p));
+          camera.position.set(0, 0, 5.0);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("hf-seek", (e) => {
+        renderAt(e.detail.time);
+      });
+      renderAt(0);
+    })();
+  </script>
+</template>

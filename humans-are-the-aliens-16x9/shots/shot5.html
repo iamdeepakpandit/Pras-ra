@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-tardigrade" src="../assets/images/tardigrade.png" style="display:none" />
+<img id="spr-iss" src="../assets/sprites/iss_earth_limb.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s05.start;
+const SHOT_DUR = D.BEATS.shots.s05.end - SHOT_START;
+const L16 = D.BEATS.lines[16].start - SHOT_START;
+const L17 = D.BEATS.lines[17].start - SHOT_START;
+
+const imgTardi = document.getElementById('img-tardigrade');
+const sprIss = document.getElementById('spr-iss');
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    D.drawCosmicNoirBg(ctx, absT, {
+      driftX: -t * 16,
+      driftY: -t * 5,
+      zoom: D.lerp(1.0, 1.07, D.invlerp(0, SHOT_DUR, t)),
+      nebula: 1.05,
+      grid: 0.03,
+      bokeh: 1.2
+    });
+
+    // Real orbital ISS Earth horizon tucked subtly into bottom backdrop so scale of open space hits
+    D.drawVideoSprite(ctx, sprIss, 8, 6, 48, D.invlerp(0, SHOT_DUR, t),
+      0, 320, D.W, 760, {
+        alpha: 0.42,
+        tint: 'rgba(3, 8, 22, 0.52)',
+        vignette: true
+      });
+
+    // Vacuum / Solar UV radiation streams flying from upper left, deflecting around cellular resilience shield
+    const tardiCx = 780 + Math.sin(t * 0.42) * 26;
+    const tardiCy = 490 + Math.cos(t * 0.55) * 18;
+    const shieldP = D.smoothstep(L16 - 0.3, L16 + 2.0, t);
+
+    ctx.save();
+    for (let i = 0; i < 22; i++) {
+      const sp = ((t * 0.65 + D.hash(i * 4.3)) % 1.0);
+      const sx = D.lerp(-100, D.W + 100, sp);
+      const sy = 140 + (i / 22) * 820;
+      const dist = Math.hypot(sx - tardiCx, sy - tardiCy);
+      if (dist < 280 && shieldP > 0.2) continue;
+      ctx.strokeStyle = i % 3 === 0 ? `rgba(251, 191, 36, ${0.42 * Math.sin(sp * Math.PI)})` : `rgba(56, 189, 248, ${0.45 * Math.sin(sp * Math.PI)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx - 75, sy);
+      ctx.lineTo(sx, sy);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Bioluminescent cellular cryo-protection halo around Tardigrade
+    if (shieldP > 0.01) {
+      const sg = ctx.createRadialGradient(tardiCx, tardiCy, 140, tardiCx, tardiCy, 340);
+      sg.addColorStop(0.0, 'rgba(34, 211, 238, 0.0)');
+      sg.addColorStop(0.65, `rgba(34, 211, 238, ${0.22 * shieldP})`);
+      sg.addColorStop(0.85, `rgba(16, 185, 129, ${0.14 * shieldP})`);
+      sg.addColorStop(1.0, 'rgba(34, 211, 238, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(tardiCx, tardiCy, 340, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = `rgba(103, 232, 249, ${0.42 * shieldP})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.arc(tardiCx, tardiCy, 295, t * 0.25, t * 0.25 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Real crisp SEM Tardigrade cutout floating & breathing softly in zero-G open space
+    if (imgTardi && imgTardi.complete && imgTardi.naturalWidth) {
+      ctx.save();
+      const enterA = D.smoothstep(0.15, 1.0, t);
+      ctx.globalAlpha = enterA;
+      ctx.translate(tardiCx, tardiCy);
+      ctx.rotate(-0.10 + Math.sin(t * 0.35) * 0.06);
+      const scale = D.lerp(0.38, 0.44, D.easeInOutCubic(D.invlerp(0, SHOT_DUR, t)));
+      const tw = imgTardi.naturalWidth * scale;
+      const th = imgTardi.naturalHeight * scale;
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.45)';
+      ctx.shadowBlur = 36;
+      ctx.drawImage(imgTardi, -tw * 0.5, -th * 0.5, tw, th);
+      ctx.restore();
+    }
+
+    // Clean Space Vacuum Survival Metrics HUD on right (minimal visual counters, zero clutter)
+    const hudA = D.smoothstep(L16 + 0.5, L16 + 1.8, t);
+    if (hudA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = hudA;
+      const hx = 1230, hy = 260, hw = 530, hh = 420;
+      D.roundRectPath(ctx, hx, hy, hw, hh, 16);
+      ctx.fillStyle = 'rgba(6, 12, 24, 0.82)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const stats = [
+        ['YEAR', '2007 · FOTON-M3', '#FBBF24'],
+        ['ENVIRONMENT', 'OPEN SPACE VACUUM', '#38BDF8'],
+        ['UV RADIATION', '1000× EARTH DOSE', '#FB7185'],
+        ['OUTCOME', 'SURVIVED', '#34D399'],
+      ];
+      for (let i = 0; i < stats.length; i++) {
+        const sy = hy + 68 + i * 92;
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '700 15px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(stats[i][0], hx + 38, sy);
+
+        ctx.fillStyle = stats[i][2];
+        ctx.font = '800 32px Jost, sans-serif';
+        ctx.fillText(stats[i][1], hx + 38, sy + 36);
+      }
+      ctx.restore();
+    }
+
+    // Short badge: TARDIGRADES (clear of y=994 captions)
+    D.drawShortBadge(ctx, 'TARDIGRADES', 'SPACE SURVIVAL · 2007', D.W * 0.5, 865,
+      D.smoothstep(L16 - 0.3, L16 + 0.5, t), { accent: '#22D3EE' });
+
+    D.drawDocCaption(ctx, absT);
+    D.drawFilmGrain(ctx, absT, 0.022);
+  }
+};
+</script>
+</body>
+</html>

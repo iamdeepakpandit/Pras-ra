@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050816; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+  <script src="../assets/shared.js"></script>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const C = document.getElementById('c');
+    const ctx = C.getContext('2d');
+    const SHOT_START = 40.123;
+    const {
+      W, H, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawCosmosBg, drawDiamond, drawUranusCutaway, drawGlassCard,
+      drawAlertPill, drawStarFlare, drawVignette, drawCaption
+    } = window.Cosmos;
+
+    function drawNeptune(ctx, cx, cy, r, t) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Deep royal sapphire atmospheric halo
+      const halo = ctx.createRadialGradient(0, 0, r * 0.8, 0, 0, r * 1.48);
+      halo.addColorStop(0, 'rgba(59,130,246,0.34)');
+      halo.addColorStop(1, 'rgba(29,78,216,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Core royal-blue ice giant sphere
+      const pg = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
+      pg.addColorStop(0, '#60A5FA');
+      pg.addColorStop(0.55, '#2563EB');
+      pg.addColorStop(1, '#1E1B4B');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Supersonic cloud bands & dark storm oval clipped inside sphere
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      const shift = Math.sin(t * 0.8) * 18;
+      ctx.fillStyle = 'rgba(147,197,253,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(shift, -r * 0.42, r * 1.15, r * 0.14, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-shift, r * 0.32, r * 1.15, r * 0.12, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Iconic Great Dark Spot storm
+      ctx.fillStyle = 'rgba(15,23,42,0.48)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.18 + shift * 0.5, r * 0.08, r * 0.24, r * 0.13, 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(147,197,253,0.45)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawCosmosBg(ctx, absT, 'cyan');
+
+        const camScale = lerp(1.00, 1.07, easeInOut(clamp(t / 6.145)));
+        ctx.save();
+        ctx.translate(W * 0.5, 760);
+        ctx.scale(camScale, camScale);
+        ctx.translate(-W * 0.5, -760);
+
+        // Orbiting glitter constellation of diamonds flowing between the twin ice giants
+        for (let i = 0; i < 16; i++) {
+          const ang = (i / 16) * Math.PI * 2 + t * 0.32;
+          const rx = 380 + (i % 3) * 55;
+          const ry = 230 + (i % 2) * 75;
+          const dx = W * 0.5 + Math.cos(ang) * rx;
+          const dy = 770 + Math.sin(ang) * ry;
+          const size = 24 + (i % 4) * 9;
+          const glint = Math.max(0, Math.sin(absT * 5.6 + i * 1.1));
+          drawDiamond(ctx, dx, dy, size, ang * 0.3, glint > 0.6 ? (glint - 0.6) * 2.5 : 0);
+        }
+
+        // Uranus (left, tilted cyan ice giant) & Neptune (right, deep royal sapphire)
+        const uPop = easeOutBack(clamp((t - 0.05) / 0.55));
+        const nPop = easeOutBack(clamp((t - 0.35) / 0.55));
+        const uY = 665 + Math.sin(t * 1.4) * 12;
+        const nY = 855 + Math.cos(t * 1.4) * 12;
+
+        drawUranusCutaway(ctx, 315, uY, 195 * clamp(uPop, 0.1, 1.05), 0.0, absT, -1);
+        drawNeptune(ctx, 765, nY, 195 * clamp(nPop, 0.1, 1.05), absT);
+
+        // Twin planet floating name pills
+        drawAlertPill(ctx, 315, uY + 250, 'URANUS', '#0284C7', '#FFFFFF', clamp(uPop));
+        drawAlertPill(ctx, 765, nY + 250, 'NEPTUNE', '#2563EB', '#FFFFFF', clamp(nPop));
+
+        ctx.restore();
+
+        // Top grand finale card ("the universe's richest, deadliest storm.")
+        const titleS = easeOutBack(clamp((t - 0.15) / 0.45));
+        drawGlassCard(ctx, 110, 130, 860, 175, '#F59E0B', titleS);
+        ctx.save();
+        ctx.translate(W * 0.5, 217);
+        ctx.scale(titleS, titleS);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FDE68A';
+        ctx.font = '800 22px Jost, sans-serif';
+        ctx.fillText('DEEP SPACE TREASURE · UNTOUCHABLE', 0, -40);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 40px Jost, sans-serif';
+        ctx.fillText("THE UNIVERSE'S RICHEST STORM", 0, 14);
+        ctx.restore();
+
+        // Wonder finale sparkle burst at t = 3.4s+
+        if (t > 3.35) {
+          const sp = Math.sin(clamp((t - 3.35) / 1.4) * Math.PI);
+          if (sp > 0) {
+            drawStarFlare(ctx, 315, 515, 78 * sp, '#A5F3FC', sp * 0.85);
+            drawStarFlare(ctx, 765, 705, 78 * sp, '#FDE68A', sp * 0.85);
+          }
+        }
+
+        drawVignette(ctx, 0.25);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

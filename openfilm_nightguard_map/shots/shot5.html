@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 5: The Chair Scrape (map_animation)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #0c0a09;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .hud-meta {
+      position: absolute;
+      top: 40px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: rgba(234, 88, 12, 0.85);
+      border-bottom: 1px solid rgba(234, 88, 12, 0.3);
+      padding-bottom: 12px;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 60px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(12, 10, 9, 0.92);
+      border-left: 4px solid #ea580c;
+      padding: 16px 38px;
+      border-radius: 4px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 36px rgba(0,0,0,0.9);
+      max-width: 1450px;
+    }
+    .subtitle-text {
+      color: #f8fafc;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-meta">
+    <span>THE NIGHT GUARD ARCHIVES // SHOT_05</span>
+    <span>STYLE: MAP_ANIMATION // CARTOGRAPHIC BLUEPRINT</span>
+  </div>
+
+  <canvas id="c" width="1920" height="1080"></canvas>
+
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">Over the radio, I heard Marcus’s chair scrape backward in the control room. When he spoke again, his voice was shaking.</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    const p = Math.min(t / 6.0, 1.0);
+    ctx.fillStyle = '#0c0a09';
+    ctx.fillRect(0, 0, W, H);
+
+    // Control Room Blueprint Detail
+    const cx = W / 2, cy = H / 2;
+    ctx.strokeStyle = 'rgba(234, 88, 12, 0.3)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - 450, cy - 300, 900, 600);
+
+    // Desk and console layout
+    ctx.fillStyle = '#1c1917';
+    ctx.fillRect(cx - 350, cy - 200, 700, 140);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.strokeRect(cx - 350, cy - 200, 700, 140);
+
+    // Chair jerk vector offset at t > 1.0
+    const jerk = t > 1.0 ? Math.min((t - 1.0) / 0.4, 1.0) * 180 : 0;
+    const chairY = cy + 40 + jerk;
+
+    // Chair node on blueprint
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.arc(cx, chairY, 24, 0, Math.PI * 2); ctx.fill();
+
+    // Shockwave ripple circles exploding from chair coordinates
+    if (t > 1.0) {
+      for (let r = 1; r <= 5; r++) {
+        const rad = r * 60 + ((t - 1.0) * 200) % 200;
+        const alpha = Math.max(0, 1 - rad / 450);
+        ctx.strokeStyle = `rgba(239, 68, 68, ${alpha * 0.8})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, chairY, rad, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 28px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ACOUSTIC IMPACT DETECTED // CHAIR CASTER DISPLACEMENT', cx, cy + 260);
+  }
+};
+
+
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = (now - st) / 1000;
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

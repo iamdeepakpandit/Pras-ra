@@ -1,0 +1,66 @@
+[
+  {
+    "id": "seg_01",
+    "start": 0.25,
+    "end": 9.45,
+    "speed": 1.0,
+    "gain_db": 0.0,
+    "text": "Beneath the silence... we built steel to mimic life. Drift. Glide. Cut the dark. What looks like a machine... was always a creature."
+  },
+  {
+    "id": "seg_02",
+    "start": 9.95,
+    "end": 18.0,
+    "speed": 1.02,
+    "gain_db": 0.0,
+    "text": "From the antlers of the forest... to the branches of the earth. One pattern splits. Spreads. Scales. Until roots become roads... and nature becomes a map."
+  },
+  {
+    "id": "seg_03",
+    "start": 18.45,
+    "end": 29.0,
+    "speed": 1.0,
+    "gain_db": 0.0,
+    "text": "We drew the grid. We claimed the sky. Wing to turbine. Instinct to signal. Searching the dark... locking onto the unknown."
+  },
+  {
+    "id": "seg_04",
+    "start": 29.55,
+    "end": 37.3,
+    "speed": 1.0,
+    "gain_db": 0.0,
+    "text": "Stone and iron built our towers. Simple tools shaped a complex world. And still... life finds a way to live inside it."
+  },
+  {
+    "id": "seg_05",
+    "start": 37.8,
+    "end": 47.25,
+    "speed": 1.0,
+    "gain_db": 0.0,
+    "text": "We turned touch into code... bone into alloy. Yet beneath the data, the stone, and the shadow... one mark stays the same. We are watching."
+  },
+  {
+    "id": "seg_06",
+    "start": 47.8,
+    "end": 59.05,
+    "speed": 0.99,
+    "gain_db": 0.0,
+    "text": "Time winds tighter. Gears turn to dust. Ancient symbols shatter into light... trapped in a grid, waiting to be decoded."
+  },
+  {
+    "id": "seg_07a",
+    "start": 59.65,
+    "end": 64.1,
+    "speed": 0.98,
+    "gain_db": 0.0,
+    "text": "At the edge of the tide, the engine wakes. Blade to horizon."
+  },
+  {
+    "id": "seg_07b",
+    "start": 64.95,
+    "end": 67.65,
+    "speed": 0.92,
+    "gain_db": -2.2,
+    "text": "Lock the bearing. Begin."
+  }
+]

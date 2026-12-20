@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-fermi" src="../assets/images/fermi.jpg" style="display:none" />
+<img id="img-cafeteria" src="../assets/images/scene_cafeteria_1950.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s02.start;
+const L3_START = D.BEATS.lines[3].start - SHOT_START;
+const L4_START = D.BEATS.lines[4].start - SHOT_START;
+const imgFermi = document.getElementById('img-fermi');
+const imgCafe = document.getElementById('img-cafeteria');
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    D.drawCosmicNoirBg(ctx, absT, { driftX: -t * 8, driftY: -t * 2, nebula: 0.9, grid: 0.035, bokeh: 1.0 });
+
+    // Scene 2A Cutaway: Real-life 1950s Los Alamos Physics Cafeteria atmospheric Ken Burns backdrop!
+    const cafeAlpha = (1.0 - D.smoothstep(L3_START - 0.8, L3_START + 0.8, t)) * 0.72;
+    D.drawRealSceneBg(ctx, imgCafe, t, {
+      alpha: cafeAlpha,
+      scale: 1.04 + t * 0.008,
+      panX: D.lerp(24, -22, D.invlerp(0, L3_START, t)),
+      tint: 'rgba(10, 8, 6, 0.34)'
+    });
+
+    const cardIn = D.easeOutCubic(D.invlerp(0.0, 1.0, t));
+    const cardShift = D.smoothstep(L3_START - 0.6, L3_START + 0.9, t);
+    const cardX = D.lerp(-520, 95, cardIn) - cardShift * 18;
+    const cardY = 148 + cardShift * 16;
+    const cardScale = 1.0 - cardShift * 0.14;
+    const cardAlpha = 1.0 - cardShift * 0.25;
+
+    const galIn = D.smoothstep(L3_START - 1.5, L3_START + 0.3, t);
+    const silenceP = D.smoothstep(L4_START + 2.4, L4_START + 3.8, t);
+
+    if (galIn > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = galIn;
+      const exoReveal = D.invlerp(L3_START, L4_START - 0.5, t) * (1.0 - silenceP * 0.96);
+      D.drawSpiralGalaxy(ctx, 1265, 425, 415, 0.47, -0.18, t * 0.042, absT, {
+        arms: 4, starCount: 390, exoplanets: exoReveal, coreScale: 1.05
+      });
+
+      const orbP = D.easeOutCubic(D.invlerp(L3_START + 1.0, L3_START + 2.4, t)) * (1.0 - silenceP * 0.55);
+      if (orbP > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = galIn * orbP;
+        const ox = 1650, oy = 250;
+        D.roundRectPath(ctx, ox - 115, oy - 115, 230, 260, 12);
+        ctx.fillStyle = 'rgba(8, 13, 25, 0.85)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        D.drawExoplanetOrb(ctx, ox, oy - 10, 62, absT, { ocean: true });
+        ctx.fillStyle = '#38BDF8';
+        ctx.font = '700 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('HABITABLE CANDIDATE', ox, oy + 92);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '600 13px Jost, sans-serif';
+        ctx.fillText('Liquid Water Orbit', ox, oy + 114);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(825, 720);
+      D.roundRectPath(ctx, 0, 0, 920, 158, 12);
+      ctx.fillStyle = 'rgba(8, 13, 24, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = silenceP > 0.35 ? 'rgba(220, 38, 38, 0.65)' : 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.font = '700 16px monospace';
+      ctx.fillStyle = silenceP > 0.35 ? '#F87171' : '#38BDF8';
+      ctx.fillText(silenceP > 0.35 ? 'RADIO SURVEY // STATUS: NO RESPONSE' : 'KEPLER & TESS ARCHIVE // GOLDILOCKS ZONE', 28, 36);
+
+      const exoCount = Math.round(D.lerp(412, 5780, D.easeOutCubic(D.invlerp(L3_START, L4_START - 0.5, t))));
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 44px Jost, sans-serif';
+      ctx.fillText(`${exoCount.toLocaleString()}+ WORLDS`, 28, 92);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 17px Jost, sans-serif';
+      ctx.fillText(silenceP > 0.35 ? 'ALL LISTENING BANDS SILENT ACROSS MILKY WAY' : 'LIQUID-WATER ORBITS CONFIRMED BEYOND SOLAR SYSTEM', 28, 128);
+
+      const wx = 520, wy = 86, ww = 370;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(wx, 24, ww, 110);
+
+      ctx.strokeStyle = silenceP > 0.5 ? '#EF4444' : '#38BDF8';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i <= 74; i++) {
+        const u = i / 74;
+        const px = wx + u * ww;
+        const amp = (1.0 - silenceP) * 28 * (0.45 + 0.55 * Math.sin(u * Math.PI));
+        const wave = Math.sin(u * 26 + t * 9) * 0.6 + Math.cos(u * 53 - t * 13) * 0.4;
+        const py = wy + wave * amp;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      if (silenceP > 0.45) {
+        ctx.fillStyle = '#EF4444';
+        ctx.font = '800 16px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('DEAD SILENCE', wx + ww * 0.5, 46);
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.globalAlpha = cardAlpha;
+    ctx.translate(cardX, cardY);
+    ctx.scale(cardScale, cardScale);
+
+    D.drawArchivalDossier(ctx, 0, 0, 620, 720, -1.5, {
+      headerTag: 'ARCHIVE DOC // LOS ALAMOS NATIONAL LAB',
+      stamp: 'SUMMER 1950',
+      stampColor: '#B91C1C'
+    });
+
+    D.drawArchivalPhoto(ctx, imgFermi, 152, 200, 102, -0.04, { sepia: true, zoom: 1.10, fallback: 'fermi' });
+
+    ctx.fillStyle = '#1E293B';
+    ctx.textAlign = 'left';
+    ctx.font = '800 32px Jost, sans-serif';
+    ctx.fillText('ENRICO FERMI', 278, 165);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '700 16px monospace';
+    ctx.fillText('NOBEL PHYSICIST // AGE 48', 278, 196);
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 19px Jost, sans-serif';
+    ctx.fillText('Over lunch at Los Alamos,', 278, 240);
+    ctx.fillText('studying space-travel math,', 278, 268);
+    ctx.fillText('he suddenly asked:', 278, 296);
+
+    const qP = D.easeOutExpo(D.invlerp(2.2, 3.8, t));
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '800 44px Jost, sans-serif';
+    ctx.fillText('"WHERE IS', 48, 392);
+    ctx.fillText('EVERYBODY?"', 48, 444);
+
+    if (qP > 0.02) {
+      ctx.strokeStyle = '#DC2626';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(225, 410, 195, 68, -0.04, 0, Math.PI * 2 * qP);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(42, 512, 536, 152);
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(42, 512, 536, 152);
+
+    ctx.fillStyle = '#F59E0B';
+    ctx.font = '700 15px monospace';
+    ctx.fillText('CASE TERMINOLOGY //', 66, 548);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '800 38px Jost, sans-serif';
+    ctx.fillText('THE FERMI PARADOX', 66, 595);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '600 17px Jost, sans-serif';
+    ctx.fillText('High probability of alien life  vs.  Zero evidence.', 66, 634);
+
+    ctx.restore();
+
+    D.drawCinemaFrameOverlay(ctx, absT, 'CHAPTER 01 // THE FERMI PARADOX');
+    D.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

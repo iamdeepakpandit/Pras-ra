@@ -1,0 +1,305 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "total_duration": 38.547,
+  "shots": {
+    "s01": {
+      "start": 0.0,
+      "end": 7.174
+    },
+    "s02": {
+      "start": 7.174,
+      "end": 15.166
+    },
+    "s03": {
+      "start": 15.166,
+      "end": 20.885
+    },
+    "s04": {
+      "start": 20.885,
+      "end": 27.248
+    },
+    "s05": {
+      "start": 27.248,
+      "end": 33.452
+    },
+    "s06": {
+      "start": 33.452,
+      "end": 38.547
+    }
+  },
+  "lines": [
+    {
+      "idx": 0,
+      "shot": "s01",
+      "text": "Cry or sweat in space, and the water never drips.",
+      "start": 0.15,
+      "end": 2.865,
+      "duration": 2.715
+    },
+    {
+      "idx": 1,
+      "shot": "s01",
+      "text": "Instead, it forms a wobbling liquid blob that swallows your eyeballs!",
+      "start": 3.085,
+      "end": 6.874,
+      "duration": 3.79
+    },
+    {
+      "idx": 2,
+      "shot": "s02",
+      "text": "Without gravity, surface tension glues every drop straight to your skin.",
+      "start": 7.174,
+      "end": 10.804,
+      "duration": 3.63
+    },
+    {
+      "idx": 3,
+      "shot": "s02",
+      "text": "If you blink, congrats. Now it is warm, spicy eye jelly.",
+      "start": 11.024,
+      "end": 14.866,
+      "duration": 3.842
+    },
+    {
+      "idx": 4,
+      "shot": "s03",
+      "text": "Hit the treadmill, and sweat just pools over your forehead,",
+      "start": 15.166,
+      "end": 17.945,
+      "duration": 2.779
+    },
+    {
+      "idx": 5,
+      "shot": "s03",
+      "text": "turning your face into a soaking wet space sponge.",
+      "start": 18.125,
+      "end": 20.585,
+      "duration": 2.46
+    },
+    {
+      "idx": 6,
+      "shot": "s04",
+      "text": "Try drying off with a towel? Even worse.",
+      "start": 20.885,
+      "end": 23.234,
+      "duration": 2.35
+    },
+    {
+      "idx": 7,
+      "shot": "s04",
+      "text": "Wring it out, and the water spirals smoothly right back up your arms!",
+      "start": 23.434,
+      "end": 26.948,
+      "duration": 3.514
+    },
+    {
+      "idx": 8,
+      "shot": "s05",
+      "text": "So astronauts blast giant fans straight at their faces,",
+      "start": 27.248,
+      "end": 30.257,
+      "duration": 3.008
+    },
+    {
+      "idx": 9,
+      "shot": "s05",
+      "text": "turning personal sweat into someone else's airborne problem.",
+      "start": 30.437,
+      "end": 33.152,
+      "duration": 2.715
+    },
+    {
+      "idx": 10,
+      "shot": "s06",
+      "text": "Still thinking about crying in zero gravity?",
+      "start": 33.452,
+      "end": 35.602,
+      "duration": 2.15
+    },
+    {
+      "idx": 11,
+      "shot": "s06",
+      "text": "Wait until you land. Seriously.",
+      "start": 35.822,
+      "end": 37.897,
+      "duration": 2.076
+    }
+  ],
+  "captions": [
+    {
+      "text": "Cry or sweat in",
+      "start": 0.174,
+      "end": 0.955
+    },
+    {
+      "text": "space, and the water",
+      "start": 0.955,
+      "end": 2.216
+    },
+    {
+      "text": "never drips.",
+      "start": 2.216,
+      "end": 2.915
+    },
+    {
+      "text": "Instead, it forms a",
+      "start": 3.109,
+      "end": 4.449
+    },
+    {
+      "text": "wobbling liquid blob that",
+      "start": 4.449,
+      "end": 5.705
+    },
+    {
+      "text": "swallows your eyeballs!",
+      "start": 5.705,
+      "end": 6.924
+    },
+    {
+      "text": "Without gravity,",
+      "start": 7.199,
+      "end": 8.213
+    },
+    {
+      "text": "surface tension glues every",
+      "start": 8.213,
+      "end": 9.521
+    },
+    {
+      "text": "drop straight to your",
+      "start": 9.521,
+      "end": 10.413
+    },
+    {
+      "text": "skin.",
+      "start": 10.413,
+      "end": 10.854
+    },
+    {
+      "text": "If you blink,",
+      "start": 11.049,
+      "end": 11.844
+    },
+    {
+      "text": "congrats. Now it is",
+      "start": 11.844,
+      "end": 13.3
+    },
+    {
+      "text": "warm, spicy eye jelly.",
+      "start": 13.3,
+      "end": 14.916
+    },
+    {
+      "text": "Hit the treadmill,",
+      "start": 15.191,
+      "end": 16.017
+    },
+    {
+      "text": "and sweat just pools",
+      "start": 16.21,
+      "end": 17.132
+    },
+    {
+      "text": "over your forehead,",
+      "start": 17.132,
+      "end": 17.995
+    },
+    {
+      "text": "turning your face into",
+      "start": 18.149,
+      "end": 19.157
+    },
+    {
+      "text": "a soaking wet space",
+      "start": 19.157,
+      "end": 20.105
+    },
+    {
+      "text": "sponge.",
+      "start": 20.105,
+      "end": 20.635
+    },
+    {
+      "text": "Try drying off with",
+      "start": 20.909,
+      "end": 21.732
+    },
+    {
+      "text": "a towel?",
+      "start": 21.732,
+      "end": 22.211
+    },
+    {
+      "text": "Even worse.",
+      "start": 22.507,
+      "end": 23.284
+    },
+    {
+      "text": "Wring it out,",
+      "start": 23.459,
+      "end": 24.056
+    },
+    {
+      "text": "and the water spirals",
+      "start": 24.31,
+      "end": 25.283
+    },
+    {
+      "text": "smoothly right back up",
+      "start": 25.283,
+      "end": 26.413
+    },
+    {
+      "text": "your arms!",
+      "start": 26.413,
+      "end": 26.998
+    },
+    {
+      "text": "So astronauts blast giant",
+      "start": 27.273,
+      "end": 28.82
+    },
+    {
+      "text": "fans straight at their",
+      "start": 28.82,
+      "end": 29.709
+    },
+    {
+      "text": "faces,",
+      "start": 29.709,
+      "end": 30.307
+    },
+    {
+      "text": "turning personal sweat into",
+      "start": 30.461,
+      "end": 31.728
+    },
+    {
+      "text": "someone else's airborne problem.",
+      "start": 31.728,
+      "end": 33.202
+    },
+    {
+      "text": "Still thinking about crying",
+      "start": 33.476,
+      "end": 34.694
+    },
+    {
+      "text": "in zero gravity?",
+      "start": 34.694,
+      "end": 35.652
+    },
+    {
+      "text": "Wait until you land.",
+      "start": 35.846,
+      "end": 36.831
+    },
+    {
+      "text": "Seriously.",
+      "start": 37.129,
+      "end": 37.947
+    }
+  ]
+}

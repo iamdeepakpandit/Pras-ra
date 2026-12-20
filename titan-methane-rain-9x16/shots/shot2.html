@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #02040a; }
+    canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+    #hud { z-index: 2; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="bg" width="1080" height="1920"></canvas>
+  <canvas id="hud" width="1080" height="1920"></canvas>
+  <script type="module">
+    import * as S from './shared.js';
+    const W = S.W, H = S.H;
+    const bg = document.getElementById('bg').getContext('2d');
+    const hud = document.getElementById('hud').getContext('2d');
+
+    let vidHuy = null, _initP = null;
+    function loadVid(src) {
+      return new Promise((res) => {
+        const v = document.createElement('video');
+        v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = src;
+        let done = false;
+        const ok = () => { if (!done) { done = true; res(v); } };
+        v.addEventListener('loadeddata', ok, { once: true });
+        v.addEventListener('error', () => ok(), { once: true });
+        setTimeout(ok, 2500);
+      });
+    }
+    async function init() {
+      if (_initP) return _initP;
+      _initP = (async () => {
+        vidHuy = await loadVid('../assets/clips/real_titan_huygens.mp4');
+      })();
+      return _initP;
+    }
+
+    const s02Start = S.BEATS.shots.s02.start;
+
+    function drawGravityCompare(ctx, t, alpha) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Split backdrop: Left Cool Cyan (Earth 1.0G) vs Right Amber Nitrogen Haze (Titan 0.14G)
+      const lg = ctx.createLinearGradient(0, 0, 0, H);
+      lg.addColorStop(0, '#041224');
+      lg.addColorStop(1, '#02060d');
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, 0, W * 0.5, H);
+
+      const rg = ctx.createLinearGradient(0, 0, 0, H);
+      rg.addColorStop(0, '#231305');
+      rg.addColorStop(1, '#0a0502');
+      ctx.fillStyle = rg;
+      ctx.fillRect(W * 0.5, 0, W * 0.5, H);
+
+      // Center vertical divider
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5, 360);
+      ctx.lineTo(W * 0.5, 1480);
+      ctx.stroke();
+
+      // Earth fast water drops (left half)
+      for (let i = 0; i < 16; i++) {
+        const x = 60 + S.hash(i * 19.1) * (W * 0.5 - 120);
+        const y = 420 + ((S.hash(i * 7.3) * 1000 + t * 880) % 1020);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 34);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+
+      // Titan huge 2x wide slow-falling methane drops (right half)
+      for (let i = 0; i < 7; i++) {
+        const x = W * 0.5 + 90 + S.hash(i * 23.7) * (W * 0.5 - 180);
+        const y = 460 + ((S.hash(i * 11.9) * 960 + t * 145) % 980);
+        const r = 24 + (i % 3) * 7;
+        const dg = ctx.createRadialGradient(x - r * 0.25, y - r * 0.25, 2, x, y, r * 1.4);
+        dg.addColorStop(0, '#FEF08A');
+        dg.addColorStop(0.55, '#F59E0B');
+        dg.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = dg;
+        ctx.beginPath();
+        ctx.moveTo(x, y - r * 1.45);
+        ctx.bezierCurveTo(x + r, y - r * 0.2, x + r, y + r, x, y + r);
+        ctx.bezierCurveTo(x - r, y + r, x - r, y - r * 0.2, x, y - r * 1.45);
+        ctx.fill();
+      }
+
+      // Labels
+      ctx.textAlign = 'center';
+      ctx.font = '900 38px Jost, sans-serif';
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillText('EARTH · 1.0 G', W * 0.25, 420);
+      ctx.font = '700 24px Jost, sans-serif';
+      ctx.fillStyle = 'rgba(226,232,240,0.85)';
+      ctx.fillText('32 KM/H WATER', W * 0.25, 462);
+
+      ctx.font = '900 38px Jost, sans-serif';
+      ctx.fillStyle = '#F59E0B';
+      ctx.fillText('TITAN · 0.14 G', W * 0.75, 420);
+      ctx.font = '700 24px Jost, sans-serif';
+      ctx.fillStyle = 'rgba(254,240,138,0.92)';
+      ctx.fillText('5.5 KM/H METHANE (2X WIDE)', W * 0.75, 462);
+
+      ctx.restore();
+    }
+
+    window.film = {
+      width: W, height: H,
+      async frame(localT) {
+        await init();
+        const t = Math.max(0, localT);
+        const absT = s02Start + t;
+
+        bg.fillStyle = '#02040a';
+        bg.fillRect(0, 0, W, H);
+
+        // 0.0 -> 6.0s: Real ESA/NASA Huygens Titan descent & surface footage
+        if (t < 6.4) {
+          const a = 1.0 - S.smoothstep(5.4, 6.3, t);
+          if (vidHuy && vidHuy.videoWidth) {
+            await S.seekVideoSafe(vidHuy, t * 0.85);
+            S.drawCover(bg, vidHuy, vidHuy.videoWidth, vidHuy.videoHeight, 1.03 + t * 0.02, 0, 0, a);
+          }
+          bg.fillStyle = `rgba(24, 12, 2, ${0.22 * a})`;
+          bg.fillRect(0, 0, W, H);
+        }
+
+        // 5.4 -> 12.93s: Split Gravity & Droplet Size Comparison Lab
+        if (t >= 5.4) {
+          const a = S.smoothstep(5.4, 6.2, t);
+          drawGravityCompare(bg, t, a);
+        }
+
+        const isSplit = t >= 5.8;
+        const callout = isSplit ? {
+          kicker: '1/7TH GRAVITY + THICK NITROGEN AIR',
+          title: 'SLOW-MOTION RAIN',
+          tag: 'DRIFTS LIKE FALLING SNOW',
+          accent: '#F59E0B',
+          alpha: S.smoothstep(5.8, 6.25, t),
+          y: 255,
+        } : {
+          kicker: 'ESA HUYGENS LANDER // REAL ARCHIVE',
+          title: 'LIQUID METHANE',
+          tag: '-179°C HYDROCARBON CLOUDS',
+          accent: '#F59E0B',
+          alpha: 1.0,
+          y: 255,
+        };
+
+        S.drawHUD(hud, absT, callout);
+      }
+    };
+  </script>
+</body>
+</html>

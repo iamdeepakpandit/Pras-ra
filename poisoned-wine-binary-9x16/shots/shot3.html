@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #181B3E; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createAriaAlchemist3D, createCrimsonKing3D, createPalaceHall3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 15.167;
+    const { clamp, lerp, easeInOut, easeOutCubic, isTalking, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x181B3E);
+
+    const hall = createPalaceHall3D();
+    scene.add(hall.group);
+
+    const aria = createAriaAlchemist3D();
+    scene.add(aria.root);
+
+    const king = createCrimsonKing3D();
+    king.root.position.set(-1.1, 0, -0.8);
+    king.root.rotation.set(0, 0.45, 0);
+    scene.add(king.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 3.2) > 3.05;
+
+        if (t < 2.50) {
+          // POV 1: Aria walks heroically forward from bright courtyard archway holding chalk & glowing vial!
+          hall.throne.visible = false;
+          king.root.visible = false;
+          const p = easeOutCubic(t / 2.50);
+          aria.root.position.set(lerp(1.45, 0.55, p), 0, lerp(-3.8, -0.25, p));
+          aria.root.rotation.set(0, lerp(-0.2, 0.0, p), 0);
+          aria.pose({ t, talk, blink, walkSpeed: 1.0, holdChalk: true, holdVial: true });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(0.55, 1.70, lerp(2.55, 2.35, p));
+          camera.lookAt(lerp(1.35, 0.55, p), 1.52, lerp(-2.6, -0.25, p));
+        } else if (t < 5.05) {
+          // POV 2: Close-up 3/4 Hero Shot of Aria pointing up confidently ("Give me ten guards...")
+          hall.throne.visible = true;
+          king.root.visible = false;
+          const lt = t - 2.50;
+          const p = easeInOut(lt / 2.55);
+          aria.root.position.set(0, 0, 0);
+          aria.root.rotation.set(0, 0.12, 0);
+          aria.pose({ t, talk, blink, walkSpeed: 0, holdChalk: true, holdVial: true, pointUp: true, headYaw: lerp(-0.08, 0.08, p) });
+
+          camera.fov = 36;
+          camera.updateProjectionMatrix();
+          camera.position.set(-0.25, 1.82, lerp(2.15, 1.88, p));
+          camera.lookAt(0, 1.65, 0);
+        } else {
+          // POV 3: Over-the-King's-shoulder looking at Aria raising her glowing vial ("by dawn!")
+          hall.throne.visible = true;
+          king.root.visible = true;
+          king.pose({ t, talk: false, blink, mood: 'neutral', headYaw: 0.25 });
+          aria.root.position.set(0.65, 0, -0.2);
+          aria.root.rotation.set(0, -0.35, 0);
+          aria.pose({ t, talk, blink, holdVial: true, holdChalk: true, pointUp: true });
+
+          const lt = t - 5.05;
+          const p = easeInOut(lt / 2.51);
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-1.65, -1.35, p), 1.98, lerp(0.55, 0.35, p));
+          camera.lookAt(0.45, 1.62, -0.25);
+        }
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+        drawVignette(ctx2d, 0.24);
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

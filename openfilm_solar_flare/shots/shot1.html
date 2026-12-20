@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shot 1: Cosmic Scale Hook</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #04040a; }
+    canvas { width: 1080px; height: 1920px; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_1.png" alt="Plate 1" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 7.00;
+    const bgImg = document.getElementById('bgImg');
+
+    
+function drawCard(ctx, text, subtext, x, y, accentColor) {
+  ctx.save();
+  ctx.translate(x, y);
+  const pillW = 920;
+  const pillH = subtext ? 130 : 90;
+
+  ctx.fillStyle = 'rgba(10, 14, 24, 0.88)';
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 20);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 36px "Arial Black", sans-serif';
+  ctx.fillText(text, 0, subtext ? -10 : 12);
+
+  if (subtext) {
+    ctx.fillStyle = accentColor || '#38bdf8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(subtext, 0, 34);
+  }
+  ctx.restore();
+}
+
+
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          // Subtle orbital push-in (scale 1.00 -> 1.06)
+          const scale = 1.0 + (t / DURATION) * 0.06;
+          ctx.save();
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(scale, scale);
+          ctx.drawImage(bgImg, -W / 2, -H / 2, W, H);
+          ctx.restore();
+        }
+
+        // Plasma Ejection Filament Wave
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 200, 60, 0.7)';
+        ctx.lineWidth = 6;
+        ctx.setLineDash([20, 15]);
+        ctx.beginPath();
+        const arcProgress = Math.min(1.0, t / 4.0);
+        ctx.arc(300, 1500, 950, -Math.PI / 2.5, -Math.PI / 2.5 + arcProgress * 0.75);
+        ctx.stroke();
+        ctx.restore();
+
+        // Kurzgesagt Relative Scale Benchmark Window
+        const benchX = 720, benchY = 650;
+        ctx.save();
+        ctx.translate(benchX, benchY);
+
+        // Circular magnifying benchmark
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 180, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Earth tiny scale dot inside
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(-80, 20, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText("EARTH: 12,742 KM", -55, 26);
+
+        // Huge CME loop vector arc inside benchmark
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(40, -120, 130, Math.PI * 0.3, Math.PI * 0.85);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '900 20px "Arial Black", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("CME LOOP: 380,000 KM", 0, 110);
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText("(30x EARTHS STACKED!)", 0, 135);
+        ctx.restore();
+
+        // Header Title Card
+        drawCard(ctx, "SUPER-FLARE LAUNCH: CLASS X-50+", "DIRECT EARTH IMPACT TRAJECTORY", W / 2, 200, '#f59e0b');
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Clip 1A: The 3:14 AM Question</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1920px; height: 1080px; overflow: hidden; background: #010306; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; position: relative; }
+    canvas { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; z-index: 1; }
+    .subtitle-overlay { position: absolute; bottom: 80px; left: 0; right: 0; display: flex; justify-content: center; z-index: 20; pointer-events: none; }
+    .subtitle-box { background: rgba(2, 6, 14, 0.88); border-left: 4px solid #ea580c; padding: 16px 38px; border-radius: 4px; backdrop-filter: blur(10px); box-shadow: 0 16px 40px rgba(0,0,0,0.9); max-width: 1440px; }
+    .subtitle-text { color: #f8fafc; font-size: 26px; font-weight: 500; letter-spacing: 0.6px; line-height: 1.45; text-align: center; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/panel_1.png" alt="Panel 1" />
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div id="subText" class="subtitle-text">At 3:14 in the morning, Marcus keyed his walkie-talkie and asked a question that still makes my stomach drop.</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+    const DURATION = 10.0;
+    const bgImg = document.getElementById('bgImg');
+    const subText = document.getElementById('subText');
+
+    window.film = {
+      frame(t) {
+        ctx.fillStyle = '#010306';
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtitle switch
+        if (t < 5.5) {
+          subText.textContent = "At 3:14 in the morning, Marcus keyed his walkie-talkie and asked a question that still makes my stomach drop.";
+        } else {
+          subText.textContent = 'MARCUS (Radio): "Are you sure nobody else has a key to the East Wing?"';
+        }
+
+        const progress = Math.max(0, Math.min(1, t / DURATION));
+        ctx.save();
+
+        // Slow camera push-in with subtle handheld breath
+        const scale = 1.0 + progress * 0.06;
+        const shakeX = Math.sin(t * 8) * 1.5;
+        const shakeY = Math.cos(t * 10) * 1.2;
+        ctx.translate(W / 2 + shakeX, H / 2 + shakeY);
+        ctx.scale(scale, scale);
+        ctx.translate(-W / 2, -H / 2);
+
+        if (bgImg && bgImg.complete) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+        ctx.restore();
+
+        // Cold teal chiaroscuro vignette
+        const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.65);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(0.7, 'rgba(1, 8, 14, 0.4)');
+        vig.addColorStop(1, 'rgba(0, 2, 6, 0.85)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        // Volumetric dust motes floating in flashlight beam
+        for (let i = 0; i < 35; i++) {
+          const px = ((i * 127.3 + t * 20) % (W * 0.5)) + W * 0.3;
+          const py = ((i * 83.1 + Math.sin(t + i) * 20) % (H * 0.6)) + H * 0.2;
+          const sz = 1.2 + (i % 3) * 0.7;
+          ctx.fillStyle = 'rgba(240, 249, 255, 0.3)';
+          ctx.beginPath();
+          ctx.arc(px, py, sz, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // CCTV OSD Overlay
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+        ctx.font = '600 22px "Courier New", monospace';
+        ctx.fillText('CAM-04', W - 180, 80);
+
+        const recBlink = (Math.floor(t * 2) % 2 === 0);
+        ctx.fillStyle = recBlink ? '#ef4444' : 'rgba(239, 68, 68, 0.2)';
+        ctx.beginPath();
+        ctx.arc(100, 72, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.9)';
+        ctx.fillText('REC', 120, 80);
+
+        // Subtle 35mm grain
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        for (let i = 0; i < 180; i++) {
+          const gx = (Math.sin(t * 40 + i * 17) * 0.5 + 0.5) * W;
+          const gy = (Math.cos(t * 30 + i * 31) * 0.5 + 0.5) * H;
+          ctx.fillRect(gx, gy, 2, 2);
+        }
+      }
+    };
+  </script>
+</body>
+</html>

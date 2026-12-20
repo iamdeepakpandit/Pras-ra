@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Shot 7 — Into Eternity (Voyager 1)</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #000000;
+    }
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      background: #000000;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: block;
+    }
+    #bg  { z-index: 1; }
+    #gl  { z-index: 2; }
+    #hud { z-index: 3; }
+    video {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="bg" width="1920" height="1080"></canvas>
+    <canvas id="gl" width="1920" height="1080"></canvas>
+    <canvas id="hud" width="1920" height="1080"></canvas>
+  </div>
+
+  <video id="vidMilky" src="../assets/clips/real_milky_way.mp4" muted preload="metadata" playsinline></video>
+  <video id="vidEarth" src="../assets/clips/real_earth_iss.mp4" muted preload="metadata" playsinline></video>
+
+  <script type="module">
+    import * as THREE from '../assets/lib/three.module.js';
+    import * as S from './shared.js';
+
+    const W = S.W;
+    const H = S.H;
+    const SHOT_START = 143.385;
+    const SHOT_DUR = 18.266;
+    const ACCENT = '#38BDF8';
+
+    const bgCanvas = document.getElementById('bg');
+    const bgCtx = bgCanvas.getContext('2d');
+    const glCanvas = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud');
+    const hudCtx = hudCanvas.getContext('2d');
+
+    const vidMilky = document.getElementById('vidMilky');
+    const vidEarth = document.getElementById('vidEarth');
+
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+
+    let starfield = null;
+    let ophiuchusGroup = null;
+    let voyagerGroup = null;
+    let voyager = null;
+    let starSysGroup = null;
+    let starAC79 = null;
+    let starCoreMat = null;
+    let starFlareSprite = null;
+    let starPointLight = null;
+    let earthGroup = null;
+    let earthPlanet = null;
+
+    let keyLight = null;
+    let fillLight = null;
+    let rimLight = null;
+    let ambLight = null;
+
+    let _initP = null;
+
+    function waitMeta(vid) {
+      return new Promise((resolve) => {
+        if (!vid) return resolve();
+        if (vid.readyState >= 1 && Number.isFinite(vid.duration) && vid.duration > 0) {
+          return resolve();
+        }
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          vid.removeEventListener('loadedmetadata', finish);
+          vid.removeEventListener('canplay', finish);
+          vid.removeEventListener('error', finish);
+          resolve();
+        };
+        vid.addEventListener('loadedmetadata', finish);
+        vid.addEventListener('canplay', finish);
+        vid.addEventListener('error', finish);
+        if (vid.networkState === HTMLMediaElement.NETWORK_EMPTY) {
+          vid.load();
+        }
+      });
+    }
+
+    function seekVid(vid, targetT, maxClamp) {
+      return new Promise((resolve) => {
+        if (!vid || vid.readyState < 1) return resolve();
+        const dur = Number.isFinite(vid.duration) && vid.duration > 0.1 ? vid.duration : maxClamp + 0.1;
+        const safeMax = Math.max(0, Math.min(maxClamp, dur - 0.05));
+        const clampedT = S.clamp(targetT, 0, safeMax);
+
+        if (Math.abs(vid.currentTime - clampedT) < 0.004 && vid.readyState >= 2) {
+          return resolve();
+        }
+
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          vid.removeEventListener('seeked', finish);
+          vid.removeEventListener('error', finish);
+          resolve();
+        };
+        vid.addEventListener('seeked', finish);
+        vid.addEventListener('error', finish);
+        try {
+          vid.currentTime = clampedT;
+        } catch (_) {
+          finish();
+        }
+      });
+    }
+
+    function preloadImageAsset(url) {
+      return new Promise((resolve) => {
+        const im = new Image();
+        im.onload = () => resolve();
+        im.onerror = () => resolve();
+        im.src = url;
+        if (im.complete) resolve();
+      });
+    }
+
+    function drawDeepSpaceBg(ctx, t) {
+      const grad = ctx.createRadialGradient(W * 0.54, H * 0.46, 60, W * 0.5, H * 0.5, W * 0.72);
+      grad.addColorStop(0.0, '#071224');
+      grad.addColorStop(0.45, '#030814');
+      grad.addColorStop(1.0, '#010206');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle warm glow behind AC+79 3888 during Beat 2
+      if (t >= 4.0 && t <= 9.8) {
+        const wAlpha = S.smoothstep(4.0, 4.6, t) * (1.0 - S.smoothstep(9.0, 9.7, t));
+        if (wAlpha > 0.005) {
+          const sx = W * S.lerp(0.30, 0.36, S.invlerp(4.3, 9.4, t));
+          const sy = H * 0.43;
+          const sg = ctx.createRadialGradient(sx, sy, 20, sx, sy, 680);
+          sg.addColorStop(0.0, `rgba(255, 178, 72, ${0.22 * wAlpha})`);
+          sg.addColorStop(0.45, `rgba(194, 82, 24, ${0.09 * wAlpha})`);
+          sg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = sg;
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+    }
+
+    function drawCoverVideo(ctx, vid, zoom = 1.0, panX = 0, panY = 0, alpha = 1.0) {
+      if (!vid || vid.readyState < 2 || !vid.videoWidth || !vid.videoHeight || alpha <= 0.002) {
+        return;
+      }
+      const vw = vid.videoWidth;
+      const vh = vid.videoHeight;
+      const baseScale = Math.max(W / vw, H / vh);
+      const dw = vw * baseScale * zoom;
+      const dh = vh * baseScale * zoom;
+      const dx = (W - dw) * 0.5 + panX;
+      const dy = (H - dh) * 0.5 + panY;
+
+      ctx.save();
+      ctx.globalAlpha = S.clamp(alpha);
+      ctx.drawImage(vid, dx, dy, dw, dh);
+      ctx.restore();
+    }
+
+    function createOphiuchusConstellation() {
+      const grp = new THREE.Group();
+      // Stylized Ophiuchus star coordinates in deep background ahead of Voyager
+      const pts = [
+        new THREE.Vector3(0.0,  2.8, -34), // Rasalhague
+        new THREE.Vector3(-2.4, 1.4, -35), // Cebalrai
+        new THREE.Vector3(2.3,  1.2, -35), // Kappa Oph
+        new THREE.Vector3(-2.6, -1.3, -36), // Sabik
+        new THREE.Vector3(2.1,  -1.5, -36), // Zeta Oph
+        new THREE.Vector3(0.1,  -2.4, -37), // Theta Oph
+        new THREE.Vector3(4.3,  0.4, -38), // Serpens Caput link
+        new THREE.Vector3(-4.4, 0.2, -38), // Serpens Cauda link
+      ];
+      const edges = [
+        [0, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 5], [1, 2], [2, 6], [1, 7]
+      ];
+
+      const linePos = [];
+      for (const [a, b] of edges) {
+        linePos.push(pts[a].x, pts[a].y, pts[a].z, pts[b].x, pts[b].y, pts[b].z);
+      }
+      const lineGeo = new THREE.BufferGeometry();
+      lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePos, 3));
+      const lineMat = new THREE.LineBasicMaterial({
+        color: 0x38BDF8,
+        transparent: true,
+        opacity: 0.34,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      grp.add(new THREE.LineSegments(lineGeo, lineMat));
+
+      const starGeo = new THREE.BufferGeometry();
+      const starPos = new Float32Array(pts.length * 3);
+      pts.forEach((p, idx) => {
+        starPos[idx * 3] = p.x;
+        starPos[idx * 3 + 1] = p.y;
+        starPos[idx * 3 + 2] = p.z;
+      });
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+
+      const cv = document.createElement('canvas');
+      cv.width = 64; cv.height = 64;
+      const cx = cv.getContext('2d');
+      const rg = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      rg.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+      rg.addColorStop(0.25, 'rgba(125,211,252,0.9)');
+      rg.addColorStop(1.0, 'rgba(0,0,0,0)');
+      cx.fillStyle = rg;
+      cx.fillRect(0, 0, 64, 64);
+      const nodeTex = new THREE.CanvasTexture(cv);
+      nodeTex.colorSpace = THREE.SRGBColorSpace;
+
+      const nodeMat = new THREE.PointsMaterial({
+        size: 1.5,
+        map: nodeTex,
+        color: 0xBAE6FD,
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      grp.add(new THREE.Points(starGeo, nodeMat));
+      grp.userData = { lineMat, nodeMat };
+      return grp;
+    }
+
+    function createGlowingStarAC79() {
+      const grp = new THREE.Group();
+
+      // Custom procedural convective photosphere shader
+      starCoreMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uOpacity: { value: 1.0 },
+        },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vPos;
+          varying vec3 vView;
+          void main() {
+            vPos = position;
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vView = normalize(-mv.xyz);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uOpacity;
+          varying vec3 vNormal;
+          varying vec3 vPos;
+          varying vec3 vView;
+
+          float hash3(vec3 p) {
+            return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+          }
+          float noise(vec3 p) {
+            vec3 i = floor(p);
+            vec3 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float n000 = hash3(i);
+            float n100 = hash3(i + vec3(1.0, 0.0, 0.0));
+            float n010 = hash3(i + vec3(0.0, 1.0, 0.0));
+            float n110 = hash3(i + vec3(1.0, 1.0, 0.0));
+            float n001 = hash3(i + vec3(0.0, 0.0, 1.0));
+            float n101 = hash3(i + vec3(1.0, 0.0, 1.0));
+            float n011 = hash3(i + vec3(0.0, 1.0, 1.0));
+            float n111 = hash3(i + vec3(1.0, 1.0, 1.0));
+            return mix(
+              mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+              mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+              f.z
+            );
+          }
+
+          void main() {
+            vec3 p = normalize(vPos) * 3.8 + vec3(uTime * 0.25, uTime * 0.14, -uTime * 0.18);
+            float gran = noise(p) * 0.55 + noise(p * 2.3) * 0.30 + noise(p * 5.1) * 0.15;
+            float ndv = clamp(dot(normalize(vNormal), normalize(vView)), 0.0, 1.0);
+            float limb = pow(ndv, 0.55);
+            vec3 hotCore = vec3(1.0, 0.96, 0.84);
+            vec3 warmMid = vec3(1.0, 0.68, 0.24);
+            vec3 deepRim = vec3(0.92, 0.28, 0.06);
+            vec3 col = mix(deepRim, warmMid, clamp(limb * 0.95 + gran * 0.25, 0.0, 1.0));
+            col = mix(col, hotCore, smoothstep(0.55, 0.96, limb * 0.78 + gran * 0.36));
+            gl_FragColor = vec4(col * 1.45, uOpacity);
+          }
+        `,
+        transparent: true,
+      });
+
+      const core = new THREE.Mesh(new THREE.SphereGeometry(2.15, 48, 36), starCoreMat);
+      grp.add(core);
+
+      // Volumetric additive corona shells
+      const innerCoronaMat = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color(0xFFB347) }, uOpacity: { value: 0.78 } },
+        vertexShader: `
+          varying vec3 vN; varying vec3 vV;
+          void main() {
+            vN = normalize(normalMatrix * normal);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vV = normalize(-mv.xyz);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor; uniform float uOpacity;
+          varying vec3 vN; varying vec3 vV;
+          void main() {
+            float rim = pow(clamp(1.0 - dot(normalize(vN), normalize(vV)), 0.0, 1.0), 2.2);
+            gl_FragColor = vec4(uColor, rim * uOpacity);
+          }
+        `,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const innerCorona = new THREE.Mesh(new THREE.SphereGeometry(2.55, 40, 28), innerCoronaMat);
+      grp.add(innerCorona);
+
+      // Soft cinema lens-flare + radial glow sprite
+      const cv = document.createElement('canvas');
+      cv.width = 512;
+      cv.height = 512;
+      const cx = cv.getContext('2d');
+      const rg = cx.createRadialGradient(256, 256, 8, 256, 256, 256);
+      rg.addColorStop(0.0, 'rgba(255, 248, 224, 1.0)');
+      rg.addColorStop(0.18, 'rgba(255, 200, 108, 0.85)');
+      rg.addColorStop(0.45, 'rgba(255, 132, 42, 0.34)');
+      rg.addColorStop(0.75, 'rgba(220, 72, 18, 0.09)');
+      rg.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      cx.fillStyle = rg;
+      cx.fillRect(0, 0, 512, 512);
+
+      // Subtle anamorphic horizontal cinema streak
+      const streak = cx.createLinearGradient(0, 256, 512, 256);
+      streak.addColorStop(0.0, 'rgba(255, 180, 80, 0.0)');
+      streak.addColorStop(0.35, 'rgba(255, 210, 140, 0.28)');
+      streak.addColorStop(0.5, 'rgba(255, 248, 225, 0.65)');
+      streak.addColorStop(0.65, 'rgba(255, 210, 140, 0.28)');
+      streak.addColorStop(1.0, 'rgba(255, 180, 80, 0.0)');
+      cx.fillStyle = streak;
+      cx.fillRect(0, 248, 512, 16);
+
+      const flareTex = new THREE.CanvasTexture(cv);
+      flareTex.colorSpace = THREE.SRGBColorSpace;
+      const flareMat = new THREE.SpriteMaterial({
+        map: flareTex,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      starFlareSprite = new THREE.Sprite(flareMat);
+      starFlareSprite.scale.set(16.5, 16.5, 1);
+      grp.add(starFlareSprite);
+
+      starPointLight = new THREE.PointLight(0xFFB347, 0.0, 90, 1.25);
+      grp.add(starPointLight);
+
+      grp.userData = { innerCoronaMat, flareMat };
+      return grp;
+    }
+
+    async function doInit() {
+      renderer = new THREE.WebGLRenderer({
+        canvas: glCanvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.setPixelRatio(1);
+      renderer.setSize(W, H, false);
+      renderer.setClearColor(0x000000, 0);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 400);
+      camera.position.set(0, 0, 8);
+
+      // 4:1+ cinematic lighting rig
+      ambLight = new THREE.AmbientLight(0x162447, 0.48);
+      keyLight = new THREE.DirectionalLight(0xFFF6E8, 2.4);
+      keyLight.position.set(10, 6, 9);
+      fillLight = new THREE.DirectionalLight(0x38BDF8, 0.58);
+      fillLight.position.set(-9, -3, 5);
+      rimLight = new THREE.DirectionalLight(0x7DD3FC, 1.35);
+      rimLight.position.set(-5, 4, -10);
+      scene.add(ambLight, keyLight, fillLight, rimLight);
+
+      // Wait for local Earth PNGs & video metadata deterministically
+      await Promise.all([
+        waitMeta(vidMilky),
+        waitMeta(vidEarth),
+        preloadImageAsset('../assets/textures/earth_col.png'),
+        preloadImageAsset('../assets/textures/earth_rgh.png'),
+        preloadImageAsset('../assets/textures/earth_bmp.png'),
+        preloadImageAsset('../assets/textures/earth_cld.png'),
+      ]);
+
+      // 1. Starfield
+      starfield = S.createStarfield(THREE, 2400, 42, 180);
+      scene.add(starfield);
+
+      // 2. Ophiuchus Constellation Guide
+      ophiuchusGroup = createOphiuchusConstellation();
+      scene.add(ophiuchusGroup);
+
+      // 3. Voyager 1 Spacecraft (scale 0.95)
+      voyagerGroup = new THREE.Group();
+      voyager = S.createVoyagerMesh(THREE, 0.95);
+      voyagerGroup.add(voyager);
+      scene.add(voyagerGroup);
+
+      // 4. Star System AC+79 3888
+      starSysGroup = new THREE.Group();
+      starAC79 = createGlowingStarAC79();
+      starAC79.position.set(-4.2, 0.85, -13.5);
+      starSysGroup.add(starAC79);
+      scene.add(starSysGroup);
+
+      // 5. Serene 3D Earth for Beat 4
+      earthGroup = new THREE.Group();
+      earthPlanet = S.createPlanet(THREE, 2.35, 'earth', 11);
+      earthGroup.add(earthPlanet);
+      scene.add(earthGroup);
+
+      // Pre-compile WebGL shaders across all scenes once
+      ophiuchusGroup.visible = true;
+      voyagerGroup.visible = true;
+      starSysGroup.visible = true;
+      earthGroup.visible = true;
+      renderer.render(scene, camera);
+
+      window.film.ready = true;
+    }
+
+    function getCallout(t, absT) {
+      // Beat 1: 0.20 -> 5.45s (TOWARD OPHIUCHUS, with 40,000 YEARS synced right at absT = 147.546s)
+      if (t >= 0.20 && t <= 5.45) {
+        const fi = S.smoothstep(0.20, 0.55, t);
+        const fo = 1.0 - S.smoothstep(5.10, 5.45, t);
+        const show40k = absT >= 147.546;
+        return {
+          kicker: 'DEEP INTERSTELLAR TRAJECTORY',
+          title: 'TOWARD OPHIUCHUS',
+          sub: 'VOYAGER 1 • 61,000 KM/H ESCAPE COAST',
+          numberTag: show40k ? '40,000 YEARS' : null,
+          align: 'left',
+          x: 92,
+          y: 132,
+          size: 58,
+          accent: ACCENT,
+          alpha: Math.min(fi, fo),
+        };
+      }
+
+      // Beat 2: 5.55 -> 9.20s (ANOTHER STAR SYSTEM)
+      if (t >= 5.55 && t <= 9.20) {
+        const fi = S.smoothstep(5.55, 5.90, t);
+        const fo = 1.0 - S.smoothstep(8.85, 9.20, t);
+        return {
+          kicker: 'INTERSTELLAR ENCOUNTER • GLIESE 445',
+          title: 'ANOTHER STAR SYSTEM',
+          sub: 'PASSING WITHIN 1.6 LIGHT-YEARS',
+          numberTag: 'AC+79 3888',
+          align: 'right',
+          x: W - 92,
+          y: 132,
+          size: 58,
+          accent: ACCENT,
+          alpha: Math.min(fi, fo),
+        };
+      }
+
+      // Beat 3: 9.60 -> 13.80s (OUR FRAGILE BLUE DOT)
+      if (t >= 9.60 && t <= 13.80) {
+        const fi = S.smoothstep(9.60, 10.00, t);
+        const fo = 1.0 - S.smoothstep(13.40, 13.80, t);
+        return {
+          kicker: '25.9 BILLION KM FROM HOME',
+          title: 'OUR FRAGILE BLUE DOT',
+          sub: 'STILL ANCHORED RIGHT HERE',
+          align: 'left',
+          x: 92,
+          y: 132,
+          size: 58,
+          accent: ACCENT,
+          alpha: Math.min(fi, fo),
+        };
+      }
+
+      // Beat 4: 14.20 -> 17.40s (CARRYING OUR VOICE FOREVER)
+      if (t >= 14.20 && t <= 17.40) {
+        const fi = S.smoothstep(14.20, 14.65, t);
+        const fo = 1.0 - S.smoothstep(16.95, 17.40, t);
+        return {
+          kicker: 'GOLDEN RECORD • HUMANITY’S MESSENGER',
+          title: 'CARRYING OUR VOICE FOREVER',
+          sub: 'INTO THE DARK INFINITY',
+          align: 'center',
+          x: W * 0.5,
+          y: 136,
+          size: 60,
+          accent: ACCENT,
+          alpha: Math.min(fi, fo),
+        };
+      }
+
+      return null;
+    }
+
+    window.film = {
+      ready: false,
+
+      init() {
+        if (!_initP) {
+          _initP = doInit();
+        }
+        return _initP;
+      },
+
+      async frame(rawT) {
+        await this.init();
+
+        const t = S.clamp(rawT, 0, SHOT_DUR);
+        const absT = SHOT_START + t;
+
+        // -------------------------------------------------------------------
+        // 1. BACKGROUND VIDEO & DEEP SPACE COMPOSITING (#bg)
+        // -------------------------------------------------------------------
+        drawDeepSpaceBg(bgCtx, t);
+
+        if (t < 4.45) {
+          // Beat 1 (0.0 -> 4.3s): real_milky_way.mp4 mapped 0.0..4.2s
+          const u1 = S.invlerp(0.0, 4.3, t);
+          await seekVid(vidMilky, u1 * 4.2, 4.2);
+          const alpha1 = 1.0 - S.smoothstep(3.95, 4.35, t);
+          const zoom1 = S.lerp(1.00, 1.075, u1);
+          const panX1 = S.lerp(0, -24, u1);
+          drawCoverVideo(bgCtx, vidMilky, zoom1, panX1, 0, alpha1);
+
+          // Subtle dark contrast wash so 3D Voyager pops crisply over nebula
+          bgCtx.fillStyle = `rgba(2, 5, 14, ${0.28 * alpha1})`;
+          bgCtx.fillRect(0, 0, W, H);
+        }
+
+        if (t >= 9.15 && t <= 14.40) {
+          // Beat 3 (9.4 -> 14.0s): calm dissolve into real_earth_iss.mp4 (4.5..9.1s)
+          const u3 = S.invlerp(9.4, 14.0, t);
+          const clipT = S.lerp(4.5, 9.1, S.clamp(u3, 0, 1));
+          await seekVid(vidEarth, clipT, 13.45);
+          const fi = S.smoothstep(9.15, 9.70, t);
+          const fo = 1.0 - S.smoothstep(13.80, 14.35, t);
+          const alpha3 = Math.min(fi, fo);
+          const zoom3 = S.lerp(1.00, 1.06, S.clamp(u3, 0, 1));
+          const panY3 = S.lerp(12, -10, S.clamp(u3, 0, 1));
+          drawCoverVideo(bgCtx, vidEarth, zoom3, 0, panY3, alpha3);
+
+          // Gentle cool atmospheric grade over ISS footage
+          bgCtx.fillStyle = `rgba(4, 14, 28, ${0.18 * alpha3})`;
+          bgCtx.fillRect(0, 0, W, H);
+        }
+
+        // -------------------------------------------------------------------
+        // 2. 3D CHOREOGRAPHY (#gl, alpha: true)
+        // -------------------------------------------------------------------
+        const showStarfield = t < 9.55 || t >= 13.85;
+        starfield.visible = showStarfield;
+        if (showStarfield) {
+          const sfAlpha = t < 9.55
+            ? (1.0 - S.smoothstep(9.15, 9.55, t))
+            : S.smoothstep(13.85, 14.35, t);
+          starfield.material.opacity = 0.92 * sfAlpha;
+          starfield.rotation.y = t * 0.012;
+          starfield.rotation.x = t * 0.004;
+        }
+
+        if (t < 4.30) {
+          // --- BEAT 1 (0.0 -> 4.3s): Voyager coasting toward Ophiuchus ---
+          const u = S.invlerp(0.0, 4.3, t);
+
+          ophiuchusGroup.visible = true;
+          const ophAlpha = S.smoothstep(0.0, 0.7, t) * (1.0 - S.smoothstep(3.90, 4.30, t));
+          ophiuchusGroup.userData.lineMat.opacity = 0.36 * ophAlpha;
+          ophiuchusGroup.userData.nodeMat.opacity = 0.90 * ophAlpha;
+          ophiuchusGroup.position.set(1.2, 0.3, 0);
+
+          voyagerGroup.visible = true;
+          voyagerGroup.position.set(
+            S.lerp(-1.15, 0.85, u),
+            S.lerp(-0.22, 0.16, u),
+            S.lerp(0.95, -1.65, u)
+          );
+          voyagerGroup.rotation.set(
+            S.lerp(0.24, 0.16, u),
+            S.lerp(2.58, 2.38, u),
+            S.lerp(-0.14, -0.08, u)
+          );
+
+          starSysGroup.visible = false;
+          earthGroup.visible = false;
+
+          camera.position.set(
+            S.lerp(-3.1, -2.1, u),
+            S.lerp(-0.55, -0.22, u),
+            S.lerp(6.4, 5.2, u)
+          );
+          camera.lookAt(
+            S.lerp(0.15, 0.95, u),
+            S.lerp(0.05, 0.25, u),
+            S.lerp(-2.5, -5.5, u)
+          );
+
+          keyLight.intensity = 2.55;
+          keyLight.position.set(10, 6, 9);
+          fillLight.intensity = 0.72;
+          rimLight.intensity = 1.65;
+          starPointLight.intensity = 0.0;
+
+        } else if (t < 9.45) {
+          // --- BEAT 2 (4.3 -> 9.4s): Pure 3D Flyby past AC+79 3888 ---
+          const u = S.invlerp(4.3, 9.4, t);
+          const flyFadeOut = 1.0 - S.smoothstep(9.10, 9.45, t);
+
+          ophiuchusGroup.visible = false;
+          earthGroup.visible = false;
+
+          starSysGroup.visible = true;
+          starAC79.position.set(
+            S.lerp(-3.6, -4.4, u),
+            S.lerp(0.75, 0.55, u),
+            S.lerp(-12.5, -14.2, u)
+          );
+          starCoreMat.uniforms.uTime.value = t;
+          starCoreMat.uniforms.uOpacity.value = flyFadeOut;
+          starAC79.userData.innerCoronaMat.uniforms.uOpacity.value = 0.80 * flyFadeOut;
+          const flarePulse = 1.0 + 0.04 * Math.sin(t * 2.4);
+          starFlareSprite.scale.set(17.5 * flarePulse, 17.5 * flarePulse, 1);
+          starAC79.userData.flareMat.opacity = 0.96 * flyFadeOut;
+          starPointLight.intensity = 5.5 * flyFadeOut;
+
+          voyagerGroup.visible = true;
+          // Graceful sweeping arc across foreground right toward far distance
+          const arcU = S.easeInOutCubic(u);
+          voyagerGroup.position.set(
+            S.lerp(-2.5, 3.3, arcU),
+            S.lerp(-0.35, 0.42, arcU) + Math.sin(u * Math.PI) * 0.28,
+            S.lerp(2.2, -2.6, arcU)
+          );
+          voyagerGroup.rotation.set(
+            S.lerp(0.32, 0.18, u),
+            S.lerp(0.55, -0.42, u),
+            S.lerp(0.12, -0.16, u)
+          );
+
+          // Heroic orbital camera cut at 4.3s
+          camera.position.set(
+            S.lerp(2.5, 4.4, u),
+            S.lerp(0.85, 1.15, u),
+            S.lerp(7.6, 6.7, u)
+          );
+          camera.lookAt(
+            S.lerp(-1.2, 0.35, u),
+            S.lerp(0.15, 0.25, u),
+            S.lerp(-3.2, -5.0, u)
+          );
+
+          keyLight.intensity = 1.25 * flyFadeOut;
+          keyLight.position.set(-7, 3, -4);
+          fillLight.intensity = 0.55 * flyFadeOut;
+          rimLight.intensity = 1.35 * flyFadeOut;
+
+        } else if (t < 13.85) {
+          // --- BEAT 3 (9.4 -> 14.0s): Real sunlit Earth ISS orbital footage ---
+          ophiuchusGroup.visible = false;
+          voyagerGroup.visible = false;
+          starSysGroup.visible = false;
+          earthGroup.visible = false;
+          starPointLight.intensity = 0.0;
+
+        } else {
+          // --- BEAT 4 (14.0 -> 18.266s): Pull smoothly back to serene 3D Earth ---
+          const u = S.invlerp(14.0, SHOT_DUR, t);
+          const pullU = S.easeInOutCubic(u);
+
+          ophiuchusGroup.visible = false;
+          voyagerGroup.visible = false;
+          starSysGroup.visible = false;
+          starPointLight.intensity = 0.0;
+
+          earthGroup.visible = true;
+          earthGroup.position.set(0, 0, 0);
+          earthPlanet.rotation.y = 2.65 + (t - 14.0) * 0.048;
+          earthPlanet.rotation.z = 0.21;
+          if (earthPlanet.userData.clouds) {
+            earthPlanet.userData.clouds.rotation.y = (t - 14.0) * 0.018;
+          }
+
+          // Smooth pull-back from close orbital horizon into dark infinity
+          camera.position.set(
+            S.lerp(1.45, 0.0, pullU),
+            S.lerp(0.35, 0.0, pullU),
+            S.lerp(5.2, 18.2, pullU)
+          );
+          camera.lookAt(0, 0, 0);
+
+          const eFadeIn = S.smoothstep(13.85, 14.35, t);
+          keyLight.intensity = 3.1 * eFadeIn;
+          keyLight.position.set(12, 4.5, 9.5);
+          fillLight.intensity = 0.34 * eFadeIn;
+          rimLight.intensity = 0.85 * eFadeIn;
+        }
+
+        // Subtle deterministic RTG thermal pulse whenever Voyager is visible
+        if (voyager && voyager.userData.rtgGlow) {
+          voyager.userData.rtgGlow.material.opacity = 0.14 + 0.04 * Math.sin(t * 3.1);
+        }
+
+        // Smooth WebGL layer opacity across Beat 2->3 and Beat 3->4 dissolves
+        let glOpacity = 1.0;
+        if (t >= 9.15 && t < 13.85) {
+          glOpacity = 1.0 - S.smoothstep(9.15, 9.55, t);
+        } else if (t >= 13.85 && t < 14.35) {
+          glOpacity = S.smoothstep(13.85, 14.35, t);
+        }
+        glCanvas.style.opacity = glOpacity.toFixed(4);
+
+        renderer.render(scene, camera);
+
+        // -------------------------------------------------------------------
+        // 3. HUD, CALLOUTS, KINETIC CAPTIONS (y=965) & FINAL FADE TO BLACK
+        // -------------------------------------------------------------------
+        const callout = getCallout(t, absT);
+        S.drawHUD(hudCtx, absT, S.BEATS, callout, {
+          accent: ACCENT,
+          capY: 965,
+        });
+
+        // Clean 0.85s fade to pure black at the very end (17.416 -> 18.266s)
+        const endFadeStart = SHOT_DUR - 0.85;
+        if (t > endFadeStart) {
+          const blackAlpha = S.smoothstep(endFadeStart, SHOT_DUR, t);
+          hudCtx.save();
+          hudCtx.fillStyle = `rgba(0, 0, 0, ${blackAlpha})`;
+          hudCtx.fillRect(0, 0, W, H);
+          hudCtx.restore();
+        }
+      },
+    };
+
+    window.film.init();
+  </script>
+</body>
+</html>

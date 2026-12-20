@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #0B1028; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createAstronautBuster3D, createSpaceProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 32.234;
+    const { clamp, lerp, easeOutCubic, easeOutBack, isTalking, drawPillBadge, drawSparkle, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x0D142E);
+
+    const space = createSpaceProps3D();
+    space.gasGroup.visible = false;
+    space.moleculesGroup.visible = false;
+    space.filterGroup.visible = false;
+    space.burritoGroup.visible = false;
+    scene.add(space.group);
+
+    const buster = createAstronautBuster3D();
+    scene.add(buster.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 2.8) > 2.65;
+
+        space.earth.rotation.y = (SHOT_START + t) * 0.06;
+
+        if (t < 2.45) {
+          // POV 1: Buster desperately trying to crank open the ISS red airlock hatch!
+          const p = easeOutCubic(t / 2.45);
+          scene.background = new THREE.Color(0x0F1634);
+          space.issGroup.visible = true;
+          space.issGroup.position.set(0.35, 1.35, -0.85);
+          space.issGroup.rotation.set(0, -0.35, 0);
+          space.hatchWheel.rotation.z = Math.sin(t * 14) * 0.25;
+
+          buster.root.position.set(-0.55, 0, 0.1);
+          buster.root.rotation.set(0, 0.65, 0);
+          buster.pose({ t, talk, blink: false, mood: 'panic', pinchNose: false });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-0.4, 0.1, p), 1.55, 3.15);
+          camera.lookAt(0, 1.42, -0.2);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+          drawPillBadge(ctx2d, 540, 290, 'DO NOT CRACK A WINDOW!', easeOutBack(clamp(t / 0.28)), '#FF4757', '#FFE054');
+        } else {
+          // POV 2: Sparkly clean Buster beaming thumbs-up for low-fiber space diet!
+          const lt = t - 2.45;
+          const p = easeOutCubic(lt / 3.88);
+          scene.background = new THREE.Color(0x0E1F3A);
+          space.issGroup.visible = false;
+
+          buster.root.position.set(0, 0, 0);
+          buster.root.rotation.set(0, lerp(-0.2, 0.15, p), 0);
+          buster.pose({ t, talk, blink, mood: 'normal', thumbsUp: true, stinkFog: 0 });
+
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 1.62, lerp(2.55, 2.25, p));
+          camera.lookAt(0, 1.55, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.22);
+          drawPillBadge(ctx2d, 540, 290, 'LOW-FIBER DIET · VISOR CLEAR', easeOutBack(clamp(lt / 0.28)), '#42FF85', '#FFFFFF');
+          drawSparkle(ctx2d, 310, 720, 32 * Math.abs(Math.sin(t * 5)), 0.9, '#52D1FF');
+          drawSparkle(ctx2d, 770, 680, 36 * Math.abs(Math.cos(t * 5)), 0.9, '#FFE054');
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

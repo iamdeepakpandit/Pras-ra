@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Shot 05 — Planetary Impact &amp; Magma Merger</title>
+  <style>
+    @font-face {
+      font-family: 'Jost';
+      src: url('../assets/fonts/Jost.ttf') format('truetype');
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #02040A;
+      font-family: 'Jost', sans-serif;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    #bg  { z-index: 1; }
+    #gl  { z-index: 2; }
+    #hud { z-index: 3; }
+  </style>
+</head>
+<body>
+  <canvas id="bg"  width="1920" height="1080"></canvas>
+  <canvas id="gl"  width="1920" height="1080"></canvas>
+  <canvas id="hud" width="1920" height="1080"></canvas>
+
+  <script type="module">
+    import * as THREE from '../assets/lib/three.module.js';
+    import * as S from './shared.js';
+
+    const W = S.W;
+    const H = S.H;
+    const SHOT_START = S.BEATS.shots.s05.start; // 87.762s
+    const SHOT_END   = S.BEATS.shots.s05.end;   // 109.684s
+    const SHOT_DUR   = SHOT_END - SHOT_START;   // 21.922s
+
+    const bgCanvas  = document.getElementById('bg');
+    const glCanvas  = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud');
+    const bgCtx     = bgCanvas.getContext('2d');
+    const hudCtx    = hudCanvas.getContext('2d');
+
+    // =========================================================================
+    // MEDIA PRELOADING & DETERMINISTIC VIDEO SEEKING
+    // =========================================================================
+    function createHiddenVideo(src) {
+      const vid = document.createElement('video');
+      vid.src = src;
+      vid.muted = true;
+      vid.preload = 'auto';
+      vid.playsInline = true;
+      vid.crossOrigin = 'anonymous';
+      return vid;
+    }
+
+    function waitVideoReady(vid) {
+      return new Promise((resolve) => {
+        if (vid.readyState >= 2) return resolve(vid);
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          vid.removeEventListener('loadeddata', finish);
+          vid.removeEventListener('canplay', finish);
+          vid.removeEventListener('error', finish);
+          resolve(vid);
+        };
+        vid.addEventListener('loadeddata', finish);
+        vid.addEventListener('canplay', finish);
+        vid.addEventListener('error', finish);
+        vid.load();
+        setTimeout(finish, 4000);
+      });
+    }
+
+    function seekVid(vid, targetT) {
+      const maxT = Number.isFinite(vid.duration) && vid.duration > 0.1
+        ? vid.duration - 0.05
+        : 6.75;
+      const clamped = S.clamp(targetT, 0, Math.max(0, maxT));
+      if (Math.abs((vid.currentTime || 0) - clamped) <= 0.004 && vid.readyState >= 2) {
+        return Promise.resolve();
+      }
+      return new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          vid.removeEventListener('seeked', done);
+          resolve();
+        };
+        vid.addEventListener('seeked', done, { once: true });
+        try {
+          vid.currentTime = clamped;
+        } catch (_) {
+          done();
+        }
+        setTimeout(done, 450);
+      });
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = async () => {
+          if (typeof img.decode === 'function') {
+            try { await img.decode(); } catch (_) {}
+          }
+          resolve(img);
+        };
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function drawCoverScaled(ctx, source, srcW, srcH, zoom = 1.0, panX = 0, panY = 0, alpha = 1.0) {
+      if (!source || !srcW || !srcH || alpha <= 0.002) return;
+      const scale = Math.max(W / srcW, H / srcH) * zoom;
+      const dw = srcW * scale;
+      const dh = srcH * scale;
+      const dx = (W - dw) * 0.5 + panX;
+      const dy = (H - dh) * 0.5 + panY;
+      ctx.save();
+      ctx.globalAlpha = S.clamp(alpha);
+      ctx.drawImage(source, dx, dy, dw, dh);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // PROCEDURAL SPRITE TEXTURES (NO RANDOMNESS)
+    // =========================================================================
+    function makeRadialGlowTexture(innerRgba, midRgba, outerRgba) {
+      const cv = document.createElement('canvas');
+      cv.width = 128;
+      cv.height = 128;
+      const cx = cv.getContext('2d');
+      const g = cx.createRadialGradient(64, 64, 2, 64, 64, 64);
+      g.addColorStop(0.0, innerRgba);
+      g.addColorStop(0.38, midRgba);
+      g.addColorStop(1.0, outerRgba);
+      cx.fillStyle = g;
+      cx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // DETERMINISTIC 3D SCENE STATE
+    // =========================================================================
+    let renderer, scene, camera;
+    let impactVid, moltenImg;
+    let starfield;
+    let keyLight, rimLight, coolRim, blastLight;
+
+    // Beat 1: Orbital approach & contact shockwave
+    let approachGroup, earth, mars;
+    let contactCore, contactHalo, shockRingMain, shockRingSecondary;
+    let contactAnchor = new THREE.Vector3();
+
+    // Beat 2 & 3: Overlaid 3D glowing flying sparks & rising rock-vapor embers
+    let sparksGroup, sparkPoints, sparkMeta;
+    let shardMesh, shardMeta, shardDummy;
+
+    // Beat 4: Pure 3D incandescent magma sphere + molten ejecta belt + smoky space
+    let magmaGroup, magmaPlanet, debrisRing, smokeSprites;
+
+    function buildSparksSystem() {
+      const grp = new THREE.Group();
+      const count = 1400;
+      const pos = new Float32Array(count * 3);
+      const cols = new Float32Array(count * 3);
+      const meta = [];
+
+      const hotWhite = new THREE.Color(0xFFF6D6);
+      const brightAmber = new THREE.Color(0xFF9E3D);
+      const deepOrange = new THREE.Color(0xFF4D1A);
+      const tmp = new THREE.Color();
+
+      for (let i = 0; i < count; i++) {
+        const theta = S.hash(i * 1.37 + 0.3) * Math.PI * 2;
+        const phi = Math.acos(2 * S.hash(i * 2.91 + 1.1) - 1);
+        const speed = S.lerp(1.4, 9.5, Math.pow(S.hash(i * 4.73 + 2.3), 0.75));
+        const spiral = (S.hash(i * 6.17 + 0.9) - 0.5) * 0.55;
+        const lifeOffset = S.hash(i * 8.41 + 3.1) * 1.4;
+        const gravY = -S.lerp(0.08, 0.35, S.hash(i * 11.13));
+
+        // Bias some sparks forward toward the lens for dramatic depth parallax
+        const vx = Math.sin(phi) * Math.cos(theta) * speed;
+        const vy = Math.cos(phi) * speed * 0.78;
+        const vz = Math.sin(phi) * Math.sin(theta) * speed * 0.85 + 1.6 * S.hash(i * 13.3);
+
+        meta.push({ vx, vy, vz, spiral, lifeOffset, gravY, seed: S.hash(i * 17.7) });
+
+        const pick = S.hash(i * 19.9);
+        if (pick > 0.72) tmp.copy(hotWhite);
+        else if (pick > 0.30) tmp.copy(brightAmber);
+        else tmp.copy(deepOrange);
+
+        cols[i * 3] = tmp.r;
+        cols[i * 3 + 1] = tmp.g;
+        cols[i * 3 + 2] = tmp.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.22,
+        map: makeRadialGlowTexture('rgba(255,255,255,1)', 'rgba(255,185,95,0.85)', 'rgba(255,70,0,0)'),
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+
+      sparkPoints = new THREE.Points(geo, mat);
+      grp.add(sparkPoints);
+
+      // Flying incandescent ejecta shards for close-range 3D bokeh parallax
+      const sCount = 96;
+      const sGeo = new THREE.DodecahedronGeometry(0.075, 0);
+      const sMat = new THREE.MeshStandardMaterial({
+        color: 0x2E1A12,
+        emissive: 0xFF6B2B,
+        emissiveIntensity: 1.85,
+        roughness: 0.7,
+        metalness: 0.2,
+      });
+      shardMesh = new THREE.InstancedMesh(sGeo, sMat, sCount);
+      shardDummy = new THREE.Object3D();
+      shardMeta = [];
+
+      for (let i = 0; i < sCount; i++) {
+        const a = S.hash(i * 3.13 + 7.7) * Math.PI * 2;
+        const elev = (S.hash(i * 5.79 + 1.4) - 0.5) * 1.4;
+        const spd = S.lerp(1.6, 5.4, S.hash(i * 7.43));
+        shardMeta.push({
+          vx: Math.cos(a) * spd,
+          vy: elev * spd * 0.7,
+          vz: Math.sin(a) * spd * 0.75 + 1.4,
+          rx: (S.hash(i * 9.1) - 0.5) * 5.5,
+          ry: (S.hash(i * 11.7) - 0.5) * 5.5,
+          scale: S.lerp(0.45, 1.9, S.hash(i * 15.3)),
+          phase: S.hash(i * 21.1) * Math.PI * 2,
+        });
+      }
+      grp.add(shardMesh);
+
+      sparkMeta = meta;
+      return grp;
+    }
+
+    function updateSparks(localDt, mode = 'blast', opacity = 1.0) {
+      if (!sparkPoints || !sparkMeta) return;
+      sparkPoints.material.opacity = opacity;
+      const posAttr = sparkPoints.geometry.attributes.position;
+      const arr = posAttr.array;
+
+      if (mode === 'blast') {
+        shardMesh.visible = true;
+        sparkPoints.material.size = 0.24;
+        for (let i = 0; i < sparkMeta.length; i++) {
+          const m = sparkMeta[i];
+          const age = Math.max(0, localDt + m.lifeOffset * 0.35);
+          // Looping secondary waves so sparks stay rich across 3.0 -> 9.6s
+          const cycle = age % 3.6;
+          const drag = 1.0 - Math.exp(-cycle * 1.15);
+          const x = m.vx * drag * 1.65 + Math.sin(cycle * 2.2 + m.seed * 6.28) * m.spiral;
+          const y = m.vy * drag * 1.55 + m.gravY * cycle * cycle * 0.4;
+          const z = m.vz * drag * 1.45 - 0.8;
+          arr[i * 3] = x;
+          arr[i * 3 + 1] = y;
+          arr[i * 3 + 2] = z;
+        }
+        posAttr.needsUpdate = true;
+
+        for (let i = 0; i < shardMeta.length; i++) {
+          const s = shardMeta[i];
+          const cycle = (localDt + i * 0.04) % 3.8;
+          const drag = 1.0 - Math.exp(-cycle * 0.95);
+          shardDummy.position.set(
+            s.vx * drag * 1.55,
+            s.vy * drag * 1.45 - 0.18 * cycle * cycle,
+            s.vz * drag * 1.35 - 1.2
+          );
+          shardDummy.rotation.set(s.phase + s.rx * localDt, s.phase + s.ry * localDt, s.phase * 0.5);
+          const fade = Math.sin(S.clamp(cycle / 3.8) * Math.PI);
+          shardDummy.scale.setScalar(s.scale * (0.35 + 0.65 * fade) * opacity);
+          shardDummy.updateMatrix();
+          shardMesh.setMatrixAt(i, shardDummy.matrix);
+        }
+        shardMesh.instanceMatrix.needsUpdate = true;
+      } else {
+        // Beat 3: Rising rock-vapor embers & incandescent ash over molten ocean macro still
+        shardMesh.visible = false;
+        sparkPoints.material.size = 0.16;
+        for (let i = 0; i < sparkMeta.length; i++) {
+          const m = sparkMeta[i];
+          const cycle = (localDt * 0.55 + m.seed * 4.5) % 4.5;
+          const u = cycle / 4.5;
+          const x = (m.seed - 0.5) * 11.5 + Math.sin(localDt * 0.9 + m.seed * 12.0) * 0.55;
+          const y = -3.4 + u * 6.8;
+          const z = (S.hash(i * 23.7) - 0.5) * 5.0;
+          arr[i * 3] = x;
+          arr[i * 3 + 1] = y;
+          arr[i * 3 + 2] = z;
+        }
+        posAttr.needsUpdate = true;
+      }
+    }
+
+    function buildSmokeBackdrop() {
+      const grp = new THREE.Group();
+      const smokeTex = makeRadialGlowTexture(
+        'rgba(255, 118, 45, 0.22)',
+        'rgba(120, 32, 12, 0.14)',
+        'rgba(4, 6, 14, 0.0)'
+      );
+      for (let i = 0; i < 10; i++) {
+        const mat = new THREE.SpriteMaterial({
+          map: smokeTex,
+          transparent: true,
+          opacity: 0.45,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const sp = new THREE.Sprite(mat);
+        const angle = (i / 10) * Math.PI * 2;
+        const rad = S.lerp(2.6, 5.2, S.hash(i * 4.3 + 1.9));
+        sp.position.set(Math.cos(angle) * rad, Math.sin(angle) * rad * 0.55, -2.8 - S.hash(i * 8.1) * 2.5);
+        const sz = S.lerp(5.5, 9.5, S.hash(i * 2.7));
+        sp.scale.set(sz * 1.35, sz, 1);
+        sp.userData = { baseAngle: angle, rad, baseZ: sp.position.z, speed: (i % 2 === 0 ? 1 : -1) * 0.05 };
+        grp.add(sp);
+      }
+      return grp;
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    let initPromise = null;
+    async function init() {
+      if (initPromise) return initPromise;
+      initPromise = (async () => {
+        renderer = new THREE.WebGLRenderer({
+        canvas: glCanvas,
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.setSize(W, H, false);
+      renderer.setPixelRatio(1);
+      renderer.setClearColor(0x000000, 0);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 300);
+      camera.position.set(0, 0.25, 6.8);
+
+      // 4:1+ Cinema Lighting (Warm Amber 3200K Rim + Cool 6500K Space Key)
+      scene.add(new THREE.AmbientLight(0x141D30, 0.55));
+      keyLight = new THREE.DirectionalLight(0xFFF3E2, 2.55);
+      keyLight.position.set(6, 4.5, 5.5);
+      scene.add(keyLight);
+
+      rimLight = new THREE.DirectionalLight(0xFF6B2B, 2.35);
+      rimLight.position.set(-7.5, 2.0, -4.5);
+      scene.add(rimLight);
+
+      coolRim = new THREE.DirectionalLight(0x38BDF8, 1.15);
+      coolRim.position.set(-4.5, -3.5, 2.5);
+      scene.add(coolRim);
+
+      blastLight = new THREE.PointLight(0xFFD59A, 0.0, 30);
+      blastLight.position.set(0, 0, 1.5);
+      scene.add(blastLight);
+
+      // Starfield
+      starfield = S.createStarfield(THREE, 2000, 48, 160);
+      scene.add(starfield);
+
+      // Beat 1: Orbital Approach & Contact Shockwave
+      approachGroup = new THREE.Group();
+      earth = S.createPlanet(THREE, 1.35, 'earth', 11);
+      mars  = S.createPlanet(THREE, 0.72, 'mars', 23);
+      approachGroup.add(earth, mars);
+
+      const flashMat = new THREE.MeshBasicMaterial({
+        color: 0xFFF7E0,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      contactCore = new THREE.Mesh(new THREE.SphereGeometry(0.45, 32, 24), flashMat);
+
+      const haloMat = new THREE.SpriteMaterial({
+        map: makeRadialGlowTexture('rgba(255,255,245,1)', 'rgba(255,195,90,0.85)', 'rgba(255,90,10,0)'),
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      contactHalo = new THREE.Sprite(haloMat);
+
+      const ringGeo = new THREE.RingGeometry(0.75, 1.0, 64);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xFFE29A,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      shockRingMain = new THREE.Mesh(ringGeo, ringMat);
+
+      const ringMat2 = new THREE.MeshBasicMaterial({
+        color: 0xFF7B29,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      shockRingSecondary = new THREE.Mesh(new THREE.RingGeometry(0.86, 1.0, 64), ringMat2);
+
+      approachGroup.add(contactCore, contactHalo, shockRingMain, shockRingSecondary);
+      scene.add(approachGroup);
+
+      // Beat 2 & 3: Flying 3D Sparks + Rising Embers
+      sparksGroup = buildSparksSystem();
+      sparksGroup.visible = false;
+      scene.add(sparksGroup);
+
+      // Beat 4: Pure 3D Incandescent Magma Sphere + Swirling Molten Ejecta Belt
+      magmaGroup = new THREE.Group();
+      magmaPlanet = S.createPlanet(THREE, 1.55, 'magma', 77, { emissiveIntensity: 2.35 });
+      debrisRing = S.createDebrisRing(THREE, 2.0, 4.6, 2400, 0xFF7B29);
+      debrisRing.rotation.set(0.26, 0.0, -0.18);
+      smokeSprites = buildSmokeBackdrop();
+      magmaGroup.add(smokeSprites, magmaPlanet, debrisRing);
+      magmaGroup.visible = false;
+      scene.add(magmaGroup);
+
+      // Preload media assets and fonts in parallel
+      impactVid = createHiddenVideo('../assets/clips/ref_collision_impact.mp4');
+      const [img] = await Promise.all([
+        loadImage('../assets/images/molten_collision.jpg'),
+        waitVideoReady(impactVid),
+        document.fonts.ready,
+      ]);
+      moltenImg = img;
+      await seekVid(impactVid, 0);
+
+      window.film.ready = true;
+      })();
+      return initPromise;
+    }
+
+    // =========================================================================
+    // CALLOUT SCHEDULE (SYNCED TO SHOT 5 BEATS & NARRATION)
+    // =========================================================================
+    function getCallout(t) {
+      // Beat 1: 0.0 -> 3.0s
+      if (t < 3.0) {
+        const a = S.smoothstep(0.15, 0.55, t) * (1.0 - S.smoothstep(2.55, 2.95, t));
+        if (a <= 0.02) return null;
+        return {
+          kicker: 'ACT V • POINT OF IMPACT',
+          title: 'THE COLLISION',
+          sub: 'Earth & Mars close the final gap',
+          numberTag: 'T-00:02.4',
+          align: 'left',
+          x: 92,
+          y: 126,
+          size: 58,
+          alpha: a,
+        };
+      }
+
+      // Beat 2: 3.0 -> 9.6s (cut between 3.0->6.3 and 6.3->9.6)
+      if (t < 9.6) {
+        if (t < 6.3) {
+          const a = S.smoothstep(3.15, 3.55, t) * (1.0 - S.smoothstep(5.9, 6.25, t));
+          if (a <= 0.02) return null;
+          return {
+            kicker: 'HYPERVELOCITY COLLISION',
+            title: 'TENS OF KM/SEC IMPACT',
+            sub: 'Two planets slam together in space',
+            numberTag: '20+ KM/S',
+            align: 'left',
+            x: 92,
+            y: 126,
+            size: 56,
+            alpha: a,
+          };
+        } else {
+          const a = S.smoothstep(6.35, 6.70, t) * (1.0 - S.smoothstep(9.15, 9.55, t));
+          if (a <= 0.02) return null;
+          return {
+            kicker: 'KINETIC ENERGY RELEASE',
+            title: 'TENS OF KM/SEC IMPACT',
+            sub: 'Comparable to Earth’s binding energy',
+            numberTag: '~2 × 10³² J',
+            align: 'right',
+            x: W - 92,
+            y: 126,
+            size: 54,
+            alpha: a,
+          };
+        }
+      }
+
+      // Beat 3: 9.6 -> 15.0s
+      if (t < 15.0) {
+        const a = S.smoothstep(9.85, 10.25, t) * (1.0 - S.smoothstep(14.55, 14.95, t));
+        if (a <= 0.02) return null;
+        return {
+          kicker: 'THERMAL ANNIHILATION',
+          title: 'OCEANS BOIL • ROCK VAPOR SKY',
+          sub: 'Crust melts across the entire globe in seconds',
+          numberTag: '4,000+ °C',
+          align: 'center',
+          y: 126,
+          size: 56,
+          alpha: a,
+        };
+      }
+
+      // Beat 4: 15.0 -> 21.922s
+      const a = S.smoothstep(15.25, 15.70, t) * (1.0 - S.smoothstep(21.40, 21.88, t));
+      if (a <= 0.02) return null;
+      return {
+        kicker: 'PLANETARY COALESCENCE',
+        title: 'TWO WORLDS MERGING',
+        sub: 'A glowing magma sphere surrounded by molten ejecta',
+        numberTag: '1 MERGED WORLD',
+        align: t < 18.4 ? 'left' : 'right',
+        x: t < 18.4 ? 92 : W - 92,
+        y: 126,
+        size: 56,
+        alpha: a,
+      };
+    }
+
+    // =========================================================================
+    // DETERMINISTIC FRAME RENDERER: f(t)
+    // =========================================================================
+    async function frame(rawT) {
+      if (!window.film.ready) await init();
+      const t = S.clamp(rawT, 0, SHOT_DUR);
+      const absT = SHOT_START + t;
+
+      // Clear background canvas cleanly
+      bgCtx.fillStyle = '#02040A';
+      bgCtx.fillRect(0, 0, W, H);
+
+      // Subtle deterministic starfield drift across the entire shot
+      starfield.rotation.y = t * 0.012;
+      starfield.rotation.x = Math.sin(t * 0.07) * 0.03;
+
+      // Reset group visibility
+      approachGroup.visible = false;
+      sparksGroup.visible   = false;
+      magmaGroup.visible    = false;
+      starfield.visible     = true;
+      blastLight.intensity  = 0;
+
+      // -----------------------------------------------------------------------
+      // BEAT 1 (0.0 -> 3.0s): Slow-motion orbital approach -> contact @ t=2.4s -> white-gold shockwave flash
+      // -----------------------------------------------------------------------
+      if (t < 3.0) {
+        approachGroup.visible = true;
+
+        // Subtle deep-space gradient behind 3D planets on #bg
+        const bgGrad = bgCtx.createRadialGradient(W * 0.52, H * 0.5, 40, W * 0.52, H * 0.5, W * 0.62);
+        bgGrad.addColorStop(0.0, '#091428');
+        bgGrad.addColorStop(0.55, '#040814');
+        bgGrad.addColorStop(1.0, '#010206');
+        bgCtx.fillStyle = bgGrad;
+        bgCtx.fillRect(0, 0, W, H);
+
+        // Earth & Mars radii: 1.35 and 0.72 -> exact surface contact distance = 2.07
+        const approachU = S.invlerp(0.0, 2.4, t);
+        const easedApproach = S.lerp(approachU, Math.pow(approachU, 1.35), 0.65);
+
+        // Slight inward penetration after 2.4s as shockwave erupts
+        const pen = t > 2.4 ? S.easeOutCubic(S.invlerp(2.4, 3.0, t)) * 0.42 : 0.0;
+        const centerDist = S.lerp(3.55, 2.05, easedApproach) - pen;
+
+        const dirX = 0.945;
+        const dirY = 0.327;
+
+        earth.position.set(-dirX * centerDist * 0.24, -dirY * centerDist * 0.24, 0);
+        mars.position.set(dirX * centerDist * 0.76, dirY * centerDist * 0.76, 0.08 * (1 - approachU));
+
+        earth.rotation.y = 0.65 + t * 0.14;
+        earth.rotation.z = 0.18;
+        if (earth.userData.clouds) earth.userData.clouds.rotation.y = t * 0.18;
+
+        mars.rotation.y = -0.9 + t * 0.22;
+        mars.rotation.x = 0.12;
+
+        // Contact point on Earth's surface facing Mars
+        contactAnchor.copy(earth.position).lerp(mars.position, 1.35 / Math.max(0.5, centerDist));
+
+        // Camera orbital dolly (1.00 -> 1.06 scale feel) + impact tremor after 2.4s
+        const shakeAmt = t > 2.4 ? (1.0 - S.invlerp(2.4, 3.0, t)) * 0.055 : 0;
+        const shakeX = Math.sin(t * 78.0) * shakeAmt;
+        const shakeY = Math.cos(t * 63.0) * shakeAmt;
+        camera.fov = 40;
+        camera.updateProjectionMatrix();
+        camera.position.set(
+          S.lerp(-0.15, 0.28, S.smoothstep(0, 3.0, t)) + shakeX,
+          S.lerp(0.28, 0.12, S.smoothstep(0, 3.0, t)) + shakeY,
+          S.lerp(6.45, 5.55, S.smoothstep(0, 2.4, t)) - pen * 0.8
+        );
+        camera.lookAt(contactAnchor.x * 0.45, contactAnchor.y * 0.45, 0);
+
+        // Intense white-gold radial shockwave flash (2.4 -> 3.0s)
+        if (t >= 2.38) {
+          const fu = S.invlerp(2.38, 3.0, t);
+          const fOut = S.easeOutCubic(fu);
+
+          contactCore.visible = true;
+          contactHalo.visible = true;
+          shockRingMain.visible = true;
+          shockRingSecondary.visible = true;
+
+          contactCore.position.copy(contactAnchor);
+          contactCore.scale.setScalar(0.35 + fOut * 5.2);
+          contactCore.material.opacity = S.clamp(0.45 + fOut * 0.55);
+
+          contactHalo.position.copy(contactAnchor).add(new THREE.Vector3(0, 0, 0.5));
+          const haloSize = 1.4 + fOut * 14.5;
+          contactHalo.scale.set(haloSize, haloSize, 1);
+          contactHalo.material.opacity = S.clamp(0.65 + fOut * 0.35);
+
+          shockRingMain.position.copy(contactAnchor);
+          shockRingMain.lookAt(camera.position);
+          shockRingMain.scale.setScalar(0.4 + fOut * 5.8);
+          shockRingMain.material.opacity = S.clamp((1.0 - fu * 0.35) * 0.95);
+
+          shockRingSecondary.position.copy(contactAnchor);
+          shockRingSecondary.lookAt(camera.position);
+          shockRingSecondary.scale.setScalar(0.25 + fOut * 4.1);
+          shockRingSecondary.material.opacity = S.clamp((1.0 - fu * 0.25) * 0.85);
+
+          blastLight.position.copy(contactAnchor).add(new THREE.Vector3(0, 0, 1.2));
+          blastLight.intensity = 4.0 + fOut * 16.0;
+
+          // Full-frame white-gold radial shockwave bloom on #bg bridging into Beat 2
+          const bloomAlpha = Math.pow(S.invlerp(2.42, 3.0, t), 1.35);
+          const cx = W * 0.56;
+          const cy = H * 0.46;
+          const rad = S.lerp(180, W * 0.95, fOut);
+          const fg = bgCtx.createRadialGradient(cx, cy, 10, cx, cy, rad);
+          fg.addColorStop(0.0, `rgba(255, 252, 235, ${bloomAlpha})`);
+          fg.addColorStop(0.35, `rgba(255, 210, 115, ${bloomAlpha * 0.92})`);
+          fg.addColorStop(0.75, `rgba(255, 115, 35, ${bloomAlpha * 0.65})`);
+          fg.addColorStop(1.0, 'rgba(255, 75, 15, 0.0)');
+          bgCtx.fillStyle = fg;
+          bgCtx.fillRect(0, 0, W, H);
+        } else {
+          contactCore.visible = false;
+          contactHalo.visible = false;
+          shockRingMain.visible = false;
+          shockRingSecondary.visible = false;
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // BEAT 2 (3.0 -> 9.6s): Seamless explosive handoff into ref_collision_impact.mp4 + 3D flying sparks
+      // -----------------------------------------------------------------------
+      else if (t < 9.6) {
+        starfield.visible = false;
+        sparksGroup.visible = true;
+
+        const dt = t - 3.0; // 0.0 -> 6.6s
+        await seekVid(impactVid, dt);
+
+        // Two clean camera framing segments inside Beat 2 (3.0->6.3s and 6.3->9.6s)
+        const isSecondAngle = t >= 6.3;
+        const baseZoom = isSecondAngle
+          ? S.lerp(1.10, 1.18, S.invlerp(6.3, 9.6, t))
+          : S.lerp(1.02, 1.09, S.invlerp(3.0, 6.3, t));
+
+        // Impact camera shake decaying over first 1.2s of blast
+        const shakeDecay = 1.0 - S.smoothstep(3.0, 4.3, t);
+        const panX = Math.sin(t * 46.0) * 18 * shakeDecay + (isSecondAngle ? -36 : 14);
+        const panY = Math.cos(t * 38.0) * 14 * shakeDecay + (isSecondAngle ? 18 : 0);
+
+        drawCoverScaled(
+          bgCtx,
+          impactVid,
+          impactVid.videoWidth || 1920,
+          impactVid.videoHeight || 1080,
+          baseZoom,
+          panX,
+          panY,
+          1.0
+        );
+
+        // Seamless white-gold flash tail dissipating from Beat 1 (3.0 -> 3.45s)
+        if (t < 3.45) {
+          const tail = 1.0 - S.easeOutCubic(S.invlerp(3.0, 3.45, t));
+          const fg = bgCtx.createRadialGradient(W * 0.52, H * 0.48, 20, W * 0.52, H * 0.48, W * 0.85);
+          fg.addColorStop(0.0, `rgba(255, 250, 232, ${tail * 0.92})`);
+          fg.addColorStop(0.45, `rgba(255, 190, 90, ${tail * 0.55})`);
+          fg.addColorStop(1.0, 'rgba(255, 95, 20, 0.0)');
+          bgCtx.fillStyle = fg;
+          bgCtx.fillRect(0, 0, W, H);
+        }
+
+        // Brief incandescent transition glow into Beat 3 (9.35 -> 9.6s)
+        if (t > 9.35) {
+          const wOut = S.smoothstep(9.35, 9.6, t);
+          bgCtx.fillStyle = `rgba(255, 140, 55, ${wOut * 0.42})`;
+          bgCtx.fillRect(0, 0, W, H);
+        }
+
+        // Camera framing shift on 3D sparks overlay
+        camera.fov = isSecondAngle ? 44 : 40;
+        camera.updateProjectionMatrix();
+        if (!isSecondAngle) {
+          camera.position.set(
+            S.lerp(0.0, 0.35, S.invlerp(3.0, 6.3, t)),
+            S.lerp(0.0, -0.15, S.invlerp(3.0, 6.3, t)),
+            S.lerp(5.2, 4.7, S.invlerp(3.0, 6.3, t))
+          );
+          camera.lookAt(0, 0, 0);
+        } else {
+          camera.position.set(
+            S.lerp(-0.55, -0.15, S.invlerp(6.3, 9.6, t)),
+            S.lerp(0.25, 0.05, S.invlerp(6.3, 9.6, t)),
+            S.lerp(4.4, 3.9, S.invlerp(6.3, 9.6, t))
+          );
+          camera.lookAt(0.15, 0.0, 0);
+        }
+
+        blastLight.position.set(0, 0, 2.0);
+        blastLight.intensity = 6.5;
+        updateSparks(dt, 'blast', 0.95);
+      }
+
+      // -----------------------------------------------------------------------
+      // BEAT 3 (9.6 -> 15.0s): Slow macro push over molten_collision.jpg (Oceans boil • Rock vapor sky)
+      // -----------------------------------------------------------------------
+      else if (t < 15.0) {
+        starfield.visible = false;
+        sparksGroup.visible = true;
+
+        const u = S.invlerp(9.6, 15.0, t);
+        // Clean mid-beat macro reframing at t = 12.4s (rock vapor sky reveal)
+        const isRockVaporBeat = t >= 12.4;
+        const macroZoom = isRockVaporBeat
+          ? S.lerp(1.16, 1.25, S.invlerp(12.4, 15.0, t))
+          : S.lerp(1.03, 1.12, S.invlerp(9.6, 12.4, t));
+        const panX = isRockVaporBeat
+          ? S.lerp(-45, 25, S.invlerp(12.4, 15.0, t))
+          : S.lerp(28, -18, S.invlerp(9.6, 12.4, t));
+        const panY = isRockVaporBeat
+          ? S.lerp(35, -30, S.invlerp(12.4, 15.0, t))
+          : S.lerp(-12, 16, S.invlerp(9.6, 12.4, t));
+
+        drawCoverScaled(
+          bgCtx,
+          moltenImg,
+          moltenImg.naturalWidth || 1344,
+          moltenImg.naturalHeight || 756,
+          macroZoom,
+          panX,
+          panY,
+          1.0
+        );
+
+        // Pulsing thermal magma / rock-vapor atmospheric haze overlay on #bg
+        const pulse = 0.5 + 0.5 * Math.sin(t * 2.6);
+        const haze = bgCtx.createRadialGradient(
+          W * 0.5, H * 0.58, 80,
+          W * 0.5, H * 0.45, W * 0.65
+        );
+        haze.addColorStop(0.0, `rgba(255, 115, 35, ${0.14 + 0.08 * pulse})`);
+        haze.addColorStop(0.55, `rgba(180, 45, 12, ${0.10 + 0.05 * u})`);
+        haze.addColorStop(1.0, 'rgba(6, 4, 10, 0.35)');
+        bgCtx.fillStyle = haze;
+        bgCtx.fillRect(0, 0, W, H);
+
+        // Smooth thermal crossfade entry at 9.6 -> 9.9s
+        if (t < 9.9) {
+          const entryFade = 1.0 - S.smoothstep(9.6, 9.9, t);
+          bgCtx.fillStyle = `rgba(255, 130, 48, ${entryFade * 0.45})`;
+          bgCtx.fillRect(0, 0, W, H);
+        }
+
+        // Smooth thermal fade into Beat 4 magma sphere (14.65 -> 15.0s)
+        if (t > 14.65) {
+          const exitFade = S.smoothstep(14.65, 15.0, t);
+          bgCtx.fillStyle = `rgba(4, 3, 8, ${exitFade * 0.82})`;
+          bgCtx.fillRect(0, 0, W, H);
+        }
+
+        camera.fov = 38;
+        camera.updateProjectionMatrix();
+        camera.position.set(
+          isRockVaporBeat ? -0.25 : 0.15,
+          isRockVaporBeat ? -0.15 : 0.1,
+          5.0
+        );
+        camera.lookAt(0, 0, 0);
+
+        updateSparks(t - 9.6, 'embers', 0.72 * (1.0 - S.smoothstep(14.6, 15.0, t)));
+      }
+
+      // -----------------------------------------------------------------------
+      // BEAT 4 (15.0 -> 21.922s): Pure 3D incandescent 'magma' sphere + swirling molten ejecta belt
+      // -----------------------------------------------------------------------
+      else {
+        magmaGroup.visible = true;
+
+        // Smoky space backdrop on #bg
+        const spaceG = bgCtx.createRadialGradient(W * 0.5, H * 0.5, 60, W * 0.5, H * 0.5, W * 0.68);
+        spaceG.addColorStop(0.0, '#1A0805');
+        spaceG.addColorStop(0.45, '#09050B');
+        spaceG.addColorStop(1.0, '#020308');
+        bgCtx.fillStyle = spaceG;
+        bgCtx.fillRect(0, 0, W, H);
+
+        // Animate smoky nebula sprites behind the 3D magma sphere
+        for (let i = 0; i < smokeSprites.children.length; i++) {
+          const sp = smokeSprites.children[i];
+          const u = sp.userData;
+          const a = u.baseAngle + (t - 15.0) * u.speed;
+          sp.position.set(Math.cos(a) * u.rad, Math.sin(a) * u.rad * 0.55, u.baseZ);
+          sp.material.opacity = 0.34 + 0.12 * Math.sin(t * 0.9 + i);
+        }
+
+        // Rotate incandescent magma sphere & update 2,400-particle swirling ejecta belt
+        magmaPlanet.rotation.y = (t - 15.0) * 0.16;
+        magmaPlanet.rotation.x = 0.12 * Math.sin(t * 0.25);
+        S.updateDebris(debrisRing, t);
+
+        // Subtle heat pulse on magma surface & point light
+        const magmaPulse = 2.25 + 0.32 * Math.sin((t - 15.0) * 2.1);
+        if (magmaPlanet.userData.surf && magmaPlanet.userData.surf.material) {
+          magmaPlanet.userData.surf.material.emissiveIntensity = magmaPulse;
+        }
+        blastLight.position.set(0, 0, 0.5);
+        blastLight.intensity = 5.5 + 1.2 * Math.sin((t - 15.0) * 2.1);
+
+        // Clean camera framing shift at t = 18.4s (every 3-4 seconds)
+        if (t < 18.4) {
+          const u1 = S.easeInOutCubic(S.invlerp(15.0, 18.4, t));
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(
+            S.lerp(0.65, 0.05, u1),
+            S.lerp(1.45, 0.95, u1),
+            S.lerp(6.45, 5.75, u1)
+          );
+          camera.lookAt(0, -0.05, 0);
+        } else {
+          const u2 = S.easeInOutCubic(S.invlerp(18.4, SHOT_DUR, t));
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(
+            S.lerp(-1.55, -0.65, u2),
+            S.lerp(-0.48, 0.32, u2),
+            S.lerp(4.95, 5.35, u2)
+          );
+          camera.lookAt(0.08, 0.02, 0);
+        }
+
+        // Gentle fade-in from Beat 3 at 15.0 -> 15.35s
+        if (t < 15.35) {
+          const fadeIn = 1.0 - S.smoothstep(15.0, 15.35, t);
+          bgCtx.fillStyle = `rgba(4, 3, 8, ${fadeIn * 0.75})`;
+          bgCtx.fillRect(0, 0, W, H);
+        }
+      }
+
+      // Render Three.js WebGL layer (#gl)
+      renderer.render(scene, camera);
+
+      // Render crisp HUD + word-synced captions at y=965 (#hud)
+      const callout = getCallout(t);
+      S.drawHUD(hudCtx, absT, S.BEATS, callout, { accent: '#FF6B2B' });
+    }
+
+    window.film = {
+      ready: false,
+      init,
+      frame,
+    };
+    window.film.init();
+  </script>
+</body>
+</html>

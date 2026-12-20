@@ -1,14 +1,33 @@
 # Video Production & Creative Agent Project
 
-## Primary Video Engine: OpenFilm Trigger Contract
+## Primary Engine: Motion Video Director (`motion-video-director`) & Ultimate Hybrid Style
 
-Whenever a user prompt requests **video creation**, **video editing**, **shorts**, **cinematic cuts**, or **animation**:
-1. **Engine Routing:** Automatically route through **OpenFilm** using the OpenFilm skill and the connected OpenFilm MCP server (`openfilm_scaffold`, `openfilm_look`, `openfilm_render`, `openfilm_open`, `openfilm_get`).
-2. **Project Format:** Use `film.html` and deterministic web scenes implementing `window.film = { frame(t) { ... } }`.
-3. **Interactive Studio:** Offer or trigger `openfilm open` to bring up the browser Studio for live human-in-the-loop trimming, color grading, and override adjustments.
-4. **Output Directory:** All final renders and exports must be directed to `1.final content/`.
+Whenever a user prompt requests **motion graphics**, **video creation**, **video editing**, **shorts**, **animated explainers**, **reels**, or **animation**:
+1. **Primary Engine Routing:** Automatically activate and route through **Motion Video Director** (`motion-video-director`) enforcing the **Ultimate Hybrid Motion Style DNA** (`.agents/rules/ultimate_style_dna.md`).
+2. **The 6-in-1 Hybrid Visual Standard:**
+   - **Cinematic 3D Depth:** Fast cinema primes (f/1.8 bokeh), 4:1+ rim lighting, orbital dollies.
+   - **Vox Archival Collage:** Halftone newsprint, forensic photo cutouts, classified blueprint paper reveals.
+   - **3D Exploded Teardown:** Precision component disassembly, ghosted X-ray shells, schematic callouts.
+   - **Isometric Systems:** 2.5D clean network grids, animated route pathways, and multi-step flows.
+   - **Kurzgesagt Vector Scale:** Vibrant color theory, astronomical/microscopic scale comparisons.
+   - **Kinetic Typography & HUD:** Bold grotesk text cards, transient-synced highlight wipes, digital telemetry.
+3. **Production Pipeline:**
+   - **Preflight:** Run `python scripts/preflight.py` to confirm runtimes (Node, Python, FFmpeg, Playwright/Chromium, Three, GSAP, p5).
+   - **Script & Narration:** Write voiceover with word-level timing using default catchy narrator `en-US-AndrewNeural` (`rate="+4%"`, `pitch="-1Hz"`, crisp modern viral explainer cadence) ensuring all visual beats sync to voice.
+   - **Code-Drawn Animation:** Build scenes in code using Canvas 2D, SVG, Three.js, GSAP, or p5.brush.
+   - **Fast Preview Loop:** Generate contact sheets via `node scripts/preview.mjs <from> <to>` before full renders.
+   - **Sound Design:** 3-layer audio mix (narration + foley/risers + 120 BPM trailer pulse) normalized to platform standards (-14 LUFS).
+   - **Final Renders:** Save all master MP4 exports into `1.final content/`.
+   - **Addictive Storytelling Standard:** Always enforce `.agents/rules/addictive_storytelling_standard.md` on all `9:16` Shorts and `16:9` videos (`Stop → Stay → Feel → Finish → Send`: 0–2s pattern break + info gap + authority credential, Close-Your-Eyes visualizable VO, Layer-3 human meaning, `But / Therefore` beat chaining, Chekhov's Gun payoff, and 1-sentence high-arousal Social Currency).
+   - **2027 Packaging & Format Prerequisites:** Always enforce `.agents/rules/youtube_2027_outlier_prerequisites.md` (runtime sweet spots, statement/first-person/negative/ellipsis titles, zero AI slop, `10am–12pm UTC` upload guidance).
+   - **Thumbnail Design Standard:** Always enforce `.agents/rules/thumbnail_design_standard.md` (with visual references in `.agents/rules/thumbnail_references/` — 3-plane cinema depth, physical/surreal visual metaphors, 2-tone rim light, 0–2 word depth-occluded/top/diegetic typography, zero stacked neon clickbait slabs).
+   - **Cinematic Caption Standard:** Always enforce `.agents/rules/cinematic_caption_standard.md` (crisp white `#F8FAFC` `600 28px Jost` clauses on slim `50px` obsidian scrim at `y=988`, exact `WordBoundary` clause sync, zero cartoon word-pop/colored karaoke pills).
+   - **Sound Design & SFX Standard:** Always enforce `.agents/rules/sound_design_sfx_standard.md` (VO-first gain staging, filtered acoustic/physical SFX capped `-12` to `-18 dB` below VO with speech ducking, exact frame-synced foley, `-14.0 LUFS` master).
+   - **Deep Voice (`hollywood_belly_voice`) Standard:** Whenever the user says **"deep voice"** (or "Hollywood Belly Voice"), use `.agents/rules/hollywood_voice_style.md` (`voices/hollywood_belly_voice/` via `narrator_voice.py` / `k2-fsa/OmniVoice`, `93.6 Hz` chest-resonant baritone, `144 WPM`, `500 ms` punchline pauses) for deep cinematic narration.
 
-For legacy/hybrid projects already initialized with HyperFrames, maintain backwards compatibility:
+### Integrated Sub-Engines & Backwards Compatibility
+- **OpenFilm:** Retained for web-based `film.html` scenes and live browser Studio color-grading / trimming (`openfilm open`).
+- **HyperFrames:** Retained for HTML/CSS/GSAP compositions registered via `window.__timelines`.
 
 # HyperFrames Composition Project
 

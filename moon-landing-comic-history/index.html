@@ -1,0 +1,657 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'FellSC'; src: url(fonts/IMFeENsc28P.ttf); font-display: block; }
+@font-face { font-family: 'Fell'; src: url(fonts/IMFeENrm28P.ttf); font-display: block; }
+@font-face { font-family: 'FellIt'; src: url(fonts/IMFeENit28P.ttf); font-display: block; }
+@font-face { font-family: 'Lilita'; src: url(fonts/LilitaOne-Regular.ttf); font-display: block; }
+@font-face { font-family: 'OldStd'; src: url(fonts/OldStandard-Regular.ttf); font-display: block; }
+@font-face { font-family: 'OldStdB'; src: url(fonts/OldStandard-Bold.ttf); font-display: block; }
+@font-face { font-family: 'OldStdIt'; src: url(fonts/OldStandard-Italic.ttf); font-display: block; }
+html, body { margin: 0; background: #1d1a17; }
+canvas { display: block; }
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// One Giant Paper Leap — 9:16 vertical Comic History Cartoon (English Edition)
+const W = 1080, H = 1920, DUR = 48;
+const QS = new URLSearchParams(location.search), FROM = +(QS.get('from') || 0), TO = +(QS.get('to') || DUR);
+window.DUR = TO - FROM;
+const cv = document.getElementById('c'), MAIN = cv.getContext('2d');
+let ctx = MAIN;
+
+const C = {
+  paper: '#F1E8D2', ink: '#2B2219',
+  usa: '#6E93D6', usaPatch: '#5A80CC',
+  ussr: '#C8463A', ussrPatch: '#B53B30',
+  slate: '#5D6672', darkBg: '#3A3F47',
+  sea: '#A6CCD3', moon: '#D8D1BE', moonDark: '#B9B09A',
+  brass: '#D9B158', caption: '#F5E9C4', table: '#7B6A57',
+  sand: '#E2B85A', sage: '#8DB56F'
+};
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
+const EASE = {
+  lin: u => u,
+  io: u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
+  o: u => 1 - Math.pow(1 - u, 3),
+  i: u => u * u * u,
+  back: u => { const c = 1.7; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); },
+  el: u => u >= 1 ? 1 : 1 - Math.exp(-5.5 * u) * Math.cos(u * Math.PI * 3.1),
+};
+function K(t, keys) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    const [t1, v1, e] = keys[i];
+    if (t <= t1) {
+      const [t0, v0] = keys[i - 1], u = EASE[e || 'io'](clamp((t - t0) / Math.max(t1 - t0, 1e-6), 0, 1));
+      return Array.isArray(v0) ? v0.map((a, j) => lerp(a, v1[j], u)) : lerp(v0, v1, u);
+    }
+  }
+  return keys[keys.length - 1][1];
+}
+const wob = (t, t0, amp, f = 5, d = 7) => t < t0 ? 0 : amp * Math.exp(-(t - t0) * d) * Math.sin(2 * Math.PI * f * (t - t0));
+const hop = (t, t0, t1, h) => t > t0 && t < t1 ? -h * Math.sin(Math.PI * (t - t0) / (t1 - t0)) : 0;
+const popIn = (t, t0, d = 0.17) => t < t0 ? 0 : t - t0 < d ? EASE.el((t - t0) / d) : 1;
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const twos = t => Math.floor(t * 12 + 1e-6) / 12;
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
+
+// ---------------------------------------------------------------- timeline & English-only subtitles
+const T = {
+  p1in: 1.5,
+  sputnik: 5.8,
+  gagarin: 9.2,
+  p3in: 12.2,
+  snip1: 14.0, snip2: 14.6, snip3: 15.2,
+  pledge: 16.5,
+  p4in: 19.2,
+  p5in: 25.2,
+  stage1: 27.2, stage2: 29.0, stage3: 30.8,
+  p6in: 33.2,
+  alarm: 35.4,
+  touchdown: 38.8,
+  pin: 40.6,
+  back0: 42.6, back1: 44.0, title: 44.2,
+};
+
+const SUBS = [
+  [0.5, 6.9, "1957: The Space Race was a Cold War turf war."],
+  [7.1, 13.9, "The USSR slapped Sputnik into orbit first, then Gagarin in 1961."],
+  [14.1, 20.1, "America grabbed the scissors: the Moon by 1969."],
+  [20.3, 26.3, "Tragedy struck first: Apollo 1 was lost on the launch pad."],
+  [26.6, 33.7, "NASA stacked a skyscraper of fuel, shedding stages in orbit."],
+  [34.0, 41.0, "July 20, 1969: 1202 alarms blared with 25 seconds of fuel left."],
+  [41.3, 45.8, "Touchdown on the Sea of Tranquility. One giant paper leap."],
+];
+window.SUBS = SUBS;
+const VO = [['v1', 0.5], ['v2', 7.1], ['v3', 14.1], ['v4', 20.3], ['v5', 26.6], ['v6', 34.0], ['v7', 41.3]];
+
+// ---------------------------------------------------------------- sound events
+const EV = [];
+for (const [id, t] of VO) EV.push({ t, type: 'vo', id });
+EV.push(
+  { t: 1.2, type: 'page_slide', dur: 0.7, pan: 0 },
+  { t: 5.0, type: 'hop', pan: -0.4 },
+  { t: T.sputnik, type: 'slap', size: 1.0, pan: -0.2 },
+  { t: T.sputnik + 0.15, type: 'hat_pop', pan: 0.4 },
+  { t: T.gagarin, type: 'slap', size: 0.9, pan: 0.2 },
+  { t: T.p3in - 0.3, type: 'page_slide', dur: 0.5, pan: 0 },
+  { t: T.snip1, type: 'snip', pan: -0.2 },
+  { t: T.snip2, type: 'snip', pan: 0.0 },
+  { t: T.snip3, type: 'snip', pan: 0.2 },
+  { t: T.pledge, type: 'slap', size: 1.1, pan: 0 },
+  { t: T.p4in - 0.3, type: 'page_slide', dur: 0.6, pan: 0 },
+  { t: T.p5in - 0.3, type: 'page_slide', dur: 0.6, pan: 0 },
+  { t: T.stage1, type: 'rip', dur: 0.35, pan: -0.2 },
+  { t: T.stage2, type: 'rip', dur: 0.35, pan: 0.1 },
+  { t: T.stage3, type: 'rip', dur: 0.35, pan: 0.3 },
+  { t: T.p6in - 0.3, type: 'page_slide', dur: 0.5, pan: 0 },
+  { t: T.alarm, type: 'alarm', pan: 0 },
+  { t: T.alarm + 1.1, type: 'alarm', pan: 0 },
+  { t: T.alarm + 2.2, type: 'alarm', pan: 0 },
+  { t: T.touchdown, type: 'slap', size: 1.5, pan: 0 },
+  { t: T.pin, type: 'pin', pan: 0 },
+  { t: T.back0, type: 'page_slide', dur: 1.1, pan: 0 },
+  { t: T.title, type: 'stamp', pan: 0 }
+);
+window.EV = EV;
+
+// ---------------------------------------------------------------- load puppet parts
+const PARTS = { usa: {}, ussr: {} };
+window.READY = false;
+async function loadParts() {
+  const idx = await (await fetch('parts/index.json')).json();
+  const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = src; });
+  for (const side of ['usa', 'ussr']) {
+    for (const p of idx[side].parts) {
+      PARTS[side][p.id] = await loadImg(`parts/${side}_${p.id}.png`);
+    }
+  }
+  await document.fonts.ready;
+  window.READY = true;
+}
+window.__ready = loadParts();
+
+// ---------------------------------------------------------------- procedural paper texture
+const PAPER_TEX = (() => {
+  const c = mkCanvas(512, 512), g = c.getContext('2d'), r = rng(1969);
+  g.fillStyle = C.paper; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 4500; i++) {
+    g.fillStyle = r() > 0.5 ? 'rgba(43,34,25,0.035)' : 'rgba(255,250,238,0.05)';
+    g.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2);
+  }
+  g.strokeStyle = 'rgba(123,106,87,0.06)'; g.lineWidth = 1;
+  for (let i = 0; i < 160; i++) {
+    const x = r() * 512, y = r() * 512, a = r() * Math.PI * 2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.stroke();
+  }
+  return c;
+})();
+
+function fillPaper(w, h, dark = false) {
+  const pat = ctx.createPattern(PAPER_TEX, 'repeat');
+  ctx.fillStyle = dark ? C.darkBg : C.paper;
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.globalAlpha = dark ? 0.25 : 0.65;
+  ctx.fillStyle = pat;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- typography helpers (OldStd lining numbers)
+function drawMixedText(text, x, y, font, numFont, color, align = 'center') {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.textBaseline = 'middle';
+  const tokens = text.split(/(\d[\d.,]*)/);
+  let totalW = 0;
+  const widths = tokens.map(tok => {
+    const isNum = /^\d/.test(tok);
+    ctx.font = isNum ? numFont : font;
+    const w = ctx.measureText(tok).width;
+    totalW += w;
+    return w;
+  });
+  let cx = align === 'center' ? x - totalW / 2 : align === 'right' ? x - totalW : x;
+  tokens.forEach((tok, i) => {
+    const isNum = /^\d/.test(tok);
+    ctx.font = isNum ? numFont : font;
+    ctx.textAlign = 'left';
+    ctx.fillText(tok, cx, y);
+    cx += widths[i];
+  });
+  ctx.restore();
+}
+
+function drawYearTag(year, x, y, dark = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = dark ? '#2D3138' : C.caption;
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 3;
+  ctx.shadowColor = 'rgba(43,34,25,0.28)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 4;
+  ctx.fillRect(0, 0, 146, 56);
+  ctx.shadowColor = 'transparent';
+  ctx.strokeRect(0, 0, 146, 56);
+  ctx.fillStyle = dark ? '#E8E2D0' : C.ink;
+  ctx.font = 'bold 34px OldStdB';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(year, 73, 27);
+  ctx.beginPath(); ctx.moveTo(18, 46); ctx.lineTo(128, 46);
+  ctx.strokeStyle = dark ? 'rgba(232,226,208,0.4)' : 'rgba(43,34,25,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+}
+
+function drawBubble(text, x, y, tailX, tailY, shout = false) {
+  ctx.save();
+  ctx.font = '32px Lilita';
+  const tw = ctx.measureText(text).width + 52, th = 68;
+  const bx = clamp(x - tw / 2, 24, 1080 - tw - 24), by = clamp(y - th / 2, 24, 1500);
+  ctx.shadowColor = 'rgba(43,34,25,0.28)'; ctx.shadowBlur = 8; ctx.shadowOffsetX = 4; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = shout ? '#FFF3D6' : '#FFFFFF';
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 4;
+  ctx.beginPath();
+  if (shout) {
+    const cx = bx + tw / 2, cy = by + th / 2, rx = tw / 2 + 12, ry = th / 2 + 10;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2, rad = i % 2 === 0 ? 1.06 : 0.88;
+      const px = cx + Math.cos(a) * rx * rad, py = cy + Math.sin(a) * ry * rad;
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  } else {
+    ctx.roundRect(bx, by, tw, th, 20);
+  }
+  ctx.fill(); ctx.shadowColor = 'transparent'; ctx.stroke();
+  // tail
+  ctx.beginPath();
+  ctx.moveTo(bx + tw * 0.45, by + th - 2);
+  ctx.lineTo(tailX, tailY);
+  ctx.lineTo(bx + tw * 0.62, by + th - 2);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  drawMixedText(text, bx + tw / 2, by + th / 2 + 1, '32px Lilita', 'bold 30px OldStdB', shout ? C.ussr : C.ink);
+  ctx.restore();
+}
+
+function drawPatch(x, y, w, h, color, label, heightPx = 3, angle = 0, torn = false) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(angle);
+  ctx.shadowColor = 'rgba(28,20,14,0.36)';
+  ctx.shadowBlur = heightPx * 0.65;
+  ctx.shadowOffsetX = heightPx * 0.6;
+  ctx.shadowOffsetY = heightPx;
+  ctx.fillStyle = C.paper;
+  ctx.beginPath();
+  if (torn) {
+    ctx.moveTo(-w / 2, -h / 2);
+    for (let i = 0; i <= 8; i++) ctx.lineTo(-w / 2 + (w * i / 8), -h / 2 + (i % 2 ? 6 : -4));
+    ctx.lineTo(w / 2, h / 2); ctx.lineTo(-w / 2, h / 2); ctx.closePath();
+  } else {
+    ctx.rect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10);
+  }
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = color;
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.strokeStyle = 'rgba(241,232,210,0.75)'; ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
+  ctx.strokeRect(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16);
+  ctx.setLineDash([]);
+  if (label) drawMixedText(label, 0, 0, '26px Lilita', 'bold 25px OldStdB', '#F8F3E6');
+  ctx.restore();
+}
+
+function drawPin(x, y, label, dropProg = 1) {
+  const s = popIn(dropProg, 0, 1);
+  if (s <= 0) return;
+  const dy = (1 - clamp(dropProg, 0, 1)) * -120;
+  ctx.save();
+  ctx.translate(x, y + dy);
+  ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetX = 6; ctx.shadowOffsetY = 10;
+  // pin needle
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -48); ctx.stroke();
+  // brass head
+  ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(0, -56, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.shadowColor = 'transparent';
+  // label tag
+  if (label) {
+    ctx.fillStyle = C.caption; ctx.strokeStyle = C.ink; ctx.lineWidth = 3;
+    ctx.fillRect(-155, -108, 310, 38); ctx.strokeRect(-155, -108, 310, 38);
+    drawMixedText(label, 0, -89, '20px FellSC', 'bold 19px OldStdB', C.ink);
+  }
+  ctx.restore();
+}
+
+function drawScissors(x, y, angle, open = 0.35) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(angle);
+  ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 10; ctx.shadowOffsetX = 8; ctx.shadowOffsetY = 12;
+  for (const s of [-1, 1]) {
+    ctx.save(); ctx.rotate(s * open);
+    ctx.fillStyle = '#B8BEC4'; ctx.strokeStyle = C.ink; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-10, -6); ctx.lineTo(82, -2); ctx.lineTo(86, 4); ctx.lineTo(-10, 6); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.ussr;
+    ctx.beginPath(); ctx.arc(-34, s * 16, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- paper puppet renderer
+function drawPart(im, x, y, scale, rot = 0, ax = 0.5, ay = 0.5, flip = false) {
+  if (!im) return;
+  ctx.save();
+  ctx.translate(x, y);
+  if (flip) ctx.scale(-1, 1);
+  ctx.rotate(rot);
+  const w = im.width * scale, h = im.height * scale;
+  ctx.drawImage(im, -w * ax, -h * ay, w, h);
+  ctx.restore();
+}
+
+function drawPuppet(side, x, y, sc = 0.42, opts = {}) {
+  if (!window.READY) return;
+  const P = PARTS[side];
+  const { head = 'neutral', helmet = false, hatPop = 0, armL = 0.2, armR = -0.2, legL = 0, legR = 0, flip = false, lean = 0 } = opts;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(lean);
+  ctx.shadowColor = 'rgba(25,18,12,0.32)'; ctx.shadowBlur = 12; ctx.shadowOffsetX = 8; ctx.shadowOffsetY = 14;
+  if (side === 'usa') {
+    const headId = { neutral: 1, shout: 3, shock: 4, happy: 2 }[head] || 1;
+    drawPart(P[8], -28 * sc, 90 * sc, sc * 0.52, legL, 0.5, 0.15, flip);
+    drawPart(P[9], 28 * sc, 90 * sc, sc * 0.52, legR, 0.5, 0.15, flip);
+    drawPart(P[13], -70 * sc, -40 * sc, sc * 0.48, armL, 0.5, 0.15, flip);
+    drawPart(P[11], 70 * sc, -40 * sc, sc * 0.48, armR, 0.5, 0.15, flip);
+    drawPart(P[7], 0, 10 * sc, sc * 0.55, 0, 0.5, 0.5, flip);
+    drawPart(P[headId], 0, -135 * sc, sc * 0.62, 0, 0.5, 0.78, flip);
+    if (helmet) drawPart(P[0], 0, (-150 - hatPop) * sc, sc * 0.68, hatPop * 0.008, 0.5, 0.55, flip);
+  } else {
+    const headId = { neutral: 0, smug: 1, shout: 2, shock: 3 }[head] || 0;
+    drawPart(P[8], -28 * sc, 88 * sc, sc * 0.52, legL, 0.5, 0.15, flip);
+    drawPart(P[9], 28 * sc, 88 * sc, sc * 0.52, legR, 0.5, 0.15, flip);
+    drawPart(P[5], -65 * sc, -35 * sc, sc * 0.48, armL, 0.5, 0.12, flip);
+    drawPart(P[6], 65 * sc, -35 * sc, sc * 0.48, armR, 0.5, 0.12, flip);
+    drawPart(P[7], 0, 10 * sc, sc * 0.55, 0, 0.5, 0.5, flip);
+    drawPart(P[headId], 0, -130 * sc, sc * 0.62, 0, 0.5, 0.78, flip);
+    if (helmet) drawPart(P[4], 0, (-148 - hatPop) * sc, sc * 0.66, hatPop * 0.008, 0.5, 0.55, flip);
+  }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- engraved map backdrops
+function drawEngravedEarth(w, h) {
+  fillPaper(w, h);
+  // dashed graticule
+  ctx.save();
+  ctx.strokeStyle = 'rgba(43,34,25,0.16)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 8]);
+  for (let x = 120; x < w; x += 180) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  for (let y = 140; y < h; y += 180) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // curved Earth horizon at bottom
+  const ex = w * 0.5, ey = h * 1.18, er = h * 0.62;
+  for (let r = 6; r >= 1; r--) {
+    ctx.beginPath(); ctx.arc(ex, ey, er + r * 14, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.strokeStyle = `rgba(43,34,25,${0.22 - r * 0.028})`; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(ex, ey, er, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.fillStyle = C.sea; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.stroke();
+  // stylized continents
+  ctx.fillStyle = C.sage;
+  ctx.beginPath(); ctx.ellipse(w * 0.28, h * 0.72, 130, 65, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.sand;
+  ctx.beginPath(); ctx.ellipse(w * 0.72, h * 0.70, 145, 70, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // orbital arc
+  ctx.setLineDash([12, 10]); ctx.strokeStyle = 'rgba(43,34,25,0.45)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(ex, ey, er + 290, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+  ctx.setLineDash([]);
+  drawMixedText('LOW EARTH ORBIT', w * 0.5, h * 0.34, '24px FellSC', '22px OldStd', 'rgba(43,34,25,0.55)');
+  ctx.restore();
+}
+
+function drawEngravedMoon(w, h) {
+  fillPaper(w, h);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(43,34,25,0.16)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 8]);
+  for (let x = 120; x < w; x += 180) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  for (let y = 140; y < h; y += 180) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // Lunar surface floor
+  ctx.fillStyle = C.moon; ctx.strokeStyle = C.ink; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, h * 0.58);
+  ctx.quadraticCurveTo(w * 0.5, h * 0.52, w, h * 0.58);
+  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  // Engraved craters
+  for (const [cx, cy, rx, ry] of [[240, h * 0.71, 95, 28], [780, h * 0.69, 120, 32], [530, h * 0.78, 160, 42]]) {
+    ctx.fillStyle = C.moonDark; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  drawMixedText('SEA OF TRANQUILITY', w * 0.5, h * 0.64, '26px FellSC', '24px OldStd', C.ink);
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- 6 comic panels (1080x1920 each, arranged on a 2x3 comic page)
+const PW = 1080, PH = 1920, GUT = 54;
+const PANELS = [
+  { x: 0, y: 0, w: PW, h: PH, fn: renderPanel1 },
+  { x: PW + GUT, y: 0, w: PW, h: PH, fn: renderPanel2 },
+  { x: 0, y: PH + GUT, w: PW, h: PH, fn: renderPanel3 },
+  { x: PW + GUT, y: PH + GUT, w: PW, h: PH, fn: renderPanel4 },
+  { x: 0, y: (PH + GUT) * 2, w: PW, h: PH, fn: renderPanel5 },
+  { x: PW + GUT, y: (PH + GUT) * 2, w: PW, h: PH, fn: renderPanel6 },
+];
+const PCVS = PANELS.map(p => mkCanvas(p.w, p.h));
+
+function renderPanel1(t) {
+  drawEngravedEarth(PW, PH);
+  drawYearTag('1957', 48, 56);
+  const tt = twos(t);
+  const ux = K(tt, [[0, -160], [3.6, -160], [5.2, 340, 'back'], [12, 340]]);
+  const uy = PH * 0.58 + hop(tt, 3.6, 4.4, 90) + hop(tt, 4.4, 5.2, 90);
+  const ax = K(tt, [[0, 760], [12, 760]]);
+  const hatPop = t > T.sputnik ? Math.max(0, 180 * Math.sin(clamp((t - T.sputnik) / 0.7, 0, 1) * Math.PI)) : 0;
+
+  // Sputnik patch
+  if (t >= T.sputnik - 0.8) {
+    const h = t < T.sputnik ? 38 : 4;
+    const py = K(t, [[T.sputnik - 0.8, 220], [T.sputnik, 520, 'i'], [12, 520]]);
+    drawPatch(380, py, 270, 120, C.ussrPatch, 'SPUTNIK 1957', h, -0.06);
+  }
+  // Gagarin patch
+  if (t >= T.gagarin - 0.7) {
+    const h = t < T.gagarin ? 38 : 4;
+    const py = K(t, [[T.gagarin - 0.7, 260], [T.gagarin, 670, 'i'], [12, 670]]);
+    drawPatch(670, py, 290, 120, C.ussrPatch, 'VOSTOK 1961', h, 0.05);
+  }
+
+  drawPuppet('ussr', ux, uy, 0.55, {
+    head: t > T.sputnik ? 'smug' : 'neutral', helmet: true,
+    armR: t > T.sputnik - 0.9 && t < T.sputnik + 0.4 ? -1.4 : -0.3
+  });
+  drawPuppet('usa', ax, PH * 0.59, 0.55, {
+    head: t > T.sputnik ? 'shock' : 'neutral', helmet: true, hatPop,
+    armL: t > T.sputnik ? 1.1 : 0.2, armR: t > T.sputnik ? -1.1 : -0.2
+  });
+  if (t > T.gagarin + 0.3 && t < 12.0) drawBubble('BEAT THAT!', 370, 820, 350, 960, true);
+}
+
+function renderPanel2(t) {
+  // Panel 2 is seen only in the full-page pull-back (covered by Panel 1's extended arc, so keep clean)
+  drawEngravedEarth(PW, PH);
+  drawYearTag('1961', 48, 56);
+  drawPatch(PW * 0.5, PH * 0.44, 340, 140, C.ussrPatch, 'FIRST HUMAN', 4, -0.04);
+  drawPuppet('ussr', PW * 0.5, PH * 0.62, 0.55, { head: 'smug', helmet: true, armR: -1.2 });
+}
+
+function renderPanel3(t) {
+  drawEngravedEarth(PW, PH);
+  drawYearTag('1961', 48, 56);
+  // Dotted cut line toward Moon cutout
+  ctx.save();
+  ctx.fillStyle = C.moon; ctx.strokeStyle = C.ink; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(PW * 0.72, 420, 135, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  drawMixedText('THE MOON', PW * 0.72, 420, '26px Lilita', '24px OldStdB', C.ink);
+  ctx.setLineDash([14, 12]); ctx.strokeStyle = C.ussr; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(240, 980); ctx.quadraticCurveTo(460, 680, 680, 520); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  const scP = clamp((t - T.snip1) / 1.8, 0, 1);
+  if (t >= T.snip1 - 0.4 && t < T.pledge) {
+    const sx = lerp(240, 680, scP), sy = lerp(980, 520, scP);
+    drawScissors(sx, sy, -0.7, 0.15 + 0.25 * Math.abs(Math.sin(t * 9)));
+  }
+  if (t >= T.pledge - 0.6) {
+    const h = t < T.pledge ? 40 : 4;
+    const py = K(t, [[T.pledge - 0.6, 220], [T.pledge, 560, 'i'], [20, 560]]);
+    drawPatch(PW * 0.52, py, 360, 130, C.usaPatch, "MOON BY '69!", h, -0.03);
+  }
+  const tt = twos(t);
+  drawPuppet('usa', 340, PH * 0.60, 0.56, {
+    head: t >= T.pledge ? 'shout' : 'neutral', helmet: true,
+    armR: t >= T.pledge ? -1.4 : -0.6
+  });
+  if (t >= T.pledge + 0.2 && t < 19.0) drawBubble("WE CHOOSE THE MOON!", 520, 810, 380, 950, true);
+}
+
+function renderPanel4(t) {
+  // Serious dark panel: Apollo 1 (1967) — zero slapstick, desaturated
+  fillPaper(PW, PH, true);
+  drawYearTag('1967', 48, 56, true);
+  ctx.save();
+  ctx.fillStyle = 'rgba(241,232,210,0.08)';
+  ctx.beginPath(); ctx.arc(PW * 0.5, PH * 0.48, 280, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  drawPatch(PW * 0.5, PH * 0.48, 420, 160, '#4B5058', 'APOLLO 1', 4, -0.02, true);
+  drawMixedText('JAN 27, 1967  ·  CAPE KENNEDY', PW * 0.5, PH * 0.60, '24px FellSC', '23px OldStd', '#C8C0AE');
+}
+
+function renderPanel5(t) {
+  fillPaper(PW, PH);
+  drawYearTag('1968–69', 48, 56);
+  // Cislunar trajectory arc
+  ctx.save();
+  ctx.setLineDash([10, 10]); ctx.strokeStyle = 'rgba(43,34,25,0.4)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(220, 1380); ctx.quadraticCurveTo(540, 820, 820, 380); ctx.stroke();
+  ctx.setLineDash([]);
+  drawMixedText('VAN ALLEN RADIATION BELT', 540, 740, '22px FellSC', '21px OldStd', 'rgba(43,34,25,0.6)');
+  ctx.restore();
+  // Layer on layer Saturn V paper stack
+  const s1Off = t > T.stage1 ? (t - T.stage1) * 180 : 0;
+  const s2Off = t > T.stage2 ? (t - T.stage2) * 180 : 0;
+  const s3Off = t > T.stage3 ? (t - T.stage3) * 180 : 0;
+  drawPatch(320 - s1Off, 1180 + s1Off * 0.6, 200, 90, C.slate, 'STAGE I', 4, -0.2, t > T.stage1);
+  drawPatch(460 - s2Off, 940 + s2Off * 0.5, 190, 85, C.usa, 'STAGE II', 4, -0.2, t > T.stage2);
+  drawPatch(610 - s3Off, 700 + s3Off * 0.4, 180, 80, C.usaPatch, 'STAGE III', 4, -0.2, t > T.stage3);
+  const tt = twos(t);
+  const rx = K(tt, [[25.2, 260], [32.8, 760, 'io']]), ry = K(tt, [[25.2, 1140], [32.8, 440, 'io']]);
+  drawPuppet('usa', rx, ry, 0.44, { head: 'happy', helmet: true, armR: -1.1 });
+}
+
+function renderPanel6(t) {
+  drawEngravedMoon(PW, PH);
+  drawYearTag('1969', 48, 56);
+  const hover = t < T.touchdown;
+  const landY = K(t, [[T.p6in, 440], [T.alarm, 580], [T.touchdown - 0.15, 760], [T.touchdown, 940, 'i'], [48, 940]]);
+  const hShadow = hover ? 38 : 3;
+  // Eagle Lunar Module paper cutout
+  drawPatch(540, landY, 260, 150, C.brass, 'EAGLE LM-5', hShadow, hover ? Math.sin(t * 14) * 0.03 : 0);
+  if (t >= T.alarm && t < T.touchdown) {
+    drawBubble('ALARM 1202! 25 SEC FUEL!', 540, landY - 170, 540, landY - 80, true);
+  }
+  const tt = twos(t);
+  if (t >= T.touchdown) {
+    drawPuppet('usa', 340, PH * 0.57 + hop(tt, T.touchdown, T.touchdown + 0.5, 60), 0.55, {
+      head: 'happy', helmet: true, armR: -1.4
+    });
+  }
+  if (t >= T.pin) {
+    const p = clamp((t - T.pin) / 0.55, 0, 1);
+    drawPin(805, 960, 'TRANQUILITY BASE · 1969', p);
+  }
+}
+
+// ---------------------------------------------------------------- camera & page composition
+function getCam(t) {
+  const fullW = PW * 2 + GUT, fullH = PH * 3 + GUT * 2;
+  const fullScale = Math.min((W - 80) / fullW, (H - 300) / fullH);
+  const cxFull = fullW / 2, cyFull = fullH / 2 - 220;
+
+  const pCenter = i => [PANELS[i].x + PW / 2, PANELS[i].y + PH / 2];
+  let cx, cy, sc;
+  if (t < T.p1in) {
+    const u = EASE.io(clamp(t / T.p1in, 0, 1));
+    const [px, py] = pCenter(0);
+    cx = lerp(cxFull, px, u); cy = lerp(cyFull, py, u); sc = lerp(fullScale, 1.0, u);
+  } else if (t < T.p3in - 0.5) {
+    [cx, cy] = pCenter(0); sc = 1.0 + 0.03 * clamp((t - T.p1in) / 10, 0, 1);
+  } else if (t < T.p3in) {
+    const u = EASE.io((t - (T.p3in - 0.5)) / 0.5);
+    const [x0, y0] = pCenter(0), [x1, y1] = pCenter(2);
+    cx = lerp(x0, x1, u); cy = lerp(y0, y1, u); sc = 1.0;
+  } else if (t < T.p4in - 0.5) {
+    [cx, cy] = pCenter(2); sc = 1.0;
+  } else if (t < T.p4in) {
+    const u = EASE.io((t - (T.p4in - 0.5)) / 0.5);
+    const [x0, y0] = pCenter(2), [x1, y1] = pCenter(3);
+    cx = lerp(x0, x1, u); cy = lerp(y0, y1, u); sc = 1.0;
+  } else if (t < T.p5in - 0.5) {
+    [cx, cy] = pCenter(3); sc = 1.04;
+  } else if (t < T.p5in) {
+    const u = EASE.io((t - (T.p5in - 0.5)) / 0.5);
+    const [x0, y0] = pCenter(3), [x1, y1] = pCenter(4);
+    cx = lerp(x0, x1, u); cy = lerp(y0, y1, u); sc = lerp(1.04, 1.0, u);
+  } else if (t < T.p6in - 0.5) {
+    [cx, cy] = pCenter(4); sc = 1.0;
+  } else if (t < T.p6in) {
+    const u = EASE.io((t - (T.p6in - 0.5)) / 0.5);
+    const [x0, y0] = pCenter(4), [x1, y1] = pCenter(5);
+    cx = lerp(x0, x1, u); cy = lerp(y0, y1, u); sc = 1.0;
+  } else if (t < T.back0) {
+    [cx, cy] = pCenter(5); sc = 1.0;
+  } else {
+    const u = EASE.io(clamp((t - T.back0) / (T.back1 - T.back0), 0, 1));
+    const [x0, y0] = pCenter(5);
+    cx = lerp(x0, cxFull, u); cy = lerp(y0, cyFull, u); sc = lerp(1.0, fullScale, u);
+  }
+  const shake = wob(t, T.sputnik, 14) + wob(t, T.pledge, 12) + wob(t, T.touchdown, 24);
+  return { cx: cx + shake * 0.6, cy: cy + shake, sc };
+}
+
+function drawCaption(t) {
+  const cue = SUBS.find(([a, b]) => t >= a && t <= b);
+  if (!cue) return;
+  const text = cue[2];
+  ctx.save();
+  ctx.font = '32px Fell';
+  const maxW = W - 120;
+  // simple word wrap into max 2 clean lines for 9:16
+  const words = text.split(' ');
+  const lines = [''];
+  for (const w of words) {
+    const test = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW - 56 && lines.length < 2) lines.push(w);
+    else lines[lines.length - 1] = test;
+  }
+  const bw = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 64);
+  const bh = lines.length * 44 + 28;
+  const bx = (W - bw) / 2, by = H - bh - 120;
+  ctx.shadowColor = 'rgba(25,18,12,0.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = C.caption; ctx.strokeStyle = C.ink; ctx.lineWidth = 4;
+  ctx.fillRect(bx, by, bw, bh); ctx.shadowColor = 'transparent'; ctx.strokeRect(bx, by, bw, bh);
+  lines.forEach((l, i) => drawMixedText(l, W / 2, by + 34 + i * 44, '32px Fell', '30px OldStd', C.ink));
+  ctx.restore();
+}
+
+function render(tLocal) {
+  const t = FROM + tLocal;
+  // render each panel canvas
+  PANELS.forEach((p, i) => {
+    ctx = PCVS[i].getContext('2d');
+    ctx.clearRect(0, 0, p.w, p.h);
+    p.fn(t);
+  });
+  ctx = MAIN;
+  ctx.fillStyle = C.table; ctx.fillRect(0, 0, W, H);
+  const cam = getCam(t);
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(cam.sc, cam.sc);
+  ctx.translate(-cam.cx, -cam.cy);
+  // cream page sheet behind panels
+  ctx.fillStyle = C.paper;
+  ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 16;
+  ctx.fillRect(-30, -30, PW * 2 + GUT + 60, PH * 3 + GUT * 2 + 60);
+  ctx.shadowColor = 'transparent';
+  PANELS.forEach((p, i) => {
+    ctx.drawImage(PCVS[i], p.x, p.y);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 8;
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+  });
+  ctx.restore();
+
+  // Final English title card stamp
+  if (t >= T.title) {
+    const s = popIn(t, T.title, 0.25);
+    ctx.save();
+    ctx.translate(W / 2, 130); ctx.scale(s, s);
+    ctx.fillStyle = C.caption; ctx.strokeStyle = C.ink; ctx.lineWidth = 5;
+    ctx.shadowColor = 'rgba(0,0,0,0.38)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 8;
+    ctx.fillRect(-430, -70, 860, 140); ctx.shadowColor = 'transparent'; ctx.strokeRect(-430, -70, 860, 140);
+    drawMixedText('ONE GIANT PAPER LEAP', 0, -18, '42px Lilita', '40px OldStdB', C.ink);
+    drawMixedText('THE MOON LANDING · 1957–1969', 0, 32, '24px FellSC', 'bold 23px OldStdB', C.ussr);
+    ctx.restore();
+  }
+  drawCaption(t);
+}
+
+window.render = render;
+window.TEXTS = () => SUBS.map(([a, b, text]) => ({ t: (a + b) / 2, text }));
+render(0);
+</script>
+</body></html>

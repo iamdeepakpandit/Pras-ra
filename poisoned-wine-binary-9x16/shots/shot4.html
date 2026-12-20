@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #181B3E; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createCrimsonKing3D, createAriaAlchemist3D, createGuard3D, createPalaceHall3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 22.726;
+    const { clamp, lerp, easeInOut, easeOutCubic, isTalking, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x181B3E);
+
+    const hall = createPalaceHall3D();
+    scene.add(hall.group);
+
+    const king = createCrimsonKing3D();
+    scene.add(king.root);
+
+    const guard = createGuard3D();
+    scene.add(guard.root);
+
+    const aria = createAriaAlchemist3D();
+    scene.add(aria.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 3.1) > 2.95;
+
+        if (t < 4.00) {
+          // POV 1: King & Guard roaring with laughter at Aria's "impossible" claim!
+          aria.root.visible = false;
+          king.root.visible = true;
+          king.root.position.set(-0.32, 0, -0.45);
+          king.root.rotation.set(0, 0.15, 0);
+          guard.root.visible = true;
+          guard.root.position.set(1.05, 0, -0.35);
+          guard.root.rotation.set(0, -0.25, 0);
+
+          king.pose({ t, talk, blink: false, mood: 'laugh' });
+          guard.pose({ t, blink: false, holdGoblet: false });
+
+          const p = easeOutCubic(t / 4.00);
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(0.15, 0.30, p), 1.92, lerp(2.95, 2.65, p));
+          camera.lookAt(0.25, 1.72, -0.40);
+        } else {
+          // POV 2: Close-up Aria smiling confidently and turning toward the cellar door
+          king.root.visible = false;
+          guard.root.visible = false;
+          aria.root.visible = true;
+          const lt = t - 4.00;
+          const p = easeInOut(lt / 2.81);
+          aria.root.position.set(0, 0, lerp(0, -1.2, p));
+          aria.root.rotation.set(0, lerp(0.15, 2.75, easeInOut(clamp((lt - 0.8) / 1.8))), 0);
+          aria.pose({ t, talk: false, blink, walkSpeed: lt > 1.0 ? 0.9 : 0, holdChalk: true, holdVial: true });
+
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(0.0, 1.78, 2.25);
+          camera.lookAt(0, 1.62, lerp(0, -0.8, p));
+        }
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+        drawVignette(ctx2d, 0.24);
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

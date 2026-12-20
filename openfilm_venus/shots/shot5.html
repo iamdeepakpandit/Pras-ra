@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <title>Shot 5: Better Stay on Earth</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #02040a;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_5.png" alt="BG" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 9.00;
+    const bgImg = document.getElementById('bgImg');
+
+    // Vector drawing helper functions for cartoon characters
+    function drawCartoonRocket(x, y, scale, angle, flamePulse) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      // Rocket flame
+      if (flamePulse > 0) {
+        ctx.save();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(-25, 120);
+        ctx.lineTo(0, 120 + 80 * flamePulse);
+        ctx.lineTo(25, 120);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(-15, 120);
+        ctx.lineTo(0, 120 + 45 * flamePulse);
+        ctx.lineTo(15, 120);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Fins (red)
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(-45, 60);
+      ctx.lineTo(-85, 125);
+      ctx.lineTo(-45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(45, 60);
+      ctx.lineTo(85, 125);
+      ctx.lineTo(45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main Rocket Body (chubby white retro cartoon fuselage)
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(70, -60, 70, 80, 50, 120);
+      ctx.lineTo(-50, 120);
+      ctx.bezierCurveTo(-70, 80, -70, -60, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Red nose cone
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(40, -90, 45, -70, 48, -55);
+      ctx.lineTo(-48, -55);
+      ctx.bezierCurveTo(-45, -70, -40, -90, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Large Circular Porthole Window
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, 0, 40, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute Cartoon Astronaut Leo waving inside
+      ctx.fillStyle = '#ffffff'; // astronaut helmet
+      ctx.beginPath();
+      ctx.arc(0, 5, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Visor
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(0, 5, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Visor reflection
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.beginPath();
+      ctx.ellipse(-6, 0, 6, 12, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    
+    window.film = {
+      frame(t) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(0, 0, W, H);
+
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+
+        // Tiny Venus visible in daytime sky as a safe golden dot
+        ctx.save();
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(880, 240, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0369a1';
+        ctx.font = '800 28px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("Venus (Safe Distance!)", 880, 290);
+        ctx.restore();
+
+        // Palm Trees on Left and Right
+        ctx.save();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 26;
+        // Left trunk
+        ctx.beginPath();
+        ctx.moveTo(120, H);
+        ctx.quadraticCurveTo(160, 1200, 240, 920);
+        ctx.stroke();
+
+        // Palm leaves
+        ctx.fillStyle = '#16a34a';
+        for (let a = -1.2; a <= 1.2; a += 0.5) {
+          ctx.beginPath();
+          ctx.ellipse(240 + Math.cos(a) * 110, 920 + Math.sin(a) * 50, 130, 40, a + Math.sin(t * 2) * 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Relaxing Hammock between trees
+        const hammockSwing = Math.sin(t * 2.5) * 6;
+        ctx.save();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(220, 1080);
+        ctx.quadraticCurveTo(540, 1350 + hammockSwing, 860, 1080);
+        ctx.stroke();
+
+        // Cartoon Astronaut Leo relaxing with sunglasses!
+        const leoX = 540;
+        const leoY = 1240 + hammockSwing;
+
+        // White puffy suit body
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.roundRect(leoX - 90, leoY - 50, 180, 90, 45);
+        ctx.fill();
+        ctx.stroke();
+
+        // Helmet head
+        ctx.beginPath();
+        ctx.arc(leoX, leoY - 90, 60, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cool black sunglasses
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(leoX - 48, leoY - 105, 42, 28, 8);
+        ctx.roundRect(leoX + 6, leoY - 105, 42, 28, 8);
+        ctx.fill();
+        ctx.fillRect(leoX - 8, leoY - 98, 16, 8);
+
+        // Smiling mouth
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(leoX, leoY - 65, 22, 0.2, Math.PI - 0.2);
+        ctx.stroke();
+
+        // Chilled Coconut drink with tiny umbrella on side table
+        ctx.fillStyle = '#78350f'; // coconut
+        ctx.beginPath();
+        ctx.arc(760, 1380, 42, 0, Math.PI);
+        ctx.fill();
+        ctx.stroke();
+
+        // Little straw & umbrella
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(760, 1370);
+        ctx.lineTo(790, 1310);
+        ctx.stroke();
+        ctx.restore();
+
+        // Concluding Banner
+        ctx.save();
+        ctx.fillStyle = '#15803d';
+        ctx.strokeStyle = '#86efac';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.roundRect(140, 460, 800, 140, 28);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 48px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("STAY SAFE ON EARTH! 🌍", W / 2, 545);
+        ctx.restore();
+      }
+    };
+
+  </script>
+</body>
+</html>

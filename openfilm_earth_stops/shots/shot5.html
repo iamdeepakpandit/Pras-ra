@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shot 5: Kinetic Typography Climax</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #020308; }
+    canvas { width: 1080px; height: 1920px; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_5.png" alt="Plate 5" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 11.00;
+    const bgImg = document.getElementById('bgImg');
+
+    
+function drawCard(ctx, text, subtext, x, y, accentColor) {
+  ctx.save();
+  ctx.translate(x, y);
+  const pillW = 940;
+  const pillH = subtext ? 130 : 90;
+
+  ctx.fillStyle = 'rgba(6, 10, 20, 0.92)';
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  // Corner HUD Tech Accents
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 2;
+  const cw = 14;
+  ctx.strokeRect(-pillW / 2 + 6, -pillH / 2 + 6, cw, cw);
+  ctx.strokeRect(pillW / 2 - 6 - cw, -pillH / 2 + 6, cw, cw);
+  ctx.strokeRect(-pillW / 2 + 6, pillH / 2 - 6 - cw, cw, cw);
+  ctx.strokeRect(pillW / 2 - 6 - cw, pillH / 2 - 6 - cw, cw, cw);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 36px "Arial Black", sans-serif';
+  ctx.fillText(text, 0, subtext ? -10 : 12);
+
+  if (subtext) {
+    ctx.fillStyle = accentColor || '#38bdf8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(subtext, 0, 34);
+  }
+  ctx.restore();
+}
+
+
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          const scale = 1.0 + (t / DURATION) * 0.05;
+          ctx.save();
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(scale, scale);
+          ctx.drawImage(bgImg, -W / 2, -H / 2, W, H);
+          ctx.restore();
+        }
+
+        // Pulsing Extinction Aurora Glow
+        ctx.save();
+        ctx.fillStyle = 'rgba(239, 68, 68, ' + (0.16 + 0.08 * Math.sin(t * 2.5)) + ')';
+        ctx.beginPath();
+        ctx.ellipse(W / 2, 1050, 560, 260, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 3 Kinetic Typography Beat Cards
+        // Card 1: 0.0s - 3.8s
+        if (t < 3.8) {
+          drawCard(ctx, "ONE SECOND TO END ALL LIFE", "THE MOMENTUM NEVER STOPPED", W / 2, 700, '#ef4444');
+        }
+        // Card 2: 3.8s - 7.5s
+        else if (t < 7.5) {
+          drawCard(ctx, "HUMAN HISTORY ERASED IN 60 SECONDS", "EARTH RESTARTS... BUT NO ONE IS LEFT", W / 2, 700, '#f59e0b');
+        }
+        // Card 3: 7.5s - 11.0s (Final Call to Action)
+        else {
+          drawCard(ctx, "SUBSCRIBE • STAY CURIOUS", "WOULD YOU SURVIVE? COMMENT BELOW", W / 2, 700, '#38bdf8');
+        }
+
+        // Permanent Bottom Outro HUD
+        drawCard(ctx, "GEOPHYSICAL REALITY: 1,037 MPH", "THE DELICATE BALANCE OF OUR WORLD", W / 2, 1680, '#38bdf8');
+      }
+    };
+  </script>
+</body>
+</html>

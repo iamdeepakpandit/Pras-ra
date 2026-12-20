@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 800; }
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #000000; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const S = window.SCALE;
+const SH = S.BEATS.shots.s01;
+
+const imgGalileo = new Image();
+imgGalileo.src = '../assets/sprites/galileo_earth_roll.jpg';
+
+window.film = {
+  ready: false,
+  async init() {
+    await new Promise(res => {
+      if (imgGalileo.complete) return res();
+      imgGalileo.onload = res; imgGalileo.onerror = res;
+    });
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    this.ready = true;
+  },
+  frame(t) {
+    const absT = SH.start + t;
+    const dur = SH.end - SH.start;
+    const p = S.clamp(t / dur);
+
+    // Camera steadily pulls back on pure black starfield ("Now watch how small it really is")
+    const pullback = S.easeInOutCubic(S.invlerp(0.10, 0.96, p));
+    S.drawCleanBlackBg(ctx, absT, {
+      zoom: 1.0 - pullback * 0.22,
+      stars: S.smoothstep(0.0, 1.2, t) * 0.85,
+      driftX: -t * 1.6,
+      driftY: -t * 0.8
+    });
+
+    // Earth starts crisp at r=185 and smoothly shrinks down toward r=44 at the center-left handoff
+    const earthR = S.lerp(188, 42, pullback);
+    const earthX = S.W * 0.5;
+    const earthY = S.H * 0.47;
+
+    // Fade in cleanly over initial 0.8s (open directly on dark screen + luminous blue Earth)
+    const earthAlpha = S.smoothstep(0.0, 0.75, t);
+    ctx.save();
+    ctx.globalAlpha = earthAlpha;
+
+    // Outer subtle blue atmospheric bloom
+    const glow = ctx.createRadialGradient(earthX, earthY, earthR * 0.4, earthX, earthY, earthR * 2.5);
+    glow.addColorStop(0.0, 'rgba(56, 189, 248, 0.34)');
+    glow.addColorStop(0.45, 'rgba(14, 165, 233, 0.12)');
+    glow.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(earthX, earthY, earthR * 2.5, 0, Math.PI * 2); ctx.fill();
+
+    // 3D Earth sphere
+    S.drawEarth3D(ctx, earthX, earthY, earthR, absT, { spin: t * 0.18 });
+
+    // Subtle real NASA Galileo rotating Earth blended smoothly on sunlit disk at close range
+    if (earthR > 48) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(earthX, earthY, earthR * 0.985, 0, Math.PI * 2); ctx.clip();
+      const galAlpha = S.clamp((earthR - 48) / 80) * 0.42;
+      S.drawVideoSprite(ctx, imgGalileo, 6, 4, 24, (t / 10.4) % 1.0,
+        earthX - earthR * 1.15, earthY - earthR * 1.15, earthR * 2.30, earthR * 2.30,
+        { alpha: galAlpha, blend: 'screen' });
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Scale label emerges at t = 1.4s and tracks clean pullback
+    const badgeA = S.smoothstep(1.2, 2.2, t) * (1.0 - S.smoothstep(dur - 1.2, dur - 0.1, t));
+    S.drawScaleStamp(ctx, 110, 175, '12,700 KM', 'PLANET EARTH · HOME', 'OUR ENTIRE WORLD', '#38BDF8', badgeA, 'left');
+
+    // Real NASA Galileo archival PiP card appears gently at right side ("every ocean...")
+    const pipA = S.smoothstep(2.4, 3.4, t) * (1.0 - S.smoothstep(7.4, 8.6, t));
+    S.drawRealClipCard(ctx, 1420, 130, 390, 260, imgGalileo,
+      'NASA GALILEO · REAL EARTH FLYBY', '#38BDF8', pipA,
+      { cols: 6, rows: 4, frames: 24, zoom: 1.08 }, (t / 10.4) % 1.0);
+
+    S.drawFilmGrain(ctx, absT, 0.016);
+    S.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

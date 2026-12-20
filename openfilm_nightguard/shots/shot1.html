@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 1: Control Room Clock & Radio</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #030508;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 80px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(3, 5, 8, 0.85);
+      border-left: 4px solid #ea580c;
+      padding: 16px 36px;
+      border-radius: 4px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+      max-width: 1400px;
+    }
+    .subtitle-text {
+      color: #f1f5f9;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">At 3:14 in the morning, Marcus keyed his walkie-talkie and asked a question that still makes my stomach drop.</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    ctx.fillStyle = '#020306';
+    ctx.fillRect(0, 0, W, H);
+
+    // Faint ambient blue monitor glow in background
+    const bg = ctx.createRadialGradient(W * 0.7, H * 0.4, 40, W * 0.7, H * 0.4, 700);
+    bg.addColorStop(0, 'rgba(14, 116, 144, 0.15)');
+    bg.addColorStop(1, 'rgba(2, 3, 6, 0)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Desk surface
+    ctx.fillStyle = '#0a0d14';
+    ctx.fillRect(0, H * 0.65, W, H * 0.35);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, H * 0.65); ctx.lineTo(W, H * 0.65); ctx.stroke();
+
+    // Red Digital LED Clock (03:14:00)
+    ctx.save();
+    ctx.fillStyle = '#0f111a';
+    ctx.fillRect(W * 0.18, H * 0.38, 480, 200);
+    ctx.strokeStyle = '#1e2230';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(W * 0.18, H * 0.38, 480, 200);
+
+    // Glowing Red LED numbers
+    ctx.font = '700 105px "Courier New", monospace';
+    ctx.fillStyle = '#ef4444';
+    ctx.shadowColor = '#ef4444';
+    ctx.shadowBlur = 24;
+    ctx.fillText('03:14:00', W * 0.21, H * 0.52);
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    // Two-Way Radio in foreground (ECU)
+    ctx.save();
+    ctx.translate(W * 0.68, H * 0.45);
+    // Radio Body
+    ctx.fillStyle = '#1c1f26';
+    ctx.fillRect(-120, -160, 240, 380);
+    // Beveled edges
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-120, -160, 240, 380);
+
+    // Push-to-talk button
+    const pttPressed = t > 1.2;
+    ctx.fillStyle = pttPressed ? '#991b1b' : '#334155';
+    ctx.fillRect(-145, -80, pttPressed ? 20 : 25, 120);
+
+    // Speaker grill slits
+    ctx.fillStyle = '#090a0f';
+    for (let i = 0; i < 6; i++) {
+      ctx.fillRect(-80, -20 + i * 22, 160, 8);
+    }
+
+    // Thumb depressing PTT button (silhouette chiaroscuro)
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.ellipse(-135, -20, 45, 90, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Red LED indicator
+    ctx.fillStyle = pttPressed ? '#ef4444' : '#475569';
+    ctx.shadowColor = pttPressed ? '#ef4444' : 'transparent';
+    ctx.shadowBlur = 15;
+    ctx.beginPath(); ctx.arc(80, -120, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+};
+
+
+    // Auto-preview loop for browser debugging
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = ((now - st) / 1000);
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

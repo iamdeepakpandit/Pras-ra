@@ -1,0 +1,365 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "total_duration": 47.704,
+  "shots": {
+    "s01": {
+      "start": 0.0,
+      "end": 6.094
+    },
+    "s02": {
+      "start": 6.094,
+      "end": 13.527
+    },
+    "s03": {
+      "start": 13.527,
+      "end": 20.157
+    },
+    "s04": {
+      "start": 20.157,
+      "end": 26.023
+    },
+    "s05": {
+      "start": 26.023,
+      "end": 33.899
+    },
+    "s06": {
+      "start": 33.899,
+      "end": 42.409
+    },
+    "s07": {
+      "start": 42.409,
+      "end": 47.704
+    }
+  },
+  "lines": [
+    {
+      "idx": 0,
+      "shot": "s01",
+      "text": "What happens if all eight billion humans jump at the exact same second?",
+      "start": 0.15,
+      "end": 3.15,
+      "duration": 3.0
+    },
+    {
+      "idx": 1,
+      "shot": "s01",
+      "text": "Spoiler alert: Earth literally does not care.",
+      "start": 3.29,
+      "end": 5.814,
+      "duration": 2.524
+    },
+    {
+      "idx": 2,
+      "shot": "s02",
+      "text": "To even make a tiny dent, let's squeeze everybody shoulder-to-shoulder into Rhode Island.",
+      "start": 6.094,
+      "end": 10.197,
+      "duration": 4.103
+    },
+    {
+      "idx": 3,
+      "shot": "s02",
+      "text": "Eight billion sweaty strangers with zero personal space.",
+      "start": 10.357,
+      "end": 13.267,
+      "duration": 2.91
+    },
+    {
+      "idx": 4,
+      "shot": "s03",
+      "text": "Ready? Three, two, one\u2014everybody jumps!",
+      "start": 13.527,
+      "end": 16.73,
+      "duration": 3.203
+    },
+    {
+      "idx": 5,
+      "shot": "s03",
+      "text": "For half a second, humanity bravely leaves the planet.",
+      "start": 16.95,
+      "end": 19.897,
+      "duration": 2.947
+    },
+    {
+      "idx": 6,
+      "shot": "s04",
+      "text": "How far did we nudge the Earth out of orbit?",
+      "start": 20.157,
+      "end": 21.925,
+      "duration": 1.768
+    },
+    {
+      "idx": 7,
+      "shot": "s04",
+      "text": "Less than one hundredth the width of a single hydrogen atom. Nice try!",
+      "start": 22.065,
+      "end": 25.723,
+      "duration": 3.658
+    },
+    {
+      "idx": 8,
+      "shot": "s05",
+      "text": "Then everybody lands at once\u2014unleashing a deafening blast louder than two hundred jet engines,",
+      "start": 26.023,
+      "end": 30.738,
+      "duration": 4.715
+    },
+    {
+      "idx": 9,
+      "shot": "s05",
+      "text": "popping eardrums and instantly nuking the local power grid.",
+      "start": 30.878,
+      "end": 33.619,
+      "duration": 2.741
+    },
+    {
+      "idx": 10,
+      "shot": "s06",
+      "text": "Earth survives without a scratch. Meanwhile, billions of us are trapped with zero Wi-Fi,",
+      "start": 33.899,
+      "end": 38.801,
+      "duration": 4.902
+    },
+    {
+      "idx": 11,
+      "shot": "s06",
+      "text": "one percent battery, and a forty-seven-year wait for an Uber home.",
+      "start": 38.921,
+      "end": 42.109,
+      "duration": 3.188
+    },
+    {
+      "idx": 12,
+      "shot": "s07",
+      "text": "Moral of the story? Gravity stays undefeated\u2014",
+      "start": 42.409,
+      "end": 44.933,
+      "duration": 2.524
+    },
+    {
+      "idx": 13,
+      "shot": "s07",
+      "text": "and Earth didn't even spill its morning coffee.",
+      "start": 45.053,
+      "end": 47.054,
+      "duration": 2.001
+    }
+  ],
+  "captions": [
+    {
+      "text": "What happens if all",
+      "start": 0.174,
+      "end": 0.953
+    },
+    {
+      "text": "eight billion humans jump",
+      "start": 0.953,
+      "end": 1.999
+    },
+    {
+      "text": "at the exact same",
+      "start": 1.999,
+      "end": 2.755
+    },
+    {
+      "text": "second?",
+      "start": 2.755,
+      "end": 3.2
+    },
+    {
+      "text": "Spoiler alert:",
+      "start": 3.314,
+      "end": 4.128
+    },
+    {
+      "text": "Earth literally does not",
+      "start": 4.46,
+      "end": 5.455
+    },
+    {
+      "text": "care.",
+      "start": 5.455,
+      "end": 5.864
+    },
+    {
+      "text": "To even make a",
+      "start": 6.118,
+      "end": 6.74
+    },
+    {
+      "text": "tiny dent,",
+      "start": 6.74,
+      "end": 7.375
+    },
+    {
+      "text": "let's squeeze everybody shoulder-to-shoulder",
+      "start": 7.654,
+      "end": 9.376
+    },
+    {
+      "text": "into Rhode Island.",
+      "start": 9.376,
+      "end": 10.247
+    },
+    {
+      "text": "Eight billion sweaty strangers",
+      "start": 10.381,
+      "end": 11.824
+    },
+    {
+      "text": "with zero personal space.",
+      "start": 11.824,
+      "end": 13.317
+    },
+    {
+      "text": "Ready? Three,",
+      "start": 13.551,
+      "end": 14.754
+    },
+    {
+      "text": "two, one\u2014everybody jumps!",
+      "start": 14.754,
+      "end": 16.78
+    },
+    {
+      "text": "For half a second,",
+      "start": 16.974,
+      "end": 17.925
+    },
+    {
+      "text": "humanity bravely leaves the",
+      "start": 18.106,
+      "end": 19.493
+    },
+    {
+      "text": "planet.",
+      "start": 19.493,
+      "end": 19.947
+    },
+    {
+      "text": "How far did we",
+      "start": 20.181,
+      "end": 20.792
+    },
+    {
+      "text": "nudge the Earth out",
+      "start": 20.792,
+      "end": 21.529
+    },
+    {
+      "text": "of orbit?",
+      "start": 21.529,
+      "end": 21.975
+    },
+    {
+      "text": "Less than one hundredth",
+      "start": 22.09,
+      "end": 23.054
+    },
+    {
+      "text": "the width of a",
+      "start": 23.054,
+      "end": 23.572
+    },
+    {
+      "text": "single hydrogen atom.",
+      "start": 23.572,
+      "end": 24.81
+    },
+    {
+      "text": "Nice try!",
+      "start": 25.1,
+      "end": 25.773
+    },
+    {
+      "text": "Then everybody lands at",
+      "start": 26.048,
+      "end": 27.147
+    },
+    {
+      "text": "once\u2014unleashing a deafening blast",
+      "start": 27.147,
+      "end": 29.108
+    },
+    {
+      "text": "louder than two hundred",
+      "start": 29.108,
+      "end": 30.1
+    },
+    {
+      "text": "jet engines,",
+      "start": 30.1,
+      "end": 30.788
+    },
+    {
+      "text": "popping eardrums and instantly",
+      "start": 30.902,
+      "end": 32.284
+    },
+    {
+      "text": "nuking the local power",
+      "start": 32.284,
+      "end": 33.352
+    },
+    {
+      "text": "grid.",
+      "start": 33.352,
+      "end": 33.669
+    },
+    {
+      "text": "Earth survives without a",
+      "start": 33.924,
+      "end": 35.078
+    },
+    {
+      "text": "scratch. Meanwhile,",
+      "start": 35.078,
+      "end": 36.671
+    },
+    {
+      "text": "billions of us are",
+      "start": 36.671,
+      "end": 37.492
+    },
+    {
+      "text": "trapped with zero Wi-Fi,",
+      "start": 37.492,
+      "end": 38.945
+    },
+    {
+      "text": "one percent battery,",
+      "start": 38.945,
+      "end": 40.015
+    },
+    {
+      "text": "and a forty-seven-year wait",
+      "start": 40.175,
+      "end": 41.429
+    },
+    {
+      "text": "for an Uber home.",
+      "start": 41.429,
+      "end": 42.159
+    },
+    {
+      "text": "Moral of the story?",
+      "start": 42.433,
+      "end": 43.379
+    },
+    {
+      "text": "Gravity stays undefeated\u2014",
+      "start": 43.665,
+      "end": 45.077
+    },
+    {
+      "text": "and Earth didn't even",
+      "start": 45.077,
+      "end": 45.905
+    },
+    {
+      "text": "spill its morning coffee.",
+      "start": 45.905,
+      "end": 47.104
+    }
+  ]
+}

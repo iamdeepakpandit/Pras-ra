@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050816; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+  <script src="../assets/shared.js"></script>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const C = document.getElementById('c');
+    const ctx = C.getContext('2d');
+    const SHOT_START = 27.420;
+    const {
+      W, H, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawCosmosBg, drawDiamond, drawSkylineSilhouette, drawGlassCard,
+      drawAlertPill, drawStarFlare, drawVignette, drawCaption
+    } = window.Cosmos;
+
+    function drawDiamondMountainRange(ctx, baseY, riseP, t) {
+      ctx.save();
+      const g = ctx.createLinearGradient(0, baseY - 780 * riseP, 0, baseY);
+      g.addColorStop(0, '#E0F2FE');
+      g.addColorStop(0.28, '#22D3EE');
+      g.addColorStop(0.68, '#0284C7');
+      g.addColorStop(1, '#1E1B4B');
+
+      const peaks = [
+        [0, 0], [95, -360], [185, -240], [315, -590], [430, -400],
+        [550, -760], [690, -430], [820, -640], [950, -340], [1080, -490], [1080, 0]
+      ];
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(peaks[0][0], baseY);
+      for (let i = 1; i < peaks.length; i++) {
+        ctx.lineTo(peaks[i][0], baseY + peaks[i][1] * riseP);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Bold crystalline facet ridges for Kurzgesagt polygon look
+      const ridgeColors = ['rgba(255,255,255,0.42)', 'rgba(103,232,249,0.28)', 'rgba(255,255,255,0.32)'];
+      const facets = [
+        [[315, -590], [430, -400], [340, 0]],
+        [[550, -760], [690, -430], [540, 0]],
+        [[820, -640], [950, -340], [800, 0]],
+      ];
+      facets.forEach((f, idx) => {
+        ctx.fillStyle = ridgeColors[idx % ridgeColors.length];
+        ctx.beginPath();
+        ctx.moveTo(f[0][0], baseY + f[0][1] * riseP);
+        ctx.lineTo(f[1][0], baseY + f[1][1] * riseP);
+        ctx.lineTo(f[2][0], baseY + f[2][1] * riseP);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      ctx.strokeStyle = '#BAE6FD';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let i = 1; i < peaks.length - 1; i++) {
+        const px = peaks[i][0];
+        const py = baseY + peaks[i][1] * riseP;
+        if (i === 1) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Glint flares on major peak summits
+      if (riseP > 0.7) {
+        const g1 = Math.max(0, Math.sin(t * 4.8));
+        const g2 = Math.max(0, Math.sin(t * 5.3 + 2.1));
+        drawStarFlare(ctx, 550, baseY - 760 * riseP, 68 * g1, '#FFFFFF', 0.9);
+        drawStarFlare(ctx, 820, baseY - 640 * riseP, 58 * g2, '#A5F3FC', 0.85);
+      }
+      ctx.restore();
+    }
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawCosmosBg(ctx, absT, 'core');
+
+        const baseY = 1265;
+        // Smooth camera zoom out slightly to emphasize colossal diamond scale vs skyline
+        const camScale = lerp(1.05, 0.98, easeInOut(clamp(t / 5.968)));
+        ctx.save();
+        ctx.translate(W * 0.5, 920);
+        ctx.scale(camScale, camScale);
+        ctx.translate(-W * 0.5, -920);
+
+        // Glowing hot silicate rocky floor below baseY -> 1410 (clean separation from captions at 1515)
+        const floorG = ctx.createLinearGradient(0, baseY, 0, 1430);
+        floorG.addColorStop(0, '#EA580C');
+        floorG.addColorStop(0.5, '#9A3412');
+        floorG.addColorStop(1, '#1E1B4B');
+        ctx.fillStyle = floorG;
+        ctx.fillRect(-60, baseY, 1200, 175);
+
+        // Colossal diamond mountain range rising behind Earth skyline
+        const riseP = easeOutCubic(clamp((t - 0.20) / 2.20));
+        drawDiamondMountainRange(ctx, baseY, riseP, absT);
+
+        // Falling diamonds gently adding to the buried piles
+        for (let i = 0; i < 9; i++) {
+          const dx = 110 + ((i * 215) % 860);
+          const dy = ((i * 185 + t * (280 + (i % 3) * 75)) % 920) + 120;
+          drawDiamond(ctx, dx, dy, 28 + (i % 3) * 11, t * 0.8 + i, 0.25);
+        }
+
+        // Foreground Earth city skyline popping in cleanly at t=2.85s ("taller than entire city skylines on Earth")
+        const skyReveal = easeOutBack(clamp((t - 2.65) / 0.70));
+        if (skyReveal > 0) {
+          drawSkylineSilhouette(ctx, baseY, clamp(skyReveal, 0, 1.05), absT);
+        }
+
+        // Dotted dashed scale comparison lines + height label
+        if (t > 3.25) {
+          const lp = easeOutCubic(clamp((t - 3.25) / 0.55));
+          const spireTopY = baseY - 295;
+          const peakTopY = baseY - 760 * riseP;
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(253,224,71,0.85)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([10, 10]);
+          ctx.beginPath();
+          ctx.moveTo(85, peakTopY);
+          ctx.lineTo(lerp(85, 550, lp), peakTopY);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(148,163,184,0.85)';
+          ctx.beginPath();
+          ctx.moveTo(85, spireTopY);
+          ctx.lineTo(lerp(85, 540, lp), spireTopY);
+          ctx.stroke();
+          ctx.restore();
+
+          // Left vertical measurement ruler badge (generous left padding)
+          const badgeS = easeOutBack(clamp((t - 3.55) / 0.40));
+          drawAlertPill(ctx, 325, peakTopY - 46, 'DIAMOND LAYER: MILES DEEP', '#0284C7', '#FFFFFF', badgeS);
+          drawAlertPill(ctx, 325, spireTopY - 46, 'EARTH MEGA-SKYLINE', '#334155', '#FDE68A', badgeS);
+        }
+
+        ctx.restore();
+
+        // Top headline card
+        drawAlertPill(ctx, W * 0.5, 160, 'AT THE ROCKY CORE · SCALE CHECK', '#F59E0B', '#090D16', easeOutBack(clamp((t - 0.1) / 0.4)));
+
+        drawVignette(ctx, 0.22);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

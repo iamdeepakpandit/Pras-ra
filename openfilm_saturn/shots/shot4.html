@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <title>Shot 4: Liquid Metallic Ocean</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #02040a;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_4.png" alt="BG" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 10.00;
+    const bgImg = document.getElementById('bgImg');
+
+    // Vector drawing helper functions for cartoon characters
+    function drawCartoonRocket(x, y, scale, angle, flamePulse) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      // Rocket flame
+      if (flamePulse > 0) {
+        ctx.save();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(-25, 120);
+        ctx.lineTo(0, 120 + 85 * flamePulse);
+        ctx.lineTo(25, 120);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(-15, 120);
+        ctx.lineTo(0, 120 + 50 * flamePulse);
+        ctx.lineTo(15, 120);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Fins (red)
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(-45, 60);
+      ctx.lineTo(-85, 125);
+      ctx.lineTo(-45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(45, 60);
+      ctx.lineTo(85, 125);
+      ctx.lineTo(45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main Rocket Body (chubby white retro cartoon fuselage)
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(70, -60, 70, 80, 50, 120);
+      ctx.lineTo(-50, 120);
+      ctx.bezierCurveTo(-70, 80, -70, -60, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Red nose cone
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(40, -90, 45, -70, 48, -55);
+      ctx.lineTo(-48, -55);
+      ctx.bezierCurveTo(-45, -70, -40, -90, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Circular Porthole Window with Leo inside
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(0, 10, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      // Leo the Astronaut face in porthole
+      ctx.fillStyle = '#fde047'; // yellow helmet reflection / face
+      ctx.beginPath();
+      ctx.arc(0, 12, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Leo's cute cartoon eyes
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-8, 10, 4, 0, Math.PI * 2);
+      ctx.arc(8, 10, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Window glass highlight glare
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(-10, -6, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawCartoonHUD(text, subtext, x, y, accentColor) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      const pillW = 680, pillH = 130;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeStyle = accentColor || '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 42px "Arial Black", sans-serif';
+      ctx.fillText(text, 0, subtext ? -6 : 14);
+
+      if (subtext) {
+        ctx.fillStyle = accentColor || '#38bdf8';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText(subtext, 0, 38);
+      }
+
+      ctx.restore();
+    }
+
+    
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+
+        // Procedural Lightning Strike flashes
+        const isLightning = (Math.sin(t * 14) > 0.82) || (Math.cos(t * 22) > 0.85);
+        if (isLightning) {
+          ctx.fillStyle = 'rgba(192, 132, 252, 0.25)';
+          ctx.fillRect(0, 0, W, H);
+
+          // Draw bright jagged fork
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          let lx = 300 + Math.sin(t * 50) * 400;
+          let ly = 200;
+          ctx.moveTo(lx, ly);
+          while (ly < 1300) {
+            lx += (Math.sin(ly * 9 + t) * 60);
+            ly += 110;
+            ctx.lineTo(lx, ly);
+          }
+          ctx.stroke();
+        }
+
+        // Floating rocket protected by glowing electric energy shield
+        const rocketX = W / 2;
+        const rocketY = 920 + Math.sin(t * 3) * 35;
+
+        // Energy shield bubble
+        ctx.save();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 5;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.arc(rocketX, rocketY, 180, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        drawCartoonRocket(rocketX, rocketY, 0.95, 0, 0.9 + 0.3 * Math.sin(t * 20));
+
+        // Pressure Meter HUD
+        ctx.save();
+        const pBoxY = 1580;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.strokeStyle = '#a855f7';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - 320, pBoxY, 640, 140, 20);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.font = '900 38px sans-serif';
+        ctx.fillText("LIQUID METALLIC HYDROGEN", W / 2, pBoxY + 55);
+        ctx.fillStyle = '#c084fc';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText("2,000,000 ATM CRUSHING PRESSURE!", W / 2, pBoxY + 105);
+        ctx.restore();
+
+        // Top Banner
+        drawCartoonHUD("BOILING METALLIC OCEAN!", "EXTREME PRESSURE & MEGA-LIGHTNING", W / 2, 220, '#c084fc');
+      }
+    };
+
+  </script>
+</body>
+</html>

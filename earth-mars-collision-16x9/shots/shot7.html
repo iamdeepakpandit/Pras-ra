@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Shot 7 — Peaceful Outro</title>
+<style>
+  @font-face {
+    font-family: 'Jost';
+    src: url('../assets/fonts/Jost.ttf') format('truetype');
+    font-weight: 100 900;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 1920px;
+    height: 1080px;
+    background: #000000;
+    overflow: hidden;
+  }
+  .stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    background: #000000;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 1920px;
+    height: 1080px;
+  }
+  #bg  { z-index: 1; }
+  #gl  { z-index: 2; }
+  #hud { z-index: 3; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="bg" width="1920" height="1080"></canvas>
+  <canvas id="gl" width="1920" height="1080"></canvas>
+  <canvas id="hud" width="1920" height="1080"></canvas>
+</div>
+
+<video id="vid-iss" src="../assets/clips/real_earth_iss.mp4" muted preload="auto" playsinline style="display:none"></video>
+
+<script type="module">
+import * as THREE from '../assets/lib/three.module.js';
+import * as S from './shared.js';
+
+const W = S.W;
+const H = S.H;
+const SH = S.BEATS.shots.s07; // 135.480 -> 144.639 (dur = 9.159s)
+const DUR = Math.max(0.1, SH.end - SH.start);
+
+const bgCanvas = document.getElementById('bg');
+const bgCtx = bgCanvas.getContext('2d');
+const glCanvas = document.getElementById('gl');
+const hudCanvas = document.getElementById('hud');
+const hudCtx = hudCanvas.getContext('2d');
+const vidIss = document.getElementById('vid-iss');
+
+let renderer = null;
+let scene = null;
+let camera = null;
+let starfield = null;
+let earth = null;
+let mars = null;
+
+function waitVideoReady(vid) {
+  return new Promise(resolve => {
+    if (!vid) return resolve();
+    try { vid.pause(); } catch (_) {}
+    if (vid.readyState >= 2) return resolve();
+    const done = () => {
+      vid.removeEventListener('loadeddata', done);
+      vid.removeEventListener('canplay', done);
+      vid.removeEventListener('error', done);
+      resolve();
+    };
+    vid.addEventListener('loadeddata', done, { once: true });
+    vid.addEventListener('canplay', done, { once: true });
+    vid.addEventListener('error', done, { once: true });
+    try { vid.load(); } catch (_) { resolve(); }
+  });
+}
+
+async function seekVid(vid, targetT) {
+  if (!vid || !vid.duration || !Number.isFinite(vid.duration)) return;
+  const maxT = Math.max(0, vid.duration - 0.05);
+  const clamped = S.clamp(targetT, 0, maxT);
+  if (Math.abs(vid.currentTime - clamped) <= 0.012) return;
+  await new Promise(resolve => {
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      vid.removeEventListener('seeked', finish);
+      vid.removeEventListener('error', finish);
+      resolve();
+    };
+    vid.addEventListener('seeked', finish, { once: true });
+    vid.addEventListener('error', finish, { once: true });
+    try {
+      vid.currentTime = clamped;
+    } catch (_) {
+      finish();
+    }
+  });
+}
+
+function buildDeepSpaceScene() {
+  renderer = new THREE.WebGLRenderer({
+    canvas: glCanvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.setSize(W, H, false);
+  renderer.setPixelRatio(1);
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.16;
+
+  scene = new THREE.Scene();
+
+  camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 300);
+  camera.position.set(0.0, 0.06, 6.15);
+  camera.lookAt(0.15, 0.0, 0.0);
+
+  // Serene sunlit illumination
+  const sunKey = new THREE.DirectionalLight(0xFFF7E8, 2.85);
+  sunKey.position.set(6.5, 3.8, 5.2);
+  scene.add(sunKey);
+
+  const skyRim = new THREE.DirectionalLight(0x38BDF8, 0.62);
+  skyRim.position.set(-5.5, -2.0, -4.5);
+  scene.add(skyRim);
+
+  const amb = new THREE.AmbientLight(0x93C5FD, 0.24);
+  scene.add(amb);
+
+  // Calm distant starfield
+  starfield = S.createStarfield(THREE, 2000, 50, 160);
+  scene.add(starfield);
+
+  // Foreground left-center: bright sapphire Earth (r = 1.25)
+  earth = S.createPlanet(THREE, 1.25, 'earth', 11);
+  earth.position.set(-1.62, -0.06, 1.18);
+  earth.rotation.z = 0.21;
+  scene.add(earth);
+
+  // Distant right: tiny harmless Mars (r = 0.16)
+  mars = S.createPlanet(THREE, 0.16, 'mars', 27);
+  mars.position.set(4.35, 0.78, -3.35);
+  mars.rotation.z = -0.14;
+  scene.add(mars);
+
+  renderer.render(scene, camera);
+}
+
+function drawCoverVideo(ctx, vid, zoom = 1.0, panX = 0, panY = 0, alpha = 1.0) {
+  if (!vid || vid.readyState < 2 || !vid.videoWidth || !vid.videoHeight || alpha <= 0.002) return;
+  const vw = vid.videoWidth;
+  const vh = vid.videoHeight;
+  const baseScale = Math.max(W / vw, H / vh);
+  const dw = vw * baseScale * zoom;
+  const dh = vh * baseScale * zoom;
+  const dx = (W - dw) * 0.5 + panX;
+  const dy = (H - dh) * 0.5 + panY;
+
+  ctx.save();
+  ctx.globalAlpha = S.clamp(alpha);
+  ctx.filter = 'brightness(1.10) contrast(1.05) saturate(1.12)';
+  ctx.drawImage(vid, dx, dy, dw, dh);
+  ctx.filter = 'none';
+
+  // Warm sunlight atmospheric wash & orbital horizon flare
+  const sunGlow = ctx.createRadialGradient(W * 0.80, H * 0.18, 30, W * 0.76, H * 0.22, W * 0.78);
+  sunGlow.addColorStop(0.0, 'rgba(255, 240, 200, 0.34)');
+  sunGlow.addColorStop(0.32, 'rgba(253, 214, 138, 0.14)');
+  sunGlow.addColorStop(0.68, 'rgba(56, 189, 248, 0.06)');
+  sunGlow.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+  ctx.globalCompositeOperation = 'screen';
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+function drawSpaceBackdrop(ctx, spaceAlpha) {
+  // Deep calm black space with subtle sapphire nebula glow behind Earth
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, W, H);
+
+  if (spaceAlpha > 0.005) {
+    ctx.save();
+    ctx.globalAlpha = spaceAlpha;
+    const deep = ctx.createRadialGradient(W * 0.34, H * 0.52, 40, W * 0.42, H * 0.50, W * 0.75);
+    deep.addColorStop(0.0, 'rgba(14, 42, 82, 0.38)');
+    deep.addColorStop(0.45, 'rgba(4, 14, 34, 0.22)');
+    deep.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+    ctx.fillStyle = deep;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+}
+
+window.film = {
+  ready: false,
+  _initP: null,
+
+  init() {
+    if (!this._initP) {
+      this._initP = (async () => {
+        await Promise.all([
+          waitVideoReady(vidIss),
+          document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve(),
+        ]);
+        buildDeepSpaceScene();
+        await seekVid(vidIss, 7.5);
+        renderer.render(scene, camera);
+        this.ready = true;
+      })();
+    }
+    return this._initP;
+  },
+
+  async frame(rawT) {
+    await this.init();
+    const t = S.clamp(rawT, 0, DUR);
+    const absT = SH.start + t;
+
+    // Beat 1 (0.0 -> 4.2s): Peaceful sunlit ISS orbital clip (7.5 -> 11.7s)
+    // Dissolve (3.85 -> 4.55s): Smooth cross-dissolve into calm 3D deep space
+    // Beat 2 (4.2 -> 9.159s): Sapphire Earth left-center + tiny Mars distant right, fade to black over final 0.8s
+    const spaceMix = S.easeInOutCubic(S.invlerp(3.85, 4.55, t));
+    const issAlpha = 1.0 - spaceMix;
+    const fadeOutBlack = S.smoothstep(DUR - 0.8, DUR, t);
+    const sceneVisibility = 1.0 - fadeOutBlack;
+
+    // 1. Seek & draw ISS orbital background when visible
+    drawSpaceBackdrop(bgCtx, spaceMix * sceneVisibility);
+
+    if (issAlpha > 0.004) {
+      const issT = 7.5 + S.clamp(t, 0, 4.65); // 7.5..11.7s across Beat 1, continuing smoothly during dissolve
+      await seekVid(vidIss, issT);
+      const kbProgress = S.clamp(t / 4.55, 0, 1);
+      const kbZoom = S.lerp(1.01, 1.07, S.easeInOutCubic(kbProgress));
+      const kbPanX = S.lerp(12, -18, kbProgress);
+      const kbPanY = S.lerp(6, -10, kbProgress);
+      drawCoverVideo(bgCtx, vidIss, kbZoom, kbPanX, kbPanY, issAlpha * sceneVisibility);
+    }
+
+    // 2. Render 3D Deep Space (Earth r=1.25 foreground left-center, Mars r=0.16 far right)
+    glCanvas.style.opacity = (spaceMix * sceneVisibility).toFixed(4);
+    if (spaceMix > 0.002 && renderer && scene && camera) {
+      const b2u = S.invlerp(3.85, DUR, t);
+      const camPull = S.easeInOutCubic(b2u);
+
+      camera.position.set(
+        S.lerp(-0.04, 0.14, camPull),
+        S.lerp(0.08, 0.03, camPull),
+        S.lerp(6.05, 6.85, camPull)
+      );
+      camera.lookAt(S.lerp(0.08, 0.22, camPull), 0.0, 0.0);
+
+      if (starfield) {
+        starfield.rotation.y = t * 0.008;
+        starfield.rotation.x = t * 0.0025;
+      }
+
+      if (earth) {
+        earth.rotation.y = 1.05 + t * 0.085;
+        earth.position.y = -0.06 + Math.sin(t * 0.45) * 0.025;
+        if (earth.userData && earth.userData.clouds) {
+          earth.userData.clouds.rotation.y = t * 0.032;
+        }
+      }
+
+      if (mars) {
+        mars.rotation.y = 0.4 + t * 0.12;
+        mars.position.y = 0.78 + Math.sin(t * 0.55 + 1.1) * 0.03;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // 3. Beat-synced HUD Callout + Kinetic Captions at y=965
+    let callout = null;
+    if (t < 4.2) {
+      const a1 = S.smoothstep(0.18, 0.65, t) * (1.0 - S.smoothstep(3.70, 4.18, t));
+      callout = {
+        kicker: 'ORBITAL TELEMETRY • ALL CLEAR',
+        title: 'STABLE ORBITS',
+        sub: 'MARS IS STAYING PUT',
+        align: 'left',
+        x: 112,
+        y: 138,
+        size: 62,
+        alpha: a1,
+        accent: '#38BDF8',
+      };
+    } else {
+      const a2 = S.smoothstep(4.35, 4.95, t) * (1.0 - fadeOutBlack);
+      const showNextSub = S.smoothstep(5.35, 6.05, t);
+      callout = {
+        kicker: showNextSub > 0.5 ? 'OUTRO • PLANETARY PEACE' : 'DEEP SPACE • SAFE DISTANCE',
+        title: 'ENJOY YOUR TUESDAY',
+        sub: showNextSub > 0.35 ? 'See You In The Next "What If"' : 'Planets Stay In Their Orbits',
+        align: 'center',
+        x: W * 0.5,
+        y: 136,
+        size: 64,
+        alpha: a2,
+        accent: '#38BDF8',
+      };
+    }
+
+    S.drawHUD(hudCtx, absT, S.BEATS, callout, { accent: '#38BDF8', capY: 965 });
+
+    // 4. Clean master fade to pure black over the final 0.8s (8.359s -> 9.159s)
+    if (fadeOutBlack > 0.002) {
+      hudCtx.save();
+      hudCtx.fillStyle = `rgba(0, 0, 0, ${fadeOutBlack.toFixed(4)})`;
+      hudCtx.fillRect(0, 0, W, H);
+      hudCtx.restore();
+    }
+  },
+};
+window.film.init();
+</script>
+</body>
+</html>

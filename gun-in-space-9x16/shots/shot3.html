@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #060B1E; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script>
+    const SHOT_START = 14.507;
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const {
+      W, clamp, lerp, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawFlatPlanet, drawFlatAstronaut, drawFlatBullet, drawVectorArrow,
+      drawPillBadge, drawVignette, drawCaption
+    } = window.FlatSpace;
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawSpaceBg(ctx, absT, 'deep');
+
+        if (t < 4.45) {
+          // POV 1: Newton 3rd Law Flat Infographic — Equal Opposite Momentum!
+          const p = easeOutCubic(t / 4.45);
+          drawFlatPlanet(ctx, 920, 1280, 110, 'moon', absT);
+
+          // Dashed center symmetry line
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.setLineDash([14, 14]);
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(540, 480); ctx.lineTo(540, 1260); ctx.stroke();
+          ctx.restore();
+
+          drawFlatAstronaut(ctx, lerp(500, 320, p), 880, 1.35, -p * 0.45, { t, holdGun: true, mood: 'shock' });
+          drawFlatBullet(ctx, lerp(620, 960, p), 820, 0, 1.35, 220);
+
+          drawVectorArrow(ctx, 510, 1080, 220, 1080, '#F43F5E', 'EQUAL RECOIL');
+          drawVectorArrow(ctx, 570, 620, 910, 620, '#38BDF8', '2,500 MPH ACTION');
+
+          drawPillBadge(ctx, 540, 290, 'AIR DRAG: ZERO', easeOutBack(clamp(t / 0.28)), '#38BDF8', '#FFFFFF');
+        } else {
+          // POV 2: Human Fidget Spinner! Spinning flat astronaut with orbiting dizzy rings!
+          const lt = t - 4.45;
+          const spin = lt * 9.5;
+          drawFlatPlanet(ctx, 180, 1250, 140, 'earth', absT);
+
+          // Glowing flat circular spin trail rings
+          ctx.save();
+          ctx.translate(540, 900);
+          ctx.strokeStyle = '#F43F5E';
+          ctx.lineWidth = 8;
+          ctx.setLineDash([45, 28]);
+          ctx.rotate(spin * 0.6);
+          ctx.beginPath(); ctx.arc(0, 0, 230, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#FFE054';
+          ctx.beginPath(); ctx.arc(0, 0, 285, 0, Math.PI * 1.4); ctx.stroke();
+          ctx.restore();
+
+          drawFlatAstronaut(ctx, 540, 900, 1.45, -spin, { t, mood: 'dizzy', dizzy: true });
+          drawPillBadge(ctx, 540, 290, 'HUMAN FIDGET SPINNER!', easeOutBack(clamp(lt / 0.25)), '#FFE054', '#FFE054');
+        }
+
+        drawVignette(ctx, 0.24);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

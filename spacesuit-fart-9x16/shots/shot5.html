@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #0B162C; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createAstronautBuster3D, createSpaceProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 25.292;
+    const { clamp, lerp, easeOutCubic, easeOutBack, isTalking, drawPillBadge, drawSparkle, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x0D1B36);
+
+    const space = createSpaceProps3D();
+    space.issGroup.visible = false;
+    space.moleculesGroup.visible = false;
+    space.gasGroup.visible = false;
+    space.burritoGroup.visible = false;
+    scene.add(space.group);
+
+    const buster = createAstronautBuster3D();
+    scene.add(buster.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 2.8) > 2.65;
+
+        space.earth.rotation.y = (SHOT_START + t) * 0.06;
+
+        if (t < 2.25) {
+          // POV 1: Buster spins cleanly showing his white backpack hatch swinging open!
+          const p = easeOutCubic(t / 2.25);
+          scene.background = new THREE.Color(0x0D1B36);
+          space.filterGroup.visible = false;
+          buster.root.visible = true;
+          buster.root.position.set(0, 0, 0);
+          buster.root.rotation.set(0, lerp(0.5, Math.PI, p), 0);
+          buster.pose({ t, talk, blink, mood: 'normal', packOpen: clamp((p - 0.3) * 1.4), stinkFog: 0.25 * (1 - p) });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 1.48, 3.05);
+          camera.lookAt(0, 1.35, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+          drawPillBadge(ctx2d, 540, 290, 'TACO NIGHT PROTOCOL', easeOutBack(clamp(t / 0.28)), '#52D1FF', '#FFFFFF');
+        } else {
+          // POV 2: Hero 3D Activated Charcoal Cartridge scrubbing green stink into icy-blue clean air!
+          const lt = t - 2.25;
+          const p = easeOutCubic(lt / 4.69);
+          scene.background = new THREE.Color(0x0B1E38);
+          buster.root.visible = false;
+          space.filterGroup.visible = true;
+          space.filterGroup.position.set(0, 1.4, 0);
+          space.filterGroup.rotation.set(0.25, lt * 0.45, 0);
+
+          // Animate dirty green stink orbs entering top and icy-blue clean air orbs exiting bottom!
+          space.dirtyOrbs.forEach((orb, idx) => {
+            const cyc = (lt * 1.6 + idx * 0.2) % 1.0;
+            orb.position.set(Math.sin(idx * 2.1) * 0.35 * (1 - cyc), lerp(1.45, 0.25, cyc), Math.cos(idx) * 0.22);
+            orb.scale.setScalar(1.0 - cyc * 0.4);
+          });
+          space.cleanOrbs.forEach((orb, idx) => {
+            const cyc = (lt * 1.6 + idx * 0.2) % 1.0;
+            orb.position.set(Math.sin(idx * 2.1) * 0.35 * cyc, lerp(-0.25, -1.45, cyc), Math.cos(idx) * 0.22);
+            orb.scale.setScalar(0.6 + cyc * 0.5);
+          });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 1.42, lerp(3.45, 2.90, p));
+          camera.lookAt(0, 1.38, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+          drawPillBadge(ctx2d, 540, 290, 'ACTIVATED CHARCOAL FILTER', easeOutBack(clamp(lt / 0.28)), '#42FF85', '#42FF85');
+          drawSparkle(ctx2d, 540, 1180, 40 * (0.6 + 0.4 * Math.sin(t * 10)), 0.9, '#52D1FF');
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

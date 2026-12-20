@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=1080, initial-scale=1.0">
+<title>Voyager 1 — Shot 3: 1977 Launch &amp; Planetary Grand Tour</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #02040a;
+    font-family: Jost, system-ui, -apple-system, sans-serif;
+  }
+  #stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #02040a;
+  }
+  canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    display: block;
+    pointer-events: none;
+  }
+  video.src-clip {
+    position: fixed;
+    left: -9999px;
+    top: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg" width="1920" height="1080"></canvas>
+  <canvas id="gl" width="1920" height="1080"></canvas>
+  <canvas id="hud" width="1920" height="1080"></canvas>
+</div>
+
+<video id="vidLaunch" class="src-clip" src="../assets/clips/real_voyager_launch.mp4" muted preload="metadata" playsinline></video>
+<video id="vidJupSat" class="src-clip" src="../assets/clips/real_jupiter_saturn.mp4" muted preload="metadata" playsinline></video>
+
+<script type="module">
+import * as THREE from '../assets/lib/three.module.js';
+import * as S from './shared.js';
+
+const W = S.W;
+const H = S.H;
+const SHOT_START = 44.011;
+const SHOT_END = 69.399;
+const SHOT_DUR = SHOT_END - SHOT_START; // 25.388s
+
+const bgCanvas = document.getElementById('bg');
+const glCanvas = document.getElementById('gl');
+const hudCanvas = document.getElementById('hud');
+const bgCtx = bgCanvas.getContext('2d');
+const hudCtx = hudCanvas.getContext('2d');
+
+const vidLaunch = document.getElementById('vidLaunch');
+const vidJupSat = document.getElementById('vidJupSat');
+
+let renderer, scene, camera;
+let starfield;
+let emberSystem, emberGeo, emberCount = 180;
+let streakSystem, streakGeo, streakCount = 320;
+let tourGroup, jupiter, saturn, voyagerTour, trajectoryTube, trajectoryHalo, trajectoryPulse;
+let escapeGroup, voyagerEscape, wakeLines;
+let sunKeyLight, rimLight, fillLight, ambLight;
+let tourCurve;
+let emberSeeds = [];
+let streakSeeds = [];
+
+function waitVideoMeta(vid) {
+  return new Promise((resolve) => {
+    if (vid.readyState >= 1) {
+      resolve();
+      return;
+    }
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      vid.removeEventListener('loadedmetadata', done);
+      vid.removeEventListener('loadeddata', done);
+      vid.removeEventListener('error', done);
+      clearTimeout(tm);
+      resolve();
+    };
+    const tm = setTimeout(done, 2500);
+    vid.addEventListener('loadedmetadata', done, { once: true });
+    vid.addEventListener('loadeddata', done, { once: true });
+    vid.addEventListener('error', done, { once: true });
+    try { vid.load(); } catch (_) {}
+  });
+}
+
+async function seekVid(vid, targetT) {
+  const dur = (Number.isFinite(vid.duration) && vid.duration > 0.1) ? vid.duration : 10.0;
+  const clamped = S.clamp(targetT, 0, Math.max(0, dur - 0.05));
+  if (Math.abs(vid.currentTime - clamped) < 0.008 && vid.readyState >= 2) {
+    return;
+  }
+  await new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      vid.removeEventListener('seeked', finish);
+      clearTimeout(tm);
+      resolve();
+    };
+    const tm = setTimeout(finish, 700);
+    vid.addEventListener('seeked', finish, { once: true });
+    vid.currentTime = clamped;
+  });
+}
+
+function waitPrebakedTextures() {
+  const keys = [
+    'jupiter_col', 'jupiter_rgh', 'jupiter_bmp',
+    'saturn_col', 'saturn_rgh', 'saturn_bmp', 'saturn_ring'
+  ];
+  return Promise.all(keys.map((k) => new Promise((resolve) => {
+    const im = new Image();
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(tm);
+      resolve();
+    };
+    const tm = setTimeout(done, 2500);
+    im.onload = done;
+    im.onerror = done;
+    im.src = `../assets/textures/${k}.png`;
+    if (im.complete) done();
+  })));
+}
+
+function makeSoftGlowSprite() {
+  const cv = document.createElement('canvas');
+  cv.width = 64;
+  cv.height = 64;
+  const cx = cv.getContext('2d');
+  const g = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0.0, 'rgba(255, 245, 210, 1.0)');
+  g.addColorStop(0.28, 'rgba(255, 175, 65, 0.85)');
+  g.addColorStop(0.65, 'rgba(255, 100, 25, 0.28)');
+  g.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+  cx.fillStyle = g;
+  cx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function drawVideoCover(ctx, vid, zoom = 1.04, offsetPxX = 0, offsetPxY = 0, warmGrade = false) {
+  ctx.fillStyle = '#02040a';
+  ctx.fillRect(0, 0, W, H);
+  if (!vid || vid.readyState < 2 || !vid.videoWidth || !vid.videoHeight) {
+    return;
+  }
+  const vw = vid.videoWidth;
+  const vh = vid.videoHeight;
+  const baseScale = Math.max(W / vw, H / vh) * zoom;
+  const dw = vw * baseScale;
+  const dh = vh * baseScale;
+  const dx = (W - dw) * 0.5 + offsetPxX;
+  const dy = (H - dh) * 0.5 + offsetPxY;
+
+  ctx.save();
+  ctx.drawImage(vid, dx, dy, dw, dh);
+  if (warmGrade) {
+    const glow = ctx.createRadialGradient(W * 0.5, H * 0.86, 40, W * 0.5, H * 0.82, W * 0.65);
+    glow.addColorStop(0.0, 'rgba(255, 140, 38, 0.22)');
+    glow.addColorStop(0.5, 'rgba(255, 92, 22, 0.08)');
+    glow.addColorStop(1.0, 'rgba(2, 5, 14, 0.34)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const shade = ctx.createLinearGradient(0, 0, 0, H);
+    shade.addColorStop(0.0, 'rgba(2, 5, 14, 0.24)');
+    shade.addColorStop(0.5, 'rgba(0, 0, 0, 0.0)');
+    shade.addColorStop(1.0, 'rgba(2, 5, 14, 0.32)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, W, H);
+  }
+  ctx.restore();
+}
+
+function drawSpaceBackdrop(ctx, t, mode = 'tour') {
+  const g = ctx.createRadialGradient(
+    mode === 'tour' ? W * 0.18 : W * 0.14,
+    mode === 'tour' ? H * 0.72 : H * 0.68,
+    40,
+    W * 0.55,
+    H * 0.45,
+    W * 0.95
+  );
+  if (mode === 'tour') {
+    g.addColorStop(0.0, '#1c1512');
+    g.addColorStop(0.28, '#0b1224');
+    g.addColorStop(0.70, '#040814');
+    g.addColorStop(1.0, '#010308');
+  } else {
+    g.addColorStop(0.0, '#101b33');
+    g.addColorStop(0.32, '#070e1f');
+    g.addColorStop(0.75, '#030611');
+    g.addColorStop(1.0, '#010206');
+  }
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle distant solar rim haze on left
+  const sunX = mode === 'tour' ? W * 0.06 : W * 0.04;
+  const sunY = mode === 'tour' ? H * 0.78 : H * 0.74;
+  const sun = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 440);
+  sun.addColorStop(0.0, 'rgba(255, 198, 120, 0.22)');
+  sun.addColorStop(0.35, 'rgba(255, 140, 48, 0.07)');
+  sun.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function projectToScreen(worldVec, cam) {
+  const v = worldVec.clone().project(cam);
+  return {
+    x: (v.x * 0.5 + 0.5) * W,
+    y: (-v.y * 0.5 + 0.5) * H,
+    z: v.z,
+    visible: v.z >= -1 && v.z <= 1,
+  };
+}
+
+function drawTargetPin(ctx, pt, label, sub, accent = '#FF9E2C', offsetX = 56, offsetY = -46) {
+  if (!pt || !pt.visible) return;
+  if (pt.x < 70 || pt.x > W - 70 || pt.y < 180 || pt.y > 860) return;
+
+  const lx = S.clamp(pt.x + offsetX, 160, W - 240);
+  const ly = S.clamp(pt.y + offsetY, 210, 820);
+
+  ctx.save();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2.0;
+
+  // Target reticle ring
+  ctx.beginPath();
+  ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Leader line
+  ctx.beginPath();
+  ctx.moveTo(pt.x + Math.sign(lx - pt.x) * 10, pt.y + Math.sign(ly - pt.y) * 8);
+  ctx.lineTo(lx, ly);
+  ctx.lineTo(lx + (lx >= pt.x ? 132 : -132), ly);
+  ctx.stroke();
+
+  ctx.textAlign = lx >= pt.x ? 'left' : 'right';
+  const tx = lx + (lx >= pt.x ? 8 : -8);
+  ctx.font = '900 18px Jost, sans-serif';
+  ctx.shadowColor = 'rgba(0,0,0,0.9)';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(label, tx, ly - 8);
+
+  if (sub) {
+    ctx.font = '700 14px Jost, sans-serif';
+    ctx.fillStyle = accent;
+    ctx.fillText(sub, tx, ly + 17);
+  }
+  ctx.restore();
+}
+
+function drawTelemetryBar(ctx, label, valueText, pct, accent = '#FF9E2C', x = 1480, y = 132, w = 348) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(6, 10, 22, 0.84)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, 92, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = '800 15px Jost, sans-serif';
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+  ctx.textAlign = 'left';
+  ctx.fillText(label, x + 18, y + 27);
+
+  ctx.font = '900 28px Jost, sans-serif';
+  ctx.fillStyle = accent;
+  ctx.fillText(valueText, x + 18, y + 60);
+
+  // Progress track
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.beginPath();
+  ctx.roundRect(x + 18, y + 72, w - 36, 7, 4);
+  ctx.fill();
+
+  const fillW = Math.max(8, (w - 36) * S.clamp(pct, 0, 1));
+  ctx.fillStyle = accent;
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.roundRect(x + 18, y + 72, fillW, 7, 4);
+  ctx.fill();
+  ctx.restore();
+}
+
+function buildScene() {
+  renderer = new THREE.WebGLRenderer({
+    canvas: glCanvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.setSize(W, H, false);
+  renderer.setPixelRatio(1);
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(44, W / H, 0.1, 400);
+
+  // 4:1+ Warm Amber Key / Cool Blue Space Fill Lighting
+  ambLight = new THREE.AmbientLight(0x1a2742, 0.55);
+  sunKeyLight = new THREE.DirectionalLight(0xffe6c2, 3.2);
+  sunKeyLight.position.set(-18, 6, 14);
+  rimLight = new THREE.DirectionalLight(0xff9b3d, 1.45);
+  rimLight.position.set(-12, -5, -16);
+  fillLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+  fillLight.position.set(14, 10, 8);
+  scene.add(ambLight, sunKeyLight, rimLight, fillLight);
+
+  // Deterministic 3D starfield
+  starfield = S.createStarfield(THREE, 2200, 58, 175);
+  scene.add(starfield);
+
+  // -----------------------------------------------------------------------
+  // 1. Act 1: Rising Launch Exhaust Embers
+  // -----------------------------------------------------------------------
+  const emberPos = new Float32Array(emberCount * 3);
+  const emberCol = new Float32Array(emberCount * 3);
+  emberSeeds = [];
+  for (let i = 0; i < emberCount; i++) {
+    const sx = (S.hash(i * 3.17 + 1.1) - 0.5) * 9.5;
+    const sy = S.hash(i * 5.41 + 2.3);
+    const sz = S.lerp(-5.0, 2.5, S.hash(i * 8.13 + 3.7));
+    const speed = S.lerp(0.24, 0.68, S.hash(i * 11.9 + 4.2));
+    const phase = S.hash(i * 13.7 + 5.9) * Math.PI * 2;
+    const warm = S.hash(i * 17.3 + 7.1);
+    emberSeeds.push({ sx, sy, sz, speed, phase });
+
+    emberCol[i * 3] = 1.0;
+    emberCol[i * 3 + 1] = S.lerp(0.45, 0.88, warm);
+    emberCol[i * 3 + 2] = S.lerp(0.08, 0.35, warm);
+  }
+  emberGeo = new THREE.BufferGeometry();
+  emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+  emberGeo.setAttribute('color', new THREE.BufferAttribute(emberCol, 3));
+  emberSystem = new THREE.Points(
+    emberGeo,
+    new THREE.PointsMaterial({
+      size: 0.42,
+      map: makeSoftGlowSprite(),
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  scene.add(emberSystem);
+
+  // -----------------------------------------------------------------------
+  // 2. Act 2: Planetary Grand Tour Orbital View (Jupiter -> Saturn)
+  // -----------------------------------------------------------------------
+  tourGroup = new THREE.Group();
+
+  jupiter = S.createPlanet(THREE, 2.45, 'jupiter', 17);
+  jupiter.position.set(-4.6, -0.35, 1.8);
+  tourGroup.add(jupiter);
+
+  saturn = S.createPlanet(THREE, 1.95, 'saturn', 29, { ringTilt: 0.466, ringPitch: 0.16 });
+  saturn.position.set(8.2, 1.85, -6.4);
+  tourGroup.add(saturn);
+
+  // Gravity-well orbital halo rings around Jupiter & Saturn
+  const jRingGeo = new THREE.RingGeometry(3.25, 3.36, 96);
+  const jRingMat = new THREE.MeshBasicMaterial({
+    color: 0xff9e2c,
+    transparent: true,
+    opacity: 0.28,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const jOrbitRing = new THREE.Mesh(jRingGeo, jRingMat);
+  jOrbitRing.rotation.x = Math.PI * 0.5;
+  jOrbitRing.position.copy(jupiter.position);
+  tourGroup.add(jOrbitRing);
+
+  // Hyperbolic Grand Tour Trajectory Curve swinging past Jupiter toward Saturn
+  tourCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-14.5, -2.5, 9.2),
+    new THREE.Vector3(-8.2, -1.35, 5.4),
+    new THREE.Vector3(-3.0, -0.55, 4.4),
+    new THREE.Vector3(0.4, 0.25, 1.0),
+    new THREE.Vector3(4.3, 1.05, -2.8),
+    new THREE.Vector3(9.4, 2.05, -8.5),
+    new THREE.Vector3(16.5, 3.45, -16.2),
+  ], false, 'catmullrom', 0.45);
+
+  const tubeGeo = new THREE.TubeGeometry(tourCurve, 140, 0.052, 10, false);
+  const tubeMat = new THREE.MeshBasicMaterial({
+    color: 0xffb347,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  trajectoryTube = new THREE.Mesh(tubeGeo, tubeMat);
+  tourGroup.add(trajectoryTube);
+
+  const haloGeo = new THREE.TubeGeometry(tourCurve, 140, 0.165, 10, false);
+  const haloMat = new THREE.MeshBasicMaterial({
+    color: 0xff7b1a,
+    transparent: true,
+    opacity: 0.24,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  trajectoryHalo = new THREE.Mesh(haloGeo, haloMat);
+  tourGroup.add(trajectoryHalo);
+
+  // Travelling pulse bead ahead along the slingshot arc
+  trajectoryPulse = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 16, 12),
+    new THREE.MeshBasicMaterial({
+      color: 0xfff3c4,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  tourGroup.add(trajectoryPulse);
+
+  voyagerTour = S.createVoyagerMesh(THREE, 0.25);
+  tourGroup.add(voyagerTour);
+  scene.add(tourGroup);
+
+  // -----------------------------------------------------------------------
+  // 3. Act 4: Interstellar Escape Velocity (Voyager + Star Streaks)
+  // -----------------------------------------------------------------------
+  escapeGroup = new THREE.Group();
+  voyagerEscape = S.createVoyagerMesh(THREE, 0.56);
+  escapeGroup.add(voyagerEscape);
+
+  // High-speed star streak LineSegments
+  const streakPos = new Float32Array(streakCount * 6);
+  const streakCol = new Float32Array(streakCount * 6);
+  streakSeeds = [];
+  for (let i = 0; i < streakCount; i++) {
+    const r = S.lerp(2.4, 24.0, Math.pow(S.hash(i * 4.13 + 0.7), 0.72));
+    const ang = S.hash(i * 7.89 + 1.9) * Math.PI * 2;
+    const zOffset = S.hash(i * 11.31 + 3.1);
+    const speed = S.lerp(1.4, 3.2, S.hash(i * 15.7 + 5.3));
+    const len = S.lerp(1.8, 5.6, S.hash(i * 19.1 + 7.7));
+    const tone = S.hash(i * 23.3 + 9.1);
+    streakSeeds.push({
+      x: Math.cos(ang) * r,
+      y: Math.sin(ang) * r * 0.72,
+      zOffset,
+      speed,
+      len,
+    });
+
+    const cr = tone > 0.65 ? 1.0 : 0.62;
+    const cg = tone > 0.65 ? 0.78 : 0.88;
+    const cb = tone > 0.65 ? 0.42 : 1.0;
+
+    // Head bright, tail softer
+    streakCol[i * 6 + 0] = cr;
+    streakCol[i * 6 + 1] = cg;
+    streakCol[i * 6 + 2] = cb;
+    streakCol[i * 6 + 3] = cr * 0.15;
+    streakCol[i * 6 + 4] = cg * 0.20;
+    streakCol[i * 6 + 5] = cb * 0.35;
+  }
+  streakGeo = new THREE.BufferGeometry();
+  streakGeo.setAttribute('position', new THREE.BufferAttribute(streakPos, 3));
+  streakGeo.setAttribute('color', new THREE.BufferAttribute(streakCol, 3));
+  streakSystem = new THREE.LineSegments(
+    streakGeo,
+    new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  escapeGroup.add(streakSystem);
+
+  // Ionized golden/cyan velocity wake trails off spacecraft frame
+  const wakePos = new Float32Array(12 * 6);
+  const wakeCol = new Float32Array(12 * 6);
+  for (let i = 0; i < 12; i++) {
+    const isCyan = i % 3 === 0;
+    wakeCol[i * 6 + 0] = isCyan ? 0.22 : 1.0;
+    wakeCol[i * 6 + 1] = isCyan ? 0.75 : 0.62;
+    wakeCol[i * 6 + 2] = isCyan ? 1.0 : 0.18;
+    wakeCol[i * 6 + 3] = 0.02;
+    wakeCol[i * 6 + 4] = 0.04;
+    wakeCol[i * 6 + 5] = 0.08;
+  }
+  const wakeGeo = new THREE.BufferGeometry();
+  wakeGeo.setAttribute('position', new THREE.BufferAttribute(wakePos, 3));
+  wakeGeo.setAttribute('color', new THREE.BufferAttribute(wakeCol, 3));
+  wakeLines = new THREE.LineSegments(
+    wakeGeo,
+    new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  escapeGroup.add(wakeLines);
+
+  scene.add(escapeGroup);
+}
+
+function updateEmbers(t) {
+  const posAttr = emberGeo.getAttribute('position');
+  for (let i = 0; i < emberCount; i++) {
+    const s = emberSeeds[i];
+    const life = (s.sy + t * s.speed) % 1.0;
+    const sway = Math.sin(t * 2.6 + s.phase) * (0.35 + life * 0.9);
+    const x = s.sx * (0.45 + life * 0.95) + sway;
+    const y = S.lerp(-5.2, 5.4, life);
+    const z = s.sz + Math.cos(t * 1.9 + s.phase) * 0.45;
+    posAttr.setXYZ(i, x, y, z);
+  }
+  posAttr.needsUpdate = true;
+}
+
+function updateStarStreaks(u) {
+  const posAttr = streakGeo.getAttribute('position');
+  const travelSpan = 56.0;
+  for (let i = 0; i < streakCount; i++) {
+    const s = streakSeeds[i];
+    const prog = (s.zOffset + u * s.speed * 1.45) % 1.0;
+    const zHead = S.lerp(22.0, -34.0, prog);
+    const zTail = zHead + s.len;
+    posAttr.setXYZ(i * 2, s.x, s.y, zHead);
+    posAttr.setXYZ(i * 2 + 1, s.x * 1.04, s.y * 1.04, zTail);
+  }
+  posAttr.needsUpdate = true;
+}
+
+function updateWakeLines(t, craftPos) {
+  const posAttr = wakeLines.geometry.getAttribute('position');
+  for (let i = 0; i < 12; i++) {
+    const ang = (i / 12) * Math.PI * 2;
+    const rad = 0.72 + 0.35 * S.hash(i * 3.7);
+    const ox = craftPos.x + Math.cos(ang) * rad * 0.6;
+    const oy = craftPos.y + Math.sin(ang) * rad * 0.6;
+    const oz = craftPos.z;
+    const len = 3.2 + 2.2 * Math.sin(t * 9.0 + i * 1.7) * 0.5 + 1.5;
+    posAttr.setXYZ(i * 2, ox, oy, oz);
+    posAttr.setXYZ(i * 2 + 1, ox - 1.15 * len, oy - 0.32 * len, oz - 1.35 * len);
+  }
+  posAttr.needsUpdate = true;
+}
+
+let _initP = null;
+
+window.film = {
+  ready: false,
+  duration: SHOT_DUR,
+  shotStart: SHOT_START,
+
+  async init() {
+    if (_initP) return _initP;
+    _initP = (async () => {
+      await Promise.all([
+        waitVideoMeta(vidLaunch),
+        waitVideoMeta(vidJupSat),
+        waitPrebakedTextures(),
+        document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve(),
+      ]);
+      buildScene();
+      await Promise.all([
+        seekVid(vidLaunch, 0.5),
+        seekVid(vidJupSat, 1.0),
+      ]);
+      this.ready = true;
+    })();
+    return _initP;
+  },
+
+  async frame(t) {
+    await this.init();
+
+    const localT = S.clamp(t, 0, SHOT_DUR);
+    const absT = SHOT_START + localT;
+
+    // Reset layer visibility per beat
+    emberSystem.visible = false;
+    tourGroup.visible = false;
+    escapeGroup.visible = false;
+    starfield.visible = false;
+
+    let callout = null;
+    let customDraw = null;
+
+    if (localT < 6.5) {
+      // =====================================================================
+      // ACT 1 (0.0 -> 6.5s): Real NASA Night Liftoff + Rumble + Embers + 1977
+      // =====================================================================
+      const vidT = 0.5 + localT;
+      await seekVid(vidLaunch, vidT);
+
+      const punchCut = localT >= 3.6;
+      const zoom = punchCut
+        ? S.lerp(1.10, 1.15, S.invlerp(3.6, 6.5, localT))
+        : S.lerp(1.04, 1.08, S.invlerp(0.0, 3.6, localT));
+
+      const tremorX = Math.sin(localT * 44) * 0.008 * W;
+      const tremorY = Math.cos(localT * 37.3 + 0.9) * 0.006 * H;
+      drawVideoCover(bgCtx, vidLaunch, zoom, tremorX, tremorY, true);
+
+      // 3D exhaust embers over launch footage
+      camera.fov = 46;
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+      camera.position.set(Math.sin(localT * 44) * 0.06, Math.cos(localT * 37.3) * 0.05, 10);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld(true);
+
+      emberSystem.visible = true;
+      updateEmbers(localT);
+      renderer.render(scene, camera);
+
+      const badgeActive = absT >= 45.88;
+      const badgePop = badgeActive ? S.easeOutCubic(S.invlerp(45.88, 46.15, absT)) : 0;
+      const cardIn = S.smoothstep(0.15, 0.55, localT);
+      const cardOut = 1.0 - S.smoothstep(6.15, 6.48, localT);
+
+      callout = {
+        alpha: Math.min(cardIn, cardOut),
+        align: 'left',
+        x: 92,
+        y: 128,
+        size: 60,
+        kicker: 'SEPTEMBER 5, 1977 // TITAN IIIE-CENTAUR',
+        title: 'VOYAGER 1 LIFTOFF',
+        sub: localT >= 3.2 ? 'LESS MEMORY THAN A KEY FOB' : 'CAPE CANAVERAL LAUNCH PAD 41',
+        numberTag: badgeActive ? '1977' : null,
+        accent: '#FF9E2C',
+      };
+
+      customDraw = (ctx) => {
+        // Right-side launch telemetry & memory comparison badge
+        if (localT >= 3.2 && localT < 6.45) {
+          const memAlpha = S.smoothstep(3.2, 3.55, localT) * (1.0 - S.smoothstep(6.15, 6.45, localT));
+          ctx.save();
+          ctx.globalAlpha = memAlpha;
+          drawTelemetryBar(ctx, 'FLIGHT DATA SYSTEM MEMORY', '69.6 KB // < KEY FOB', 0.12, '#FF9E2C', 1480, 118, 348);
+          ctx.restore();
+        } else if (badgeActive) {
+          ctx.save();
+          ctx.globalAlpha = badgePop * cardOut;
+          drawTelemetryBar(ctx, 'MISSION EPOCH', 'LAUNCH // 1977', 0.85, '#FF9E2C', 1480, 118, 348);
+          ctx.restore();
+        }
+      };
+
+    } else if (localT < 13.8) {
+      // =====================================================================
+      // ACT 2 (6.5 -> 13.8s): 3D Planetary Grand Tour Orbital View
+      // =====================================================================
+      drawSpaceBackdrop(bgCtx, localT, 'tour');
+
+      const tourU = S.invlerp(6.5, 13.8, localT);
+      starfield.visible = true;
+      tourGroup.visible = true;
+
+      // Rotate planets smoothly & deterministically
+      jupiter.rotation.y = 0.72 + tourU * 0.95;
+      saturn.rotation.y = 0.35 + tourU * 0.65;
+
+      // Move Voyager along the hyperbolic trajectory past Jupiter
+      const craftU = S.lerp(0.16, 0.62, S.easeInOutCubic(tourU * 0.92 + tourU * 0.08));
+      const craftPos = tourCurve.getPointAt(craftU);
+      const craftTan = tourCurve.getTangentAt(craftU).normalize();
+      voyagerTour.position.copy(craftPos);
+
+      const lookTarget = craftPos.clone().add(craftTan);
+      voyagerTour.lookAt(lookTarget);
+      voyagerTour.rotateX(Math.PI * 0.5);
+      voyagerTour.rotateY(localT * 0.25);
+
+      const pulseU = (craftU + 0.18) % 1.0;
+      trajectoryPulse.position.copy(tourCurve.getPointAt(pulseU));
+
+      // Two distinct camera cuts inside Act 2 (cut at t = 10.3s)
+      if (localT < 10.3) {
+        const u1 = S.invlerp(6.5, 10.3, localT);
+        camera.fov = S.lerp(45, 42, u1);
+        camera.position.set(
+          S.lerp(-1.5, 1.4, u1),
+          S.lerp(6.2, 4.6, u1),
+          S.lerp(17.5, 14.8, u1)
+        );
+        camera.lookAt(S.lerp(0.8, 1.8, u1), S.lerp(0.3, 0.6, u1), S.lerp(-1.2, -2.0, u1));
+      } else {
+        const u2 = S.invlerp(10.3, 13.8, localT);
+        camera.fov = S.lerp(40, 37, u2);
+        const camOffset = new THREE.Vector3(
+          S.lerp(-3.8, -1.2, u2),
+          S.lerp(2.4, 1.5, u2),
+          S.lerp(7.2, 5.4, u2)
+        );
+        camera.position.copy(craftPos).add(camOffset);
+        camera.lookAt(
+          S.lerp(jupiter.position.x * 0.35 + saturn.position.x * 0.65, saturn.position.x, u2 * 0.65),
+          S.lerp(0.2, 1.45, u2),
+          S.lerp(-1.8, -5.2, u2)
+        );
+      }
+
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+      scene.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+
+      starfield.rotation.y = localT * 0.008;
+      renderer.render(scene, camera);
+
+      const pinJup = projectToScreen(jupiter.position, camera);
+      const pinSat = projectToScreen(saturn.position, camera);
+      const pinVoy = projectToScreen(voyagerTour.position, camera);
+
+      const alignCueOn = absT >= 55.02;
+      const cardIn = S.smoothstep(6.55, 6.95, localT);
+      const cardOut = 1.0 - S.smoothstep(13.45, 13.78, localT);
+
+      callout = {
+        alpha: Math.min(cardIn, cardOut),
+        align: 'left',
+        x: 92,
+        y: 128,
+        size: 56,
+        kicker: 'THE PLANETARY GRAND TOUR',
+        title: 'GRAVITY CORRIDOR',
+        sub: 'JUPITER & SATURN OUTER ALIGNMENT',
+        numberTag: alignCueOn ? '176-YEAR ALIGNMENT' : null,
+        accent: '#FF9E2C',
+      };
+
+      customDraw = (ctx) => {
+        ctx.save();
+        ctx.globalAlpha = Math.min(cardIn, cardOut);
+        drawTargetPin(ctx, pinJup, 'JUPITER // 1979', 'SLINGSHOT ASSIST', '#FF9E2C', -160, -72);
+        drawTargetPin(ctx, pinSat, 'SATURN // 1980', 'RING FLYBY TARGET', '#FDE68A', 64, -68);
+        drawTargetPin(ctx, pinVoy, 'VOYAGER 1', 'HYPERBOLIC ARC', '#38BDF8', 58, 48);
+
+        if (alignCueOn) {
+          drawTelemetryBar(ctx, 'ORBITAL RESONANCE WINDOW', 'ONCE IN 176 YRS', 0.92, '#FF9E2C', 1480, 118, 348);
+        } else {
+          drawTelemetryBar(ctx, 'GRAND TOUR TRAJECTORY', 'JUPITER → SATURN', tourU, '#38BDF8', 1480, 118, 348);
+        }
+        ctx.restore();
+      };
+
+    } else if (localT < 20.5) {
+      // =====================================================================
+      // ACT 3 (13.8 -> 20.5s): Real NASA real_jupiter_saturn.mp4 (1.0 -> 7.7s)
+      // =====================================================================
+      const vidT = 1.0 + (localT - 13.8);
+      await seekVid(vidJupSat, vidT);
+
+      const isSaturnPhase = vidT >= 6.0;
+      const zoom = isSaturnPhase
+        ? S.lerp(1.06, 1.12, S.invlerp(6.0, 7.7, vidT))
+        : S.lerp(1.02, 1.08, S.invlerp(1.0, 6.0, vidT));
+      const panX = isSaturnPhase ? S.lerp(-14, 10, S.invlerp(6.0, 7.7, vidT)) : S.lerp(12, -16, S.invlerp(1.0, 6.0, vidT));
+
+      drawVideoCover(bgCtx, vidJupSat, zoom, panX, 0, false);
+
+      // Clear WebGL canvas cleanly over real NASA footage
+      renderer.clear();
+
+      const cardIn = S.smoothstep(13.85, 14.20, localT);
+      const cardOut = 1.0 - S.smoothstep(20.15, 20.48, localT);
+      const velPct = S.invlerp(13.8, 20.5, localT);
+      const speedKmh = Math.round(S.lerp(36200, 60800, S.easeOutCubic(velPct)));
+
+      callout = {
+        alpha: Math.min(cardIn, cardOut),
+        align: 'left',
+        x: 92,
+        y: 128,
+        size: 58,
+        kicker: isSaturnPhase ? 'NASA / JPL ARCHIVE // NOVEMBER 1980' : 'NASA / JPL ARCHIVE // MARCH 1979',
+        title: 'GRAVITY SLINGSHOTS',
+        sub: isSaturnPhase ? "SATURN'S BACKLIT RINGS" : "JUPITER'S GREAT RED SPOT",
+        numberTag: isSaturnPhase ? 'SATURN ASSIST' : 'JUPITER ASSIST',
+        accent: isSaturnPhase ? '#FBBF24' : '#FF9E2C',
+      };
+
+      customDraw = (ctx) => {
+        ctx.save();
+        ctx.globalAlpha = Math.min(cardIn, cardOut);
+        drawTelemetryBar(
+          ctx,
+          'GRAVITY ASSIST ACCELERATION',
+          `${speedKmh.toLocaleString('en-US')} KM/H`,
+          S.lerp(0.45, 0.98, velPct),
+          isSaturnPhase ? '#FBBF24' : '#FF9E2C',
+          1480,
+          118,
+          348
+        );
+        ctx.restore();
+      };
+
+    } else {
+      // =====================================================================
+      // ACT 4 (20.5 -> 25.388s): 3D Voyager Blasting Outward + Star Streaks
+      // =====================================================================
+      drawSpaceBackdrop(bgCtx, localT, 'escape');
+
+      const escU = S.invlerp(20.5, SHOT_DUR, localT);
+      starfield.visible = true;
+      escapeGroup.visible = true;
+
+      // Dynamic high-speed escape trajectory for Voyager
+      const craftPos = new THREE.Vector3(
+        S.lerp(-1.4, 0.9, S.easeOutCubic(escU)),
+        S.lerp(-0.45, 0.25, escU),
+        S.lerp(-0.8, 0.9, escU)
+      );
+      voyagerEscape.position.copy(craftPos);
+      voyagerEscape.rotation.set(
+        0.34 + Math.sin(localT * 1.4) * 0.03,
+        -0.78 + escU * 0.22,
+        -0.22 + Math.cos(localT * 1.1) * 0.02
+      );
+
+      updateStarStreaks(escU);
+      updateWakeLines(localT, craftPos);
+
+      // Sweeping camera tracking dolly
+      camera.fov = S.lerp(46, 39, S.easeOutCubic(escU));
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+      camera.position.set(
+        S.lerp(-4.2, -2.1, escU),
+        S.lerp(1.4, 0.75, escU),
+        S.lerp(6.8, 5.2, escU)
+      );
+      camera.lookAt(craftPos.x + 0.35, craftPos.y + 0.05, craftPos.z);
+      scene.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+
+      starfield.rotation.y = 0.4 + escU * 0.05;
+      renderer.render(scene, camera);
+
+      const speedCueOn = absT >= 64.68;
+      const cardIn = S.smoothstep(20.55, 20.88, localT);
+      const cardOut = 1.0 - S.smoothstep(25.05, SHOT_DUR, localT);
+      const speedVal = speedCueOn ? '61,000 KM/H' : `${Math.round(S.lerp(56000, 61000, S.invlerp(20.5, 20.75, localT))).toLocaleString('en-US')} KM/H`;
+
+      const pinVoyEsc = projectToScreen(craftPos, camera);
+
+      callout = {
+        alpha: Math.min(cardIn, cardOut),
+        align: 'left',
+        x: 92,
+        y: 128,
+        size: 58,
+        kicker: 'SOLAR SYSTEM ESCAPE VELOCITY',
+        title: 'INTERSTELLAR BOOST',
+        sub: 'STOLEN PLANETARY MOMENTUM',
+        numberTag: speedCueOn ? '61,000 KM/H' : null,
+        accent: '#FF9E2C',
+      };
+
+      customDraw = (ctx) => {
+        ctx.save();
+        ctx.globalAlpha = Math.min(cardIn, cardOut);
+        drawTargetPin(ctx, pinVoyEsc, 'VOYAGER 1', '17.0 KM/SEC // ESCAPE', '#38BDF8', 95, -62);
+        drawTelemetryBar(
+          ctx,
+          'HELIOCENTRIC VELOCITY',
+          speedVal,
+          1.0,
+          speedCueOn ? '#FF9E2C' : '#38BDF8',
+          1480,
+          118,
+          348
+        );
+        ctx.restore();
+      };
+    }
+
+    S.drawHUD(hudCtx, absT, S.BEATS, callout, {
+      accent: '#FF9E2C',
+      capY: 965,
+      customDraw,
+    });
+  },
+};
+
+window.film.init();
+</script>
+</body>
+</html>

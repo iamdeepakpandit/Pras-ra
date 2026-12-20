@@ -1,0 +1,340 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "total_duration": 46.268,
+  "shots": {
+    "s01": {
+      "start": 0.0,
+      "end": 5.002
+    },
+    "s02": {
+      "start": 5.002,
+      "end": 12.467
+    },
+    "s03": {
+      "start": 12.467,
+      "end": 20.98
+    },
+    "s04": {
+      "start": 20.98,
+      "end": 27.42
+    },
+    "s05": {
+      "start": 27.42,
+      "end": 33.388
+    },
+    "s06": {
+      "start": 33.388,
+      "end": 40.123
+    },
+    "s07": {
+      "start": 40.123,
+      "end": 46.268
+    }
+  },
+  "lines": [
+    {
+      "idx": 0,
+      "shot": "s01",
+      "text": "Right now, millions of carat-sized diamonds",
+      "start": 0.15,
+      "end": 2.527,
+      "duration": 2.377
+    },
+    {
+      "idx": 1,
+      "shot": "s01",
+      "text": "are falling like hailstorms inside Uranus!",
+      "start": 2.647,
+      "end": 4.722,
+      "duration": 2.076
+    },
+    {
+      "idx": 2,
+      "shot": "s02",
+      "text": "Slice open this sideways ice giant, and you will not find rock on top.",
+      "start": 5.002,
+      "end": 8.825,
+      "duration": 3.823
+    },
+    {
+      "idx": 3,
+      "shot": "s02",
+      "text": "Just frozen ammonia, water, and swirling methane gas.",
+      "start": 8.985,
+      "end": 12.207,
+      "duration": 3.223
+    },
+    {
+      "idx": 4,
+      "shot": "s03",
+      "text": "Seven thousand kilometers down, extreme pressure hits two million atmospheres.",
+      "start": 12.467,
+      "end": 16.459,
+      "duration": 3.992
+    },
+    {
+      "idx": 5,
+      "shot": "s03",
+      "text": "It tears methane molecules apart and crushes pure carbon into solid diamonds.",
+      "start": 16.639,
+      "end": 20.7,
+      "duration": 4.061
+    },
+    {
+      "idx": 6,
+      "shot": "s04",
+      "text": "Heavy crystal hailstones plunge straight through glowing superionic oceans,",
+      "start": 20.98,
+      "end": 24.571,
+      "duration": 3.591
+    },
+    {
+      "idx": 7,
+      "shot": "s04",
+      "text": "chasing temperatures over five thousand degrees!",
+      "start": 24.731,
+      "end": 27.16,
+      "duration": 2.429
+    },
+    {
+      "idx": 8,
+      "shot": "s05",
+      "text": "At the rocky core, trillions of diamonds pile into buried layers",
+      "start": 27.42,
+      "end": 30.752,
+      "duration": 3.333
+    },
+    {
+      "idx": 9,
+      "shot": "s05",
+      "text": "taller than entire city skylines on Earth.",
+      "start": 30.892,
+      "end": 33.108,
+      "duration": 2.215
+    },
+    {
+      "idx": 10,
+      "shot": "s06",
+      "text": "Thinking about sending a mining ship to get rich?",
+      "start": 33.388,
+      "end": 35.457,
+      "duration": 2.069
+    },
+    {
+      "idx": 11,
+      "shot": "s06",
+      "text": "That crushing pressure turns titanium into a flat pancake in milliseconds.",
+      "start": 35.637,
+      "end": 39.843,
+      "duration": 4.206
+    },
+    {
+      "idx": 12,
+      "shot": "s07",
+      "text": "Both Uranus and Neptune rain treasures no human will ever touch\u2014",
+      "start": 40.123,
+      "end": 43.362,
+      "duration": 3.238
+    },
+    {
+      "idx": 13,
+      "shot": "s07",
+      "text": "the universe's richest, deadliest storm.",
+      "start": 43.522,
+      "end": 45.618,
+      "duration": 2.096
+    }
+  ],
+  "captions": [
+    {
+      "text": "Right now,",
+      "start": 0.174,
+      "end": 0.769
+    },
+    {
+      "text": "millions of carat-sized diamonds",
+      "start": 0.951,
+      "end": 2.67
+    },
+    {
+      "text": "are falling like hailstorms",
+      "start": 2.67,
+      "end": 3.844
+    },
+    {
+      "text": "inside Uranus!",
+      "start": 3.844,
+      "end": 4.772
+    },
+    {
+      "text": "Slice open this sideways",
+      "start": 5.027,
+      "end": 6.402
+    },
+    {
+      "text": "ice giant,",
+      "start": 6.402,
+      "end": 7.04
+    },
+    {
+      "text": "and you will not",
+      "start": 7.273,
+      "end": 7.743
+    },
+    {
+      "text": "find rock on top.",
+      "start": 7.743,
+      "end": 8.875
+    },
+    {
+      "text": "Just frozen ammonia,",
+      "start": 9.009,
+      "end": 10.051
+    },
+    {
+      "text": "water, and swirling methane",
+      "start": 10.316,
+      "end": 11.799
+    },
+    {
+      "text": "gas.",
+      "start": 11.799,
+      "end": 12.257
+    },
+    {
+      "text": "Seven thousand kilometers down,",
+      "start": 12.492,
+      "end": 14.173
+    },
+    {
+      "text": "extreme pressure hits two",
+      "start": 14.323,
+      "end": 15.461
+    },
+    {
+      "text": "million atmospheres.",
+      "start": 15.461,
+      "end": 16.509
+    },
+    {
+      "text": "It tears methane molecules",
+      "start": 16.664,
+      "end": 18.064
+    },
+    {
+      "text": "apart and crushes pure",
+      "start": 18.064,
+      "end": 19.3
+    },
+    {
+      "text": "carbon into solid diamonds.",
+      "start": 19.3,
+      "end": 20.75
+    },
+    {
+      "text": "Heavy crystal hailstones plunge",
+      "start": 21.004,
+      "end": 22.518
+    },
+    {
+      "text": "straight through glowing superionic",
+      "start": 22.518,
+      "end": 24.113
+    },
+    {
+      "text": "oceans,",
+      "start": 24.113,
+      "end": 24.621
+    },
+    {
+      "text": "chasing temperatures over five",
+      "start": 24.755,
+      "end": 26.293
+    },
+    {
+      "text": "thousand degrees!",
+      "start": 26.293,
+      "end": 27.21
+    },
+    {
+      "text": "At the rocky core,",
+      "start": 27.444,
+      "end": 28.453
+    },
+    {
+      "text": "trillions of diamonds pile",
+      "start": 28.566,
+      "end": 29.852
+    },
+    {
+      "text": "into buried layers",
+      "start": 29.852,
+      "end": 30.802
+    },
+    {
+      "text": "taller than entire city",
+      "start": 30.916,
+      "end": 32.087
+    },
+    {
+      "text": "skylines on Earth.",
+      "start": 32.087,
+      "end": 33.158
+    },
+    {
+      "text": "Thinking about sending a",
+      "start": 33.411,
+      "end": 34.339
+    },
+    {
+      "text": "mining ship to get",
+      "start": 34.339,
+      "end": 35.099
+    },
+    {
+      "text": "rich?",
+      "start": 35.099,
+      "end": 35.507
+    },
+    {
+      "text": "That crushing pressure turns",
+      "start": 35.661,
+      "end": 36.953
+    },
+    {
+      "text": "titanium into a flat",
+      "start": 36.953,
+      "end": 38.481
+    },
+    {
+      "text": "pancake in milliseconds.",
+      "start": 38.481,
+      "end": 39.893
+    },
+    {
+      "text": "Both Uranus and Neptune",
+      "start": 40.147,
+      "end": 41.487
+    },
+    {
+      "text": "rain treasures no human",
+      "start": 41.487,
+      "end": 42.721
+    },
+    {
+      "text": "will ever touch\u2014",
+      "start": 42.721,
+      "end": 43.412
+    },
+    {
+      "text": "the universe's richest,",
+      "start": 43.545,
+      "end": 44.745
+    },
+    {
+      "text": "deadliest storm.",
+      "start": 44.923,
+      "end": 45.668
+    }
+  ]
+}

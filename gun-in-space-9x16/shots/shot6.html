@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #060B1E; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script>
+    const SHOT_START = 38.288;
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const {
+      W, clamp, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawFlatAstronaut, drawFlatBullet,
+      drawPillBadge, drawVignette, drawCaption
+    } = window.FlatSpace;
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawSpaceBg(ctx, absT, 'deep');
+
+        const p = easeOutCubic(t / 5.09);
+
+        // Glowing flat expanding silent plasma sphere!
+        for (let k = 0; k < 3; k++) {
+          const rp = clamp((t - k * 0.28) / 3.8);
+          const rad = 50 + rp * (280 + k * 90);
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, (1 - rp) * 0.72);
+          ctx.strokeStyle = k === 0 ? '#38BDF8' : (k === 1 ? '#58F76F' : '#FDE047');
+          ctx.lineWidth = 14 - k * 3;
+          ctx.beginPath();
+          ctx.arc(610, 860, rad, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        drawFlatAstronaut(ctx, 320, 910, 1.35, -0.15 - p * 0.2, { t, holdGun: true, mood: 'normal' });
+        drawFlatBullet(ctx, 640 + p * 380, 860, 0, 1.25, 220);
+
+        // 0 dB Flatline Audio Waveform Telemetry Box!
+        ctx.save();
+        ctx.fillStyle = 'rgba(11, 15, 38, 0.92)';
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(240, 410, 600, 90, 20);
+        ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#74E3FF';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(280, 455); ctx.lineTo(800, 455);
+        ctx.stroke();
+        ctx.fillStyle = '#74E3FF';
+        ctx.font = "800 22px 'Jost', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.fillText('AUDIO WAVEFORM: 0 DECIBELS (SILENCE)', 540, 434);
+        ctx.restore();
+
+        drawPillBadge(ctx, 540, 290, 'NO AIR = ZERO SOUND', easeOutBack(clamp(t / 0.28)), '#38BDF8', '#FFFFFF');
+        drawVignette(ctx, 0.24);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

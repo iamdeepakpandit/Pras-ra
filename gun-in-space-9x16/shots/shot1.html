@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #060B1E; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script>
+    const SHOT_START = 0.0;
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const {
+      W, clamp, lerp, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawFlatPlanet, drawFlatAstronaut, drawFlatBullet, drawVectorArrow,
+      drawPillBadge, drawVignette, drawCaption
+    } = window.FlatSpace;
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawSpaceBg(ctx, absT, 'deep');
+
+        // Distant stylized planets for cosmic depth
+        drawFlatPlanet(ctx, 180, 380, 95, 'earth', absT);
+        drawFlatPlanet(ctx, 880, 1180, 58, 'moon', absT);
+
+        if (t < 3.40) {
+          // POV 1: Hero flat-vector astronaut firing trigger -> muzzle ring + supersonic tracer bursts right!
+          const fireP = clamp((t - 0.80) / 0.25);
+          const flashP = clamp((t - 0.85) / 0.65);
+
+          const astroX = lerp(370, 260, clamp((t - 0.85) / 1.8));
+          const astroRot = lerp(0, -0.35, clamp((t - 0.85) / 1.8));
+          drawFlatAstronaut(ctx, astroX, 920, 1.55, astroRot, {
+            t, holdGun: true, recoil: fireP > 0 ? Math.sin(clamp((t - 0.85) / 0.45) * Math.PI) : 0,
+            mood: t > 0.85 ? 'shock' : 'normal'
+          });
+
+          // Flat concentric muzzle shock rings when shot fires
+          if (t >= 0.82 && flashP < 1) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(253, 224, 71, ${1 - flashP})`;
+            ctx.lineWidth = 10 * (1 - flashP);
+            ctx.beginPath();
+            ctx.arc(astroX + 165, 865, 35 + flashP * 190, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (t >= 0.85) {
+            const bp = clamp((t - 0.85) / 1.45);
+            const bx = lerp(astroX + 170, 1220, easeOutCubic(bp));
+            drawFlatBullet(ctx, bx, 865, 0, 1.45, 280);
+          }
+
+          drawPillBadge(ctx, 540, 280, 'EMPTY SPACE · NO AIR', easeOutBack(clamp(t / 0.30)), '#38BDF8', '#74E3FF');
+        } else {
+          // POV 2: Newton split vectors — Bullet shoots RIGHT, Astronaut spins LEFT forever!
+          const lt = t - 3.40;
+          const p = easeOutCubic(lt / 2.98);
+
+          // Bullet flying right off screen with speed vector arrow
+          const bx = lerp(520, 980, p);
+          drawFlatBullet(ctx, bx, 700, 0, 1.3, 300);
+          drawVectorArrow(ctx, 440, 700, bx - 40, 700, '#38BDF8', 'BULLET: FOREVER →');
+
+          // Astronaut tumbling backward left with coral spin trail & vector arrow cleanly above
+          const ax = lerp(420, 210, p);
+          const ay = 1190 + Math.sin(lt * 5) * 18;
+          drawVectorArrow(ctx, 560, 1005, ax + 60, 1005, '#F43F5E', '← YOU: ENDLESS SPIN');
+          drawFlatAstronaut(ctx, ax, ay, 1.25, -lt * 5.2, { t, mood: 'dizzy', dizzy: true });
+
+          drawPillBadge(ctx, 540, 280, 'ZERO FRICTION = INFINITE SPIN', easeOutBack(clamp(lt / 0.28)), '#F43F5E', '#FFE054');
+        }
+
+        drawVignette(ctx, 0.24);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

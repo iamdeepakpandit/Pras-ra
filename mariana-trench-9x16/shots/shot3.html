@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Scene 3 - 8200m Limit & Matsya 6000</title>
+<style>
+  @font-face {
+    font-family: 'Jost';
+    src: url('../assets/fonts/Jost.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #010308; }
+  canvas { display: block; width: 1080px; height: 1920px; }
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+(() => {
+  const A = window.ABYSS;
+  const { W, H, BEATS, clamp, lerp, invlerp, smoothstep, easeOutCubic, easeInOutCubic } = A;
+  const SHOT_START = BEATS.shots["s03"].start;
+  const SHOT_DUR = BEATS.shots["s03"].end - BEATS.shots["s03"].start;
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+
+  const NEEDED = {"s3a": "../assets/images/shot3a_snailfish.jpg", "s3b": "../assets/images/shot3b_matsya6000.jpg"};
+  const IMG = {};
+  for (const [k, u] of Object.entries(NEEDED)) {
+    const im = new Image();
+    im.src = u;
+    IMG[k] = im;
+  }
+
+  window.film = {
+    ready: false,
+    async init() {
+      await Promise.all(Object.values(IMG).map(im => new Promise(res => {
+        if (im.complete) return res();
+        im.onload = res;
+        im.onerror = res;
+      })));
+      await Promise.all(Object.values(IMG).map(im => (im.decode ? im.decode().catch(() => {}) : Promise.resolve())));
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      this.ready = true;
+    },
+    frame(t) {
+      const absT = SHOT_START + t;
+      // Shot 3 [25.970 - 39.731s]: Mariana Snailfish (8,200 m) -> India's Matsya 6000 Submersible
+      const splitS = 6.10;
+      const aFish = 1 - smoothstep(splitS - 0.35, splitS + 0.15, t);
+      if (aFish > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = aFish;
+        const fadeAbyss = 1.0 - smoothstep(4.5, 6.0, t) * 0.45;
+        A.drawAbyssBg(ctx, IMG.s3a, t, {
+          alpha: fadeAbyss,
+          scale: 1.04 + t * 0.018,
+          panX: lerp(-22, 24, invlerp(0, splitS, t)),
+          vig: 0.80
+        });
+        A.drawSonarSweep(ctx, t, -60, 320, 0.90);
+        A.drawMarineSnow(ctx, t, { speedY: -45, alpha: 0.42 });
+        A.drawDepthHUD(ctx, 8200, 'BIOLOGICAL LIMIT', 0.92, '#22D3EE');
+        A.drawHeroCallout(ctx, 'MARIANA SNAILFISH', '8,200 METERS', 'Maximum Depth Any Fish Can Survive', 1295, smoothstep(0.5, 1.1, t) * (1 - smoothstep(5.4, 5.95, t)), '#22D3EE', { size: 78 });
+        ctx.restore();
+      }
+
+      const aMat = smoothstep(splitS - 0.15, splitS + 0.30, t);
+      if (aMat > 0.01) {
+        const lt = t - splitS;
+        ctx.save();
+        ctx.globalAlpha = aMat;
+        A.drawAbyssBg(ctx, IMG.s3b, lt, {
+          scale: lerp(1.03, 1.13, easeOutCubic(invlerp(0.0, 7.6, lt))),
+          panY: lerp(-28, 22, invlerp(0.0, 7.6, lt)),
+          vig: 0.78
+        });
+        A.drawSubFloodlights(ctx, lt, 0.92);
+        A.drawMarineSnow(ctx, lt, { speedY: -95, alpha: 0.65 });
+        A.drawDepthHUD(ctx, lerp(4800, 6000, easeOutCubic(invlerp(0.5, 5.8, lt))), 'SAMUDRAYAAN MISSION', 0.95, '#FACC15');
+        A.drawHeroCallout(ctx, "INDIA'S DEEP-SEA TITAN", 'MATSYA 6000', '6 KM Target Depth • Launching December 2027', 1295, smoothstep(0.6, 1.2, lt) * (1 - smoothstep(6.9, 7.5, lt)), '#FACC15', { size: 80 });
+        ctx.restore();
+      }
+
+      const fOut = 1 - smoothstep(SHOT_DUR - 0.28, SHOT_DUR, t);
+      if (fOut < 0.99) {
+        ctx.fillStyle = `rgba(1,3,8,${(1 - fOut).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      A.drawGradeAndGrain(ctx, absT, 0.022);
+      A.drawVerticalCaption(ctx, absT, { accent: t > splitS ? '#FACC15' : '#22D3EE' });
+    }
+  };
+})();
+</script>
+</body>
+</html>

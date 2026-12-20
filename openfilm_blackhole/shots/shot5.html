@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <title>Shot 5: The Singularity</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #000000;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="f_200" class="hidden-img" src="../assets/falling_frames/frame_0200.jpg" alt="200" />
+  <img id="f_201" class="hidden-img" src="../assets/falling_frames/frame_0201.jpg" alt="201" />
+  <img id="f_202" class="hidden-img" src="../assets/falling_frames/frame_0202.jpg" alt="202" />
+  <img id="f_203" class="hidden-img" src="../assets/falling_frames/frame_0203.jpg" alt="203" />
+  <img id="f_204" class="hidden-img" src="../assets/falling_frames/frame_0204.jpg" alt="204" />
+  <img id="f_205" class="hidden-img" src="../assets/falling_frames/frame_0205.jpg" alt="205" />
+  <img id="f_206" class="hidden-img" src="../assets/falling_frames/frame_0206.jpg" alt="206" />
+  <img id="f_207" class="hidden-img" src="../assets/falling_frames/frame_0207.jpg" alt="207" />
+  <img id="f_208" class="hidden-img" src="../assets/falling_frames/frame_0208.jpg" alt="208" />
+  <img id="f_209" class="hidden-img" src="../assets/falling_frames/frame_0209.jpg" alt="209" />
+  <img id="f_210" class="hidden-img" src="../assets/falling_frames/frame_0210.jpg" alt="210" />
+  <img id="f_211" class="hidden-img" src="../assets/falling_frames/frame_0211.jpg" alt="211" />
+  <img id="f_212" class="hidden-img" src="../assets/falling_frames/frame_0212.jpg" alt="212" />
+  <img id="f_213" class="hidden-img" src="../assets/falling_frames/frame_0213.jpg" alt="213" />
+  <img id="f_214" class="hidden-img" src="../assets/falling_frames/frame_0214.jpg" alt="214" />
+  <img id="f_215" class="hidden-img" src="../assets/falling_frames/frame_0215.jpg" alt="215" />
+  <img id="f_216" class="hidden-img" src="../assets/falling_frames/frame_0216.jpg" alt="216" />
+  <img id="f_217" class="hidden-img" src="../assets/falling_frames/frame_0217.jpg" alt="217" />
+  <img id="f_218" class="hidden-img" src="../assets/falling_frames/frame_0218.jpg" alt="218" />
+  <img id="f_219" class="hidden-img" src="../assets/falling_frames/frame_0219.jpg" alt="219" />
+  <img id="f_220" class="hidden-img" src="../assets/falling_frames/frame_0220.jpg" alt="220" />
+  <img id="f_221" class="hidden-img" src="../assets/falling_frames/frame_0221.jpg" alt="221" />
+  <img id="f_222" class="hidden-img" src="../assets/falling_frames/frame_0222.jpg" alt="222" />
+  <img id="f_223" class="hidden-img" src="../assets/falling_frames/frame_0223.jpg" alt="223" />
+  <img id="f_224" class="hidden-img" src="../assets/falling_frames/frame_0224.jpg" alt="224" />
+  <img id="f_225" class="hidden-img" src="../assets/falling_frames/frame_0225.jpg" alt="225" />
+  <img id="f_226" class="hidden-img" src="../assets/falling_frames/frame_0226.jpg" alt="226" />
+  <img id="f_227" class="hidden-img" src="../assets/falling_frames/frame_0227.jpg" alt="227" />
+  <img id="f_228" class="hidden-img" src="../assets/falling_frames/frame_0228.jpg" alt="228" />
+  <img id="f_229" class="hidden-img" src="../assets/falling_frames/frame_0229.jpg" alt="229" />
+  <img id="f_230" class="hidden-img" src="../assets/falling_frames/frame_0230.jpg" alt="230" />
+  <img id="f_231" class="hidden-img" src="../assets/falling_frames/frame_0231.jpg" alt="231" />
+  <img id="f_232" class="hidden-img" src="../assets/falling_frames/frame_0232.jpg" alt="232" />
+  <img id="f_233" class="hidden-img" src="../assets/falling_frames/frame_0233.jpg" alt="233" />
+  <img id="f_234" class="hidden-img" src="../assets/falling_frames/frame_0234.jpg" alt="234" />
+  <img id="f_235" class="hidden-img" src="../assets/falling_frames/frame_0235.jpg" alt="235" />
+  <img id="f_236" class="hidden-img" src="../assets/falling_frames/frame_0236.jpg" alt="236" />
+  <img id="f_237" class="hidden-img" src="../assets/falling_frames/frame_0237.jpg" alt="237" />
+  <img id="f_238" class="hidden-img" src="../assets/falling_frames/frame_0238.jpg" alt="238" />
+  <img id="f_239" class="hidden-img" src="../assets/falling_frames/frame_0239.jpg" alt="239" />
+  <img id="f_240" class="hidden-img" src="../assets/falling_frames/frame_0240.jpg" alt="240" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 9.00;
+    const START_F = 200;
+    const END_F = 240;
+    const TOTAL_F = END_F - START_F + 1;
+    const ZOOM_MODE = "fit";
+
+    function drawCartoonHUD(text, subtext, x, y, accentColor) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      const pillW = 720, pillH = 130;
+      ctx.fillStyle = 'rgba(10, 15, 30, 0.88)';
+      ctx.strokeStyle = accentColor || '#818cf8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 40px "Arial Black", sans-serif';
+      ctx.fillText(text, 0, subtext ? -6 : 14);
+
+      if (subtext) {
+        ctx.fillStyle = accentColor || '#818cf8';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText(subtext, 0, 38);
+      }
+
+      ctx.restore();
+    }
+
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+
+        // Determine current frame index smoothly
+        const progress = Math.min(0.999, Math.max(0, t / DURATION));
+        const frameOffset = Math.floor(progress * TOTAL_F);
+        const curFrameNum = START_F + frameOffset;
+
+        const imgEl = document.getElementById('f_' + curFrameNum);
+        if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+          ctx.save();
+          if (ZOOM_MODE === "crop") {
+            // Center crop zoom (focusing closely on the falling astronaut)
+            const srcAspect = 1280 / 720;
+            const destAspect = W / H;
+            // Crop central 500x720 window
+            const cropW = 600;
+            const cropH = 720;
+            const cropX = (1280 - cropW) / 2;
+            const cropY = 0;
+            ctx.drawImage(imgEl, cropX, cropY, cropW, cropH, 0, 0, W, H);
+          } else {
+            // Full width fit: 1080 width x 608 height, centered at y = 656
+            const fitW = 1080;
+            const fitH = 608;
+            const fitY = 656;
+            ctx.drawImage(imgEl, 0, fitY, fitW, fitH);
+
+            // Add deep space starfield top and bottom for vertical immersion
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            // Stars top
+            for (let i = 0; i < 40; i++) {
+              const sx = (i * 97) % W;
+              const sy = (i * 43) % fitY;
+              ctx.fillRect(sx, sy, 2, 2);
+            }
+            // Stars bottom
+            for (let i = 0; i < 40; i++) {
+              const sx = (i * 83) % W;
+              const sy = fitY + fitH + ((i * 53) % (H - fitY - fitH));
+              ctx.fillRect(sx, sy, 2, 2);
+            }
+          }
+          ctx.restore();
+        }
+
+        // Custom shot overlays & telemetry HUD
+        
+        // Singularity Hyperspace Rings
+        ctx.save();
+        ctx.translate(W / 2, 960);
+        ctx.rotate(t * 0.5);
+
+        for (let i = 0; i < 8; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 4);
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 340, 120, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Pulsating singularity core
+        const pulse = 1.0 + 0.3 * Math.sin(t * 12);
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#60a5fa';
+        ctx.shadowBlur = 50;
+        ctx.beginPath();
+        ctx.arc(W / 2, 960, 28 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Bottom HUD
+        ctx.save();
+        const sY = 1550;
+        ctx.fillStyle = 'rgba(10, 15, 30, 0.92)';
+        ctx.strokeStyle = '#818cf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - 320, sY, 640, 140, 20);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.font = '900 36px sans-serif';
+        ctx.fillText("THE CENTRAL SINGULARITY", W / 2, sY + 55);
+        ctx.fillStyle = '#a5b4fc';
+        ctx.font = 'bold 24px monospace';
+        ctx.fillText("INFINITE DENSITY · SPACE & TIME COLLAPSE", W / 2, sY + 105);
+        ctx.restore();
+
+
+        // Master Top Banner
+        drawCartoonHUD("THE CENTRAL SINGULARITY ✦", "WHERE KNOWN PHYSICS ENDS", W / 2, 220, "#818cf8");
+      }
+    };
+  </script>
+</body>
+</html>

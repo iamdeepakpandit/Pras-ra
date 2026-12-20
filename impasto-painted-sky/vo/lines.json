@@ -1,0 +1,37 @@
+[
+ {
+  "id": "v1",
+  "voice": "am_michael",
+  "speed": 0.96,
+  "text": "Thick oil paint is not flat. Every ridge catches the light like a tiny sculpture.",
+  "asr": "Thick oil paint is not flat. Every ridge catches the light like a tiny sculpture."
+ },
+ {
+  "id": "v2",
+  "voice": "am_michael",
+  "speed": 0.96,
+  "text": "With one sweep of a steel knife, a grey world wakes up in blue and gold.",
+  "asr": "With one sweep of a steel knife, a grey world wakes up in blue and gold."
+ },
+ {
+  "id": "v3",
+  "voice": "am_michael",
+  "speed": 0.96,
+  "text": "Above the quiet roofs, swirling strokes trap the motion of a living storm.",
+  "asr": "Above the quiet roofs, swirling strokes trap the motion of a living storm."
+ },
+ {
+  "id": "v4",
+  "voice": "am_michael",
+  "speed": 0.96,
+  "text": "Below, broken dabs of paint turn a dark river into liquid starlight.",
+  "asr": "Below, broken dabs of paint turn a dark river into liquid starlight."
+ },
+ {
+  "id": "v5",
+  "voice": "am_michael",
+  "speed": 0.94,
+  "text": "And when the studio light fades, only the tallest ridges still glow.",
+  "asr": "And when the studio light fades, only the tallest ridges still glow."
+ }
+]

@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Shot 4 — Pale Blue Dot &amp; Heliopause Crossing</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #02040a;
+    }
+    .layer {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: block;
+    }
+    #bg { z-index: 1; }
+    #gl { z-index: 2; }
+    #hud { z-index: 3; pointer-events: none; }
+    #sunVid {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg" class="layer" width="1920" height="1080"></canvas>
+  <canvas id="gl" class="layer" width="1920" height="1080"></canvas>
+  <canvas id="hud" class="layer" width="1920" height="1080"></canvas>
+
+  <video id="sunVid" src="../assets/clips/real_sun_heliosphere.mp4" muted preload="metadata" playsinline></video>
+
+  <script type="module">
+    import * as THREE from '../assets/lib/three.module.js';
+    import * as S from './shared.js';
+
+    const W = S.W;
+    const H = S.H;
+    const SHOT_START = 69.399;
+    const SHOT_DUR = 20.524;
+
+    const bgCanvas = document.getElementById('bg');
+    const bgCtx = bgCanvas.getContext('2d');
+    const glCanvas = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud');
+    const hudCtx = hudCanvas.getContext('2d');
+    const sunVid = document.getElementById('sunVid');
+
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let starfield = null;
+    let voyager = null;
+    let earthGroup = null;
+    let earthHaloSprite = null;
+    let helioGroup = null;
+    let helioShellMat = null;
+    let helioWireMat = null;
+    let helioRimMat = null;
+    let wakePoints = null;
+    let wakeGeo = null;
+    let keyLight = null;
+    let rimLight = null;
+    let fillLight = null;
+    let pbdImg = null;
+    let pbdLoaded = false;
+
+    let _initP = null;
+
+    function drawCoverImage(ctx, src, scale = 1.0, panX = 0, panY = 0, alpha = 1.0) {
+      const sw = src.videoWidth || src.naturalWidth || 0;
+      const sh = src.videoHeight || src.naturalHeight || 0;
+      if (sw <= 0 || sh <= 0) return false;
+
+      const baseScale = Math.max(W / sw, H / sh) * scale;
+      const dw = sw * baseScale;
+      const dh = sh * baseScale;
+      const dx = (W - dw) * 0.5 + panX;
+      const dy = (H - dh) * 0.5 + panY;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(src, dx, dy, dw, dh);
+      ctx.restore();
+      return true;
+    }
+
+    function createEarthBeaconTexture() {
+      const cv = document.createElement('canvas');
+      cv.width = 256;
+      cv.height = 256;
+      const cx = cv.getContext('2d');
+
+      const g = cx.createRadialGradient(128, 128, 2, 128, 128, 128);
+      g.addColorStop(0.0, 'rgba(224, 246, 255, 1.0)');
+      g.addColorStop(0.14, 'rgba(96, 185, 255, 0.92)');
+      g.addColorStop(0.38, 'rgba(56, 189, 248, 0.32)');
+      g.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      cx.fillStyle = g;
+      cx.fillRect(0, 0, 256, 256);
+
+      // Subtle diffraction spike cross for the tiny 0.12-pixel beacon
+      cx.save();
+      cx.translate(128, 128);
+      cx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+      cx.lineWidth = 2;
+      cx.beginPath();
+      cx.moveTo(-78, 0); cx.lineTo(78, 0);
+      cx.moveTo(0, -78); cx.lineTo(0, 78);
+      cx.stroke();
+      cx.restore();
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSparkTexture() {
+      const cv = document.createElement('canvas');
+      cv.width = 64;
+      cv.height = 64;
+      const cx = cv.getContext('2d');
+      const g = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0.0, 'rgba(224, 248, 255, 1.0)');
+      g.addColorStop(0.35, 'rgba(56, 189, 248, 0.8)');
+      g.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      cx.fillStyle = g;
+      cx.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function buildHeliosphereShell() {
+      const grp = new THREE.Group();
+      const radius = 14.2;
+
+      helioShellMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uOpacity: { value: 0.72 },
+          uColorCore: { value: new THREE.Color(0x0EA5E9) },
+          uColorRim: { value: new THREE.Color(0x67E8F9) },
+        },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          varying vec3 vLocalPos;
+          void main() {
+            vLocalPos = position;
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vViewPos = -mvPosition.xyz;
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uOpacity;
+          uniform vec3 uColorCore;
+          uniform vec3 uColorRim;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          varying vec3 vLocalPos;
+          void main() {
+            vec3 n = normalize(vNormal);
+            vec3 v = normalize(vViewPos);
+            float ndv = abs(dot(n, v));
+            float fresnel = pow(clamp(1.0 - ndv, 0.0, 1.0), 2.1);
+            float band = 0.5 + 0.5 * sin(vLocalPos.x * 1.1 - uTime * 3.4 + sin(vLocalPos.y * 0.9 + uTime * 1.7));
+            float ripple = 0.65 + 0.35 * sin(vLocalPos.y * 2.4 + vLocalPos.z * 1.9 - uTime * 4.2);
+            vec3 col = mix(uColorCore, uColorRim, fresnel * 0.8 + band * 0.2);
+            float alpha = (0.08 + fresnel * 0.78 + band * 0.14 * ripple) * uOpacity;
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+          }
+        `,
+        transparent: true,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+
+      const shellMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 64, 42),
+        helioShellMat
+      );
+      grp.add(shellMesh);
+
+      helioWireMat = new THREE.MeshBasicMaterial({
+        color: 0x38BDF8,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.22,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const wireMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius * 1.004, 34, 22),
+        helioWireMat
+      );
+      grp.add(wireMesh);
+
+      helioRimMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(0x22D3EE) },
+          uOpacity: { value: 0.45 },
+        },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vViewPos = -mvPosition.xyz;
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform float uOpacity;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            vec3 n = normalize(vNormal);
+            vec3 v = normalize(vViewPos);
+            float rim = pow(clamp(0.68 - dot(-n, v), 0.0, 1.0), 3.0);
+            gl_FragColor = vec4(uColor, rim * uOpacity);
+          }
+        `,
+        transparent: true,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+
+      const outerHalo = new THREE.Mesh(
+        new THREE.SphereGeometry(radius * 1.045, 48, 32),
+        helioRimMat
+      );
+      grp.add(outerHalo);
+
+      grp.position.set(-11.4, -0.2, -1.6);
+      return grp;
+    }
+
+    function buildHeliopauseWake() {
+      const count = 90;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = 0;
+        pos[i * 3 + 1] = 0;
+        pos[i * 3 + 2] = 0;
+      }
+      wakeGeo = new THREE.BufferGeometry();
+      wakeGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        size: 0.34,
+        map: createSparkTexture(),
+        color: 0x67E8F9,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      return new THREE.Points(wakeGeo, mat);
+    }
+
+    async function seekVid(vid, targetT) {
+      if (!vid || vid.readyState < 1) return false;
+      const maxT = (Number.isFinite(vid.duration) && vid.duration > 0.1)
+        ? vid.duration - 0.05
+        : 9.95;
+      const clamped = S.clamp(targetT, 0, Math.max(0, maxT));
+      if (Math.abs(vid.currentTime - clamped) <= 0.012 && vid.readyState >= 2) {
+        return true;
+      }
+      await new Promise((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          vid.removeEventListener('seeked', finish);
+          vid.removeEventListener('error', finish);
+          resolve();
+        };
+        vid.addEventListener('seeked', finish, { once: true });
+        vid.addEventListener('error', finish, { once: true });
+        vid.currentTime = clamped;
+        if (!vid.seeking && Math.abs(vid.currentTime - clamped) <= 0.012) {
+          finish();
+        }
+      });
+      return vid.readyState >= 2;
+    }
+
+    function renderSunbeamBackground(t) {
+      // Deep cold cosmos base
+      const baseGrad = bgCtx.createLinearGradient(0, 0, W, H);
+      baseGrad.addColorStop(0.0, '#070812');
+      baseGrad.addColorStop(0.45, '#030612');
+      baseGrad.addColorStop(1.0, '#010308');
+      bgCtx.fillStyle = baseGrad;
+      bgCtx.fillRect(0, 0, W, H);
+
+      // Soft diagonal golden sunbeam gradient wash sweeping across Earth's region
+      bgCtx.save();
+      const drift = Math.sin(t * 0.45) * 26;
+      bgCtx.translate(W * 0.54 + drift, H * 0.42);
+      bgCtx.rotate(-0.46); // Diagonal sunbeam shaft (~ -26.3 deg)
+
+      const beamGrad = bgCtx.createLinearGradient(0, -340, 0, 340);
+      beamGrad.addColorStop(0.0, 'rgba(255, 192, 92, 0.0)');
+      beamGrad.addColorStop(0.24, 'rgba(255, 198, 108, 0.055)');
+      beamGrad.addColorStop(0.44, 'rgba(255, 224, 150, 0.16)');
+      beamGrad.addColorStop(0.50, 'rgba(255, 236, 184, 0.24)');
+      beamGrad.addColorStop(0.56, 'rgba(255, 220, 146, 0.15)');
+      beamGrad.addColorStop(0.76, 'rgba(245, 166, 68, 0.05)');
+      beamGrad.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
+      bgCtx.fillStyle = beamGrad;
+      bgCtx.fillRect(-1600, -340, 3200, 680);
+
+      // Secondary narrow warm scattered-light filament inside the sunbeam
+      const coreGrad = bgCtx.createLinearGradient(0, -90, 0, 90);
+      coreGrad.addColorStop(0.0, 'rgba(255, 238, 196, 0.0)');
+      coreGrad.addColorStop(0.5, 'rgba(255, 240, 204, 0.18)');
+      coreGrad.addColorStop(1.0, 'rgba(255, 238, 196, 0.0)');
+      bgCtx.fillStyle = coreGrad;
+      bgCtx.fillRect(-1600, -90, 3200, 180);
+      bgCtx.restore();
+
+      // Warm off-axis solar glow flare at upper-right sunbeam origin
+      const flareX = W * 0.86;
+      const flareY = H * 0.16;
+      const solarGlow = bgCtx.createRadialGradient(flareX, flareY, 12, flareX, flareY, 760);
+      solarGlow.addColorStop(0.0, 'rgba(255, 234, 178, 0.28)');
+      solarGlow.addColorStop(0.32, 'rgba(251, 191, 36, 0.10)');
+      solarGlow.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      bgCtx.fillStyle = solarGlow;
+      bgCtx.fillRect(0, 0, W, H);
+    }
+
+    function renderPaleBlueDotPhoto(t) {
+      const u = S.invlerp(5.0, 10.6, t);
+      const easeU = S.easeInOutCubic(u);
+      const scale = S.lerp(1.01, 1.14, easeU);
+      const panX = S.lerp(-18, 22, easeU);
+      const panY = S.lerp(10, -14, easeU);
+
+      bgCtx.fillStyle = '#03040a';
+      bgCtx.fillRect(0, 0, W, H);
+
+      const drew = pbdLoaded && drawCoverImage(bgCtx, pbdImg, scale, panX, panY, 1.0);
+      if (!drew) {
+        renderSunbeamBackground(t);
+      }
+
+      // Soft warm sunbeam & archival contrast glow
+      const glow = bgCtx.createRadialGradient(W * 0.56, H * 0.48, 30, W * 0.56, H * 0.48, 760);
+      glow.addColorStop(0.0, 'rgba(56, 189, 248, 0.08)');
+      glow.addColorStop(0.55, 'rgba(251, 191, 36, 0.04)');
+      glow.addColorStop(1.0, 'rgba(2, 4, 10, 0.45)');
+      bgCtx.fillStyle = glow;
+      bgCtx.fillRect(0, 0, W, H);
+    }
+
+    function renderSolarFlareVideo(t) {
+      const u = S.invlerp(10.6, 15.6, t);
+      const scale = S.lerp(1.00, 1.06, S.easeOutCubic(u));
+
+      bgCtx.fillStyle = '#070302';
+      bgCtx.fillRect(0, 0, W, H);
+
+      const drew = sunVid.readyState >= 2 && drawCoverImage(bgCtx, sunVid, scale, 0, 0, 1.0);
+      if (!drew) {
+        // Deterministic solar plasma fallback if video buffer unavailable
+        const sg = bgCtx.createRadialGradient(W * 0.5, H * 0.5, 40, W * 0.5, H * 0.5, 620);
+        sg.addColorStop(0.0, '#FFF7CC');
+        sg.addColorStop(0.28, '#F59E0B');
+        sg.addColorStop(0.65, '#9A3412');
+        sg.addColorStop(1.0, '#050203');
+        bgCtx.fillStyle = sg;
+        bgCtx.fillRect(0, 0, W, H);
+      }
+
+      // Subtle cyan-magnetic / amber corona tint wash
+      const corona = bgCtx.createRadialGradient(W * 0.5, H * 0.5, 220, W * 0.5, H * 0.5, 980);
+      corona.addColorStop(0.0, 'rgba(255, 190, 90, 0.0)');
+      corona.addColorStop(0.68, 'rgba(56, 189, 248, 0.07)');
+      corona.addColorStop(1.0, 'rgba(2, 4, 10, 0.55)');
+      bgCtx.fillStyle = corona;
+      bgCtx.fillRect(0, 0, W, H);
+    }
+
+    function renderInterstellarBackground(t) {
+      const u = S.invlerp(15.6, SHOT_DUR, t);
+      const voidShift = S.smoothstep(0.15, 0.9, u);
+
+      const bg = bgCtx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0.0, voidShift < 0.8 ? '#041224' : '#02060f');
+      bg.addColorStop(0.45, '#02050d');
+      bg.addColorStop(1.0, '#010206');
+      bgCtx.fillStyle = bg;
+      bgCtx.fillRect(0, 0, W, H);
+
+      // Fading inner-heliosphere cyan luminescence on left edge as Voyager exits into dark void
+      const leftGlow = bgCtx.createRadialGradient(-120, H * 0.52, 80, -80, H * 0.52, 1080);
+      const glowAlpha = S.lerp(0.28, 0.12, voidShift);
+      leftGlow.addColorStop(0.0, `rgba(56, 189, 248, ${glowAlpha})`);
+      leftGlow.addColorStop(0.48, `rgba(14, 165, 233, ${glowAlpha * 0.38})`);
+      leftGlow.addColorStop(1.0, 'rgba(2, 4, 10, 0.0)');
+      bgCtx.fillStyle = leftGlow;
+      bgCtx.fillRect(0, 0, W, H);
+
+      // Subtle deterministic interstellar dust shimmer
+      bgCtx.save();
+      for (let i = 0; i < 42; i++) {
+        const px = S.hash(i * 3.17 + 1.1) * W;
+        const py = S.hash(i * 7.41 + 2.3) * H;
+        const r = 1.0 + S.hash(i * 11.9) * 1.8;
+        const tw = 0.25 + 0.35 * Math.sin(t * 2.1 + i * 1.7);
+        bgCtx.fillStyle = `rgba(186, 230, 253, ${tw.toFixed(3)})`;
+        bgCtx.beginPath();
+        bgCtx.arc(px, py, r, 0, Math.PI * 2);
+        bgCtx.fill();
+      }
+      bgCtx.restore();
+    }
+
+    function updateBeat1Scene(t) {
+      const u = S.invlerp(0.0, 5.0, t);
+      const easeU = S.easeInOutCubic(u);
+
+      voyager.visible = true;
+      earthGroup.visible = true;
+      earthHaloSprite.visible = true;
+      helioGroup.visible = false;
+      wakePoints.visible = false;
+
+      // Voyager slewing backward to aim its scan platform toward distant Earth
+      voyager.position.set(
+        S.lerp(-2.55, -2.15, easeU),
+        S.lerp(-0.42, -0.28, easeU),
+        S.lerp(2.4, 1.9, easeU)
+      );
+      voyager.rotation.set(
+        S.lerp(0.18, 0.10, easeU),
+        S.lerp(-0.55, 0.42, easeU),
+        S.lerp(-0.14, -0.06, easeU)
+      );
+
+      // Rotate scan platform backward toward Earth along the sunbeam
+      if (voyager.userData && voyager.userData.scanPlatform) {
+        voyager.userData.scanPlatform.rotation.y = S.lerp(-0.35, -1.25, easeU);
+        voyager.userData.scanPlatform.rotation.z = S.lerp(0.05, 0.22, easeU);
+      }
+
+      // Tiny distant Pale Blue Dot Earth suspended in the golden sunbeam
+      earthGroup.position.set(5.6, 1.35, -26.0);
+      earthGroup.rotation.y = t * 0.35;
+      earthHaloSprite.position.copy(earthGroup.position);
+      const pulse = 1.0 + 0.10 * Math.sin(t * 3.8);
+      earthHaloSprite.scale.setScalar(1.35 * pulse);
+
+      starfield.rotation.y = -0.08 + u * 0.06;
+      starfield.rotation.x = 0.04;
+
+      // Cinema prime dolly & gentle framing drift
+      camera.fov = S.lerp(39, 34, easeU);
+      camera.updateProjectionMatrix();
+      camera.position.set(
+        S.lerp(-0.6, 0.15, easeU),
+        S.lerp(0.25, 0.12, easeU),
+        S.lerp(7.6, 6.9, easeU)
+      );
+      camera.lookAt(
+        S.lerp(0.2, 0.85, easeU),
+        S.lerp(-0.05, 0.18, easeU),
+        S.lerp(-2.5, -5.0, easeU)
+      );
+
+      keyLight.color.setHex(0xFFD28A);
+      keyLight.intensity = 3.2;
+      keyLight.position.set(8, 5, 6);
+      rimLight.color.setHex(0xF59E0B);
+      rimLight.intensity = 2.6;
+      rimLight.position.set(-7, 3, -6);
+      fillLight.color.setHex(0x38BDF8);
+      fillLight.intensity = 0.85;
+    }
+
+    function updateBeat4Scene(t) {
+      const u = S.invlerp(15.6, SHOT_DUR, t);
+      const easeU = S.easeInOutCubic(u);
+
+      voyager.visible = true;
+      earthGroup.visible = false;
+      earthHaloSprite.visible = false;
+      helioGroup.visible = true;
+      wakePoints.visible = true;
+
+      if (voyager.userData && voyager.userData.scanPlatform) {
+        voyager.userData.scanPlatform.rotation.set(0, 0, 0);
+      }
+
+      // Heliopause shell centered on left; its surface cuts around x = 2.8
+      helioGroup.position.set(-11.4, -0.15, -1.6);
+      helioGroup.rotation.y = u * 0.12;
+      helioShellMat.uniforms.uTime.value = t;
+      helioShellMat.uniforms.uOpacity.value = S.lerp(0.76, 0.56, u);
+      helioWireMat.opacity = S.lerp(0.26, 0.16, u);
+      helioRimMat.uniforms.uOpacity.value = S.lerp(0.50, 0.34, u);
+
+      // Voyager bursts outward from inside the heliosphere (x ~ 0.2) past boundary (x ~ 2.7) into deep space (x ~ 7.4)
+      const burstU = S.smoothstep(0.05, 0.96, u);
+      const vx = S.lerp(0.35, 7.6, Math.pow(burstU, 0.92));
+      const vy = S.lerp(-0.18, 0.32, burstU) + Math.sin(t * 2.2) * 0.03;
+      const vz = S.lerp(-0.9, 1.35, burstU);
+      voyager.position.set(vx, vy, vz);
+      voyager.rotation.set(0.16, -0.68 + u * 0.22, -0.18);
+
+      // Ionization bow-wake particles peaking right as Voyager punches through the heliopause
+      const crossPeak = Math.exp(-Math.pow((u - 0.38) / 0.22, 2));
+      wakePoints.material.opacity = 0.85 * crossPeak;
+      const posAttr = wakeGeo.getAttribute('position');
+      for (let i = 0; i < posAttr.count; i++) {
+        const s0 = S.hash(i * 4.13);
+        const s1 = S.hash(i * 8.71);
+        const s2 = S.hash(i * 13.37);
+        const phase = (u * 2.6 + s0) % 1.0;
+        const spread = 0.4 + phase * 2.6;
+        const ang = s1 * Math.PI * 2;
+        posAttr.setXYZ(
+          i,
+          vx - phase * 3.1 - s2 * 0.4,
+          vy + Math.sin(ang) * spread * 0.65,
+          vz + Math.cos(ang) * spread * 0.65
+        );
+      }
+      posAttr.needsUpdate = true;
+
+      starfield.rotation.y = -0.22 - u * 0.14;
+      starfield.rotation.x = 0.02;
+
+      camera.fov = S.lerp(42, 46, easeU);
+      camera.updateProjectionMatrix();
+      camera.position.set(
+        S.lerp(1.4, 4.4, easeU),
+        S.lerp(0.65, 0.95, easeU),
+        S.lerp(11.6, 13.4, easeU)
+      );
+      camera.lookAt(
+        S.lerp(1.1, 3.6, easeU),
+        S.lerp(0.0, 0.12, easeU),
+        S.lerp(-0.8, 0.2, easeU)
+      );
+
+      keyLight.color.setHex(0xE0F2FE);
+      keyLight.intensity = 2.6;
+      keyLight.position.set(10, 6, 8);
+      rimLight.color.setHex(0x38BDF8);
+      rimLight.intensity = 3.2;
+      rimLight.position.set(-8, 2, 3);
+      fillLight.color.setHex(0xFF9E2C);
+      fillLight.intensity = S.lerp(0.95, 0.35, u);
+    }
+
+    function getCallout(t) {
+      if (t < 5.0) {
+        const alpha = S.smoothstep(0.05, 0.40, t) * (1.0 - S.smoothstep(4.65, 4.98, t));
+        return {
+          kicker: "VALENTINE'S DAY • 6 BILLION KM",
+          title: '0.12 PIXELS • 1990',
+          sub: 'VOYAGER 1 TURNS ITS CAMERA BACKWARD',
+          numberTag: '0.12 PX',
+          align: 'left',
+          x: 92,
+          y: 128,
+          size: 60,
+          accent: '#FBBF24',
+          alpha,
+        };
+      }
+      if (t < 10.6) {
+        const alpha = S.smoothstep(5.05, 5.45, t) * (1.0 - S.smoothstep(10.20, 10.58, t));
+        return {
+          kicker: 'VOYAGER 1 ARCHIVAL PORTRAIT',
+          title: 'PALE BLUE DOT',
+          sub: 'SUSPENDED IN A SUNBEAM',
+          numberTag: '6.0B KM FROM EARTH',
+          align: 'left',
+          x: 92,
+          y: 128,
+          size: 64,
+          accent: '#38BDF8',
+          alpha,
+        };
+      }
+      if (t < 15.6) {
+        const alpha = S.smoothstep(10.65, 11.05, t) * (1.0 - S.smoothstep(15.20, 15.58, t));
+        return {
+          kicker: 'NASA SDO SOLAR DYNAMICS',
+          title: 'SOLAR MAGNETIC BUBBLE',
+          sub: 'THE HELIOSPHERE SHIELD',
+          numberTag: '121 AU RADIUS',
+          align: 'left',
+          x: 92,
+          y: 128,
+          size: 60,
+          accent: '#F59E0B',
+          alpha,
+        };
+      }
+      const alpha = S.smoothstep(15.65, 16.05, t) * (1.0 - S.smoothstep(20.10, SHOT_DUR, t));
+      return {
+        kicker: 'AUGUST 25, 2012 • HELIOPAUSE',
+        title: '2012 • ENTERING INTERSTELLAR SPACE',
+        sub: 'BEYOND THE SUN’S MAGNETIC BUBBLE',
+        numberTag: '18.2B KM • INTERSTELLAR',
+        align: 'left',
+        x: 92,
+        y: 128,
+        size: 54,
+        accent: '#38BDF8',
+        alpha,
+      };
+    }
+
+    window.film = {
+      ready: false,
+
+      async init() {
+        if (_initP) return _initP;
+        _initP = (async () => {
+          renderer = new THREE.WebGLRenderer({
+            canvas: glCanvas,
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance',
+          });
+          renderer.setSize(W, H, false);
+          renderer.setPixelRatio(1);
+          renderer.setClearColor(0x000000, 0);
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.24;
+
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 400);
+
+          const amb = new THREE.AmbientLight(0x1E293B, 0.85);
+          scene.add(amb);
+
+          keyLight = new THREE.DirectionalLight(0xFFD28A, 3.0);
+          scene.add(keyLight);
+          rimLight = new THREE.DirectionalLight(0x38BDF8, 2.5);
+          scene.add(rimLight);
+          fillLight = new THREE.DirectionalLight(0x38BDF8, 0.8);
+          fillLight.position.set(0, -6, 6);
+          scene.add(fillLight);
+
+          starfield = S.createStarfield(THREE, 1800, 48, 165);
+          scene.add(starfield);
+
+          voyager = S.createVoyagerMesh(THREE, 0.92);
+          scene.add(voyager);
+
+          earthGroup = S.createPlanet(THREE, 0.22, 'earth', 11);
+          scene.add(earthGroup);
+
+          earthHaloSprite = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: createEarthBeaconTexture(),
+              color: 0x93C5FD,
+              transparent: true,
+              opacity: 0.95,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          scene.add(earthHaloSprite);
+
+          helioGroup = buildHeliosphereShell();
+          helioGroup.visible = false;
+          scene.add(helioGroup);
+
+          wakePoints = buildHeliopauseWake();
+          wakePoints.visible = false;
+          scene.add(wakePoints);
+
+          // Preload Pale Blue Dot archival image
+          pbdImg = new Image();
+          const imgReady = new Promise((resolve) => {
+            pbdImg.onload = async () => {
+              pbdLoaded = true;
+              if (typeof pbdImg.decode === 'function') {
+                try { await pbdImg.decode(); } catch (_) {}
+              }
+              resolve();
+            };
+            pbdImg.onerror = () => {
+              pbdLoaded = false;
+              resolve();
+            };
+          });
+          pbdImg.src = '../assets/images/golden_record_pbd.jpg';
+
+          // Preload NASA SDO solar flare video metadata
+          const vidReady = new Promise((resolve) => {
+            if (sunVid.readyState >= 1) return resolve();
+            const done = () => {
+              sunVid.removeEventListener('loadedmetadata', done);
+              sunVid.removeEventListener('error', done);
+              resolve();
+            };
+            sunVid.addEventListener('loadedmetadata', done, { once: true });
+            sunVid.addEventListener('error', done, { once: true });
+            sunVid.load();
+          });
+
+          await Promise.all([imgReady, vidReady]);
+          window.film.ready = true;
+        })();
+        return _initP;
+      },
+
+      async frame(rawT) {
+        await this.init();
+        const t = S.clamp(rawT, 0, SHOT_DUR);
+        const absT = SHOT_START + t;
+
+        if (t < 5.0) {
+          // Beat 1: 3D Voyager scan platform rotating backward framing tiny Earth in golden sunbeam
+          renderSunbeamBackground(t);
+          updateBeat1Scene(t);
+          renderer.render(scene, camera);
+        } else if (t < 10.6) {
+          // Beat 2: Slow reverent Ken Burns zoom onto golden_record_pbd.jpg
+          renderPaleBlueDotPhoto(t);
+          voyager.visible = false;
+          earthGroup.visible = false;
+          earthHaloSprite.visible = false;
+          helioGroup.visible = false;
+          wakePoints.visible = false;
+          renderer.clear();
+        } else if (t < 15.6) {
+          // Beat 3: Real NASA 4K SDO Sun flare real_sun_heliosphere.mp4 (2.5..7.5s)
+          const clipT = 2.5 + (t - 10.6);
+          await seekVid(sunVid, clipT);
+          renderSolarFlareVideo(t);
+          voyager.visible = false;
+          earthGroup.visible = false;
+          earthHaloSprite.visible = false;
+          helioGroup.visible = false;
+          wakePoints.visible = false;
+          renderer.clear();
+        } else {
+          // Beat 4: 3D translucent glowing Cyan Heliosphere boundary shell + Voyager bursting into interstellar space
+          renderInterstellarBackground(t);
+          updateBeat4Scene(t);
+          renderer.render(scene, camera);
+        }
+
+        const callout = getCallout(t);
+        S.drawHUD(hudCtx, absT, S.BEATS, callout, {
+          accent: '#38BDF8',
+          capY: 965,
+        });
+      },
+    };
+
+    window.film.init();
+  </script>
+</body>
+</html>

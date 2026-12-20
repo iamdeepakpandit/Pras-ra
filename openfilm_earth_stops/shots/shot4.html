@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shot 4: Dark HUD Planetary Extinction</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #050812; }
+    canvas { width: 1080px; height: 1920px; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_4.png" alt="Plate 4" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 12.00;
+    const bgImg = document.getElementById('bgImg');
+
+    
+function drawCard(ctx, text, subtext, x, y, accentColor) {
+  ctx.save();
+  ctx.translate(x, y);
+  const pillW = 940;
+  const pillH = subtext ? 130 : 90;
+
+  ctx.fillStyle = 'rgba(6, 10, 20, 0.92)';
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  // Corner HUD Tech Accents
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 2;
+  const cw = 14;
+  ctx.strokeRect(-pillW / 2 + 6, -pillH / 2 + 6, cw, cw);
+  ctx.strokeRect(pillW / 2 - 6 - cw, -pillH / 2 + 6, cw, cw);
+  ctx.strokeRect(-pillW / 2 + 6, pillH / 2 - 6 - cw, cw, cw);
+  ctx.strokeRect(pillW / 2 - 6 - cw, pillH / 2 - 6 - cw, cw, cw);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 36px "Arial Black", sans-serif';
+  ctx.fillText(text, 0, subtext ? -10 : 12);
+
+  if (subtext) {
+    ctx.fillStyle = accentColor || '#38bdf8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(subtext, 0, 34);
+  }
+  ctx.restore();
+}
+
+
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+
+        // Central Red Threat HUD Console
+        const boxX0 = 70, boxY0 = 400;
+        const boxW = W - 140, boxH = 960;
+        ctx.save();
+        ctx.fillStyle = 'rgba(8, 12, 24, 0.95)';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(boxX0, boxY0, boxW, boxH);
+        ctx.fillRect(boxX0, boxY0, boxW, boxH);
+
+        // Flashing Alert Header
+        const flash = Math.sin(t * 8) > 0;
+        ctx.fillStyle = flash ? '#ef4444' : '#991b1b';
+        ctx.fillRect(boxX0 + 30, boxY0 + 30, boxW - 60, 80);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 32px "Arial Black", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("PLANETARY EXTINCTION THRESHOLD", W / 2, boxY0 + 82);
+
+        // Telemetry Metrics
+        ctx.textAlign = 'left';
+
+        // 1. Core Dynamo Slosh & Magnetic Shield Collapse
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText("GEODYNAMO MAGNETIC SHIELD:", boxX0 + 60, boxY0 + 185);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '900 34px "Arial Black", sans-serif';
+        ctx.fillText("COLLAPSED [0.00 μT] • RADIATION LETHAL", boxX0 + 60, boxY0 + 235);
+
+        // 2. Rolling Global Casualty Counter
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText("GLOBAL CASUALTY TOLL (60 SECONDS):", boxX0 + 60, boxY0 + 340);
+        const casualties = Math.min(7240000000, Math.floor((t / DURATION) * 7240000000));
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '900 56px "Arial Black", sans-serif';
+        ctx.fillText(casualties.toLocaleString() + " DEAD", boxX0 + 60, boxY0 + 415);
+
+        // 3. Status Readouts
+        const statuses = [
+          { label: "GLOBAL MEGAPOLISES", val: "OBLITERATED BY WIND" },
+          { label: "COASTAL POPULATIONS", val: "SUBMERGED UNDERWATER" },
+          { label: "SOLAR RADIATION LEVEL", val: "CLASS-5 LETHAL EXPOSURE" },
+          { label: "CIVILIZATION CONTINUITY", val: "0% RECOVERY VIABLE" }
+        ];
+        statuses.forEach((st, idx) => {
+          const sy = boxY0 + 510 + idx * 75;
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = 'bold 22px sans-serif';
+          ctx.fillText("• " + st.label + ":", boxX0 + 60, sy);
+          ctx.fillStyle = '#ef4444';
+          ctx.font = '900 22px "Arial Black", sans-serif';
+          ctx.fillText(st.val, boxX0 + 400, sy);
+        });
+
+        ctx.restore();
+
+        // Header Title
+        drawCard(ctx, "DARK HUD: 7 BILLION DEAD IN 60s", "MAGNETIC SHIELD COLLAPSE • SOLAR EXPOSURE", W / 2, 200, '#ef4444');
+      }
+    };
+  </script>
+</body>
+</html>

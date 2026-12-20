@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="spr-iss-blue" src="../assets/sprites/iss_earth_blue.jpg" style="display:none" />
+<img id="img-climax" src="../assets/images/scene7b_earth_climax.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s07.start;
+const SHOT_DUR = D.BEATS.shots.s07.end - SHOT_START;
+const L21 = D.BEATS.lines[21].start - SHOT_START; // 4.800s -> Exact soundtrack climax on "Are we the aliens?"
+
+const sprIssBlue = document.getElementById('spr-iss-blue');
+const imgClimax = document.getElementById('img-climax');
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    const endFade = 1.0 - D.smoothstep(SHOT_DUR - 0.65, SHOT_DUR, t);
+    D.drawCosmicNoirBg(ctx, absT, {
+      driftX: -t * 10,
+      driftY: -t * 2,
+      zoom: D.lerp(1.0, 1.12, D.invlerp(0, SHOT_DUR, t)),
+      nebula: 1.0,
+      grid: 0.0,
+      bokeh: 1.2
+    });
+
+    // =========================================================================
+    // SCENE 7A (0 -> L21): Real ISS Sunlit Earth Orbit + Descending Cosmic Seeds
+    // =========================================================================
+    const issAlpha = (1.0 - D.smoothstep(L21 - 0.8, L21 + 0.6, t)) * endFade;
+    if (issAlpha > 0.01) {
+      const pA = D.invlerp(0, L21 + 0.6, t);
+      D.drawVideoSprite(ctx, sprIssBlue, 8, 6, 48, pA,
+        0, 0, D.W, D.H, {
+          alpha: issAlpha * 0.94,
+          zoom: D.lerp(1.04, 1.16, pA),
+          tint: 'rgba(3, 8, 22, 0.24)'
+        });
+
+      // Glowing golden-cyan cometary lineages descending smoothly across blue horizon
+      ctx.save();
+      ctx.globalAlpha = issAlpha;
+      for (let i = 0; i < 12; i++) {
+        const dp = ((t * 0.26 + D.hash(i * 5.7)) % 1.0);
+        const dx = 240 + i * 130 + dp * 180;
+        const dy = D.lerp(-80, 860, D.easeInOutCubic(dp));
+        ctx.strokeStyle = i % 2 === 0 ? `rgba(56, 189, 248, ${Math.sin(dp * Math.PI) * 0.85})` : `rgba(251, 191, 36, ${Math.sin(dp * Math.PI) * 0.80})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(dx - 65, dy - 110); ctx.lineTo(dx, dy); ctx.stroke();
+
+        ctx.fillStyle = '#F8FAFC';
+        ctx.beginPath(); ctx.arc(dx, dy, 3.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SCENE 7B (L21 -> SHOT_DUR): IMAX Orbital Aurora & Sunrise Climax ("ARE WE THE ALIENS?")
+    // =========================================================================
+    const climaxIn = D.smoothstep(L21 - 0.9, L21 + 0.5, t);
+    if (climaxIn > 0.01) {
+      const cProg = D.invlerp(L21 - 0.9, SHOT_DUR, t);
+      D.drawRealSceneBg(ctx, imgClimax, Math.max(0, t - (L21 - 0.9)), {
+        alpha: climaxIn * endFade * 0.98,
+        scale: D.lerp(1.02, 1.18, D.easeInOutCubic(cProg)),
+        panY: D.lerp(18, -22, cProg),
+        tint: 'rgba(2, 6, 18, 0.14)'
+      });
+
+      // Dynamic animated orbital sunrise flare pulsing gently at golden horizon (~530, 565)
+      const peakPulse = 0.65 + 0.45 * Math.exp(-Math.pow((t - (L21 + 0.45)) / 0.9, 2));
+      D.drawAnamorphicFlare(ctx, 540, 562, 520, '251, 191, 36', climaxIn * endFade * 0.38 * peakPulse);
+    }
+
+    // Heroic Climax Title right on L21 ("Are we the aliens?") in dark upper Milky Way sky
+    const titleP = D.easeOutExpo(D.invlerp(L21 - 0.12, L21 + 0.85, t));
+    if (titleP > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = titleP * endFade;
+      const scale = D.lerp(0.93, 1.03, D.invlerp(L21, SHOT_DUR, t));
+      ctx.translate(D.W * 0.5, 225);
+      ctx.scale(scale, scale);
+
+      const peakFlash = Math.exp(-Math.pow((t - (L21 + 0.35)) / 0.75, 2));
+      D.drawAnamorphicFlare(ctx, 0, 0, 620, '103, 232, 249', 0.34 + peakFlash * 0.48);
+
+      ctx.shadowColor = 'rgba(2, 6, 23, 0.92)';
+      ctx.shadowBlur = 36;
+      ctx.shadowOffsetY = 8;
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 96px Jost, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('ARE WE THE ALIENS?', 0, 0);
+
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(-150, 64, 300, 3);
+      ctx.restore();
+
+      // Secondary subtle prompt entering on "Do you think life began here, or out there?"
+      const ctaA = D.smoothstep(L21 + 2.0, L21 + 2.8, t) * endFade;
+      D.drawShortBadge(ctx, 'HERE OR OUT THERE?', 'SHARE YOUR THEORY IN THE COMMENTS', D.W * 0.5, 345, ctaA, {
+        accent: '#FBBF24',
+        font: '700 26px Jost, sans-serif'
+      });
+    }
+
+    D.drawDocCaption(ctx, absT);
+    D.drawFilmGrain(ctx, absT, 0.020);
+  }
+};
+</script>
+</body>
+</html>

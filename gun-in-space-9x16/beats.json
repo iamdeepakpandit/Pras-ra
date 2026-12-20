@@ -1,0 +1,505 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "total_duration": 48.63,
+  "shots": {
+    "s01": {
+      "start": 0.0,
+      "end": 6.383
+    },
+    "s02": {
+      "start": 6.383,
+      "end": 14.507
+    },
+    "s03": {
+      "start": 14.507,
+      "end": 21.911
+    },
+    "s04": {
+      "start": 21.911,
+      "end": 30.299
+    },
+    "s05": {
+      "start": 30.299,
+      "end": 38.288
+    },
+    "s06": {
+      "start": 38.288,
+      "end": 43.386
+    },
+    "s07": {
+      "start": 43.386,
+      "end": 48.63
+    }
+  },
+  "lines": [
+    {
+      "idx": 0,
+      "shot": "s01",
+      "text": "Fire a bullet in empty space,",
+      "start": 0.15,
+      "end": 1.622,
+      "duration": 1.472
+    },
+    {
+      "idx": 1,
+      "shot": "s01",
+      "text": "and two wild things happen at once.",
+      "start": 1.702,
+      "end": 3.329,
+      "duration": 1.627
+    },
+    {
+      "idx": 2,
+      "shot": "s01",
+      "text": "One flies forever, while YOU spin backward for eternity!",
+      "start": 3.449,
+      "end": 6.163,
+      "duration": 2.714
+    },
+    {
+      "idx": 3,
+      "shot": "s02",
+      "text": "Wait, how can a gun fire without any oxygen?",
+      "start": 6.383,
+      "end": 8.787,
+      "duration": 2.404
+    },
+    {
+      "idx": 4,
+      "shot": "s02",
+      "text": "Plot twist: modern bullets pack their own oxidizer inside.",
+      "start": 8.927,
+      "end": 12.09,
+      "duration": 3.162
+    },
+    {
+      "idx": 5,
+      "shot": "s02",
+      "text": "Zero air needed. Total cosmic boom!",
+      "start": 12.21,
+      "end": 14.287,
+      "duration": 2.077
+    },
+    {
+      "idx": 6,
+      "shot": "s03",
+      "text": "In vacuum, there is zero air drag to slow you down.",
+      "start": 14.507,
+      "end": 17.154,
+      "duration": 2.647
+    },
+    {
+      "idx": 7,
+      "shot": "s03",
+      "text": "Every shot kicks back with equal momentum.",
+      "start": 17.274,
+      "end": 19.046,
+      "duration": 1.772
+    },
+    {
+      "idx": 8,
+      "shot": "s03",
+      "text": "So one trigger pull turns you into a human fidget spinner.",
+      "start": 19.166,
+      "end": 21.691,
+      "duration": 2.525
+    },
+    {
+      "idx": 9,
+      "shot": "s04",
+      "text": "Meanwhile, that bullet blasts away at two thousand miles per hour.",
+      "start": 21.911,
+      "end": 25.178,
+      "duration": 3.267
+    },
+    {
+      "idx": 10,
+      "shot": "s04",
+      "text": "Yet beyond deep galaxies, space stretches even faster,",
+      "start": 25.318,
+      "end": 28.333,
+      "duration": 3.015
+    },
+    {
+      "idx": 11,
+      "shot": "s04",
+      "text": "meaning your bullet will never catch up to them.",
+      "start": 28.453,
+      "end": 30.079,
+      "duration": 1.626
+    },
+    {
+      "idx": 12,
+      "shot": "s05",
+      "text": "Now here is the wildest trick in orbital physics.",
+      "start": 30.299,
+      "end": 32.565,
+      "duration": 2.266
+    },
+    {
+      "idx": 13,
+      "shot": "s05",
+      "text": "Stand on a tiny moon and aim straight forward.",
+      "start": 32.685,
+      "end": 34.744,
+      "duration": 2.059
+    },
+    {
+      "idx": 14,
+      "shot": "s05",
+      "text": "Gravity curves the bullet all the way around, right into your own back!",
+      "start": 34.864,
+      "end": 38.048,
+      "duration": 3.184
+    },
+    {
+      "idx": 15,
+      "shot": "s06",
+      "text": "Even stranger? You would not hear a single bang.",
+      "start": 38.288,
+      "end": 40.586,
+      "duration": 2.297
+    },
+    {
+      "idx": 16,
+      "shot": "s06",
+      "text": "Just a glowing gas sphere drifting into pure silence.",
+      "start": 40.706,
+      "end": 43.166,
+      "duration": 2.461
+    },
+    {
+      "idx": 17,
+      "shot": "s07",
+      "text": "One careless pull sends metal flying for billions of years,",
+      "start": 43.386,
+      "end": 46.134,
+      "duration": 2.748
+    },
+    {
+      "idx": 18,
+      "shot": "s07",
+      "text": "while physics always gets the last laugh!",
+      "start": 46.254,
+      "end": 48.08,
+      "duration": 1.825
+    }
+  ],
+  "captions": [
+    {
+      "text": "Fire a bullet",
+      "start": 0.173,
+      "end": 0.898
+    },
+    {
+      "text": "in empty space,",
+      "start": 0.898,
+      "end": 1.726
+    },
+    {
+      "text": "and two wild",
+      "start": 1.726,
+      "end": 2.457
+    },
+    {
+      "text": "things happen at",
+      "start": 2.457,
+      "end": 3.017
+    },
+    {
+      "text": "once.",
+      "start": 3.017,
+      "end": 3.474
+    },
+    {
+      "text": "One flies forever,",
+      "start": 3.474,
+      "end": 4.438
+    },
+    {
+      "text": "while YOU spin",
+      "start": 4.62,
+      "end": 5.127
+    },
+    {
+      "text": "backward for eternity!",
+      "start": 5.127,
+      "end": 6.213
+    },
+    {
+      "text": "Wait, how can",
+      "start": 6.407,
+      "end": 7.252
+    },
+    {
+      "text": "a gun fire",
+      "start": 7.252,
+      "end": 7.888
+    },
+    {
+      "text": "without any oxygen?",
+      "start": 7.888,
+      "end": 8.837
+    },
+    {
+      "text": "Plot twist:",
+      "start": 8.951,
+      "end": 9.646
+    },
+    {
+      "text": "modern bullets pack",
+      "start": 9.826,
+      "end": 10.723
+    },
+    {
+      "text": "their own oxidizer",
+      "start": 10.723,
+      "end": 11.587
+    },
+    {
+      "text": "inside.",
+      "start": 11.587,
+      "end": 12.234
+    },
+    {
+      "text": "Zero air needed.",
+      "start": 12.234,
+      "end": 13.181
+    },
+    {
+      "text": "Total cosmic boom!",
+      "start": 13.444,
+      "end": 14.337
+    },
+    {
+      "text": "In vacuum,",
+      "start": 14.531,
+      "end": 15.193
+    },
+    {
+      "text": "there is zero",
+      "start": 15.365,
+      "end": 15.932
+    },
+    {
+      "text": "air drag to",
+      "start": 15.932,
+      "end": 16.432
+    },
+    {
+      "text": "slow you down.",
+      "start": 16.432,
+      "end": 17.298
+    },
+    {
+      "text": "Every shot kicks",
+      "start": 17.298,
+      "end": 18.064
+    },
+    {
+      "text": "back with equal",
+      "start": 18.064,
+      "end": 18.647
+    },
+    {
+      "text": "momentum.",
+      "start": 18.647,
+      "end": 19.19
+    },
+    {
+      "text": "So one trigger",
+      "start": 19.19,
+      "end": 19.867
+    },
+    {
+      "text": "pull turns you",
+      "start": 19.867,
+      "end": 20.446
+    },
+    {
+      "text": "into a human",
+      "start": 20.446,
+      "end": 21.069
+    },
+    {
+      "text": "fidget spinner.",
+      "start": 21.069,
+      "end": 21.741
+    },
+    {
+      "text": "Meanwhile, that bullet",
+      "start": 21.935,
+      "end": 23.127
+    },
+    {
+      "text": "blasts away at",
+      "start": 23.127,
+      "end": 23.866
+    },
+    {
+      "text": "two thousand miles",
+      "start": 23.866,
+      "end": 24.726
+    },
+    {
+      "text": "per hour.",
+      "start": 24.726,
+      "end": 25.228
+    },
+    {
+      "text": "Yet beyond deep",
+      "start": 25.343,
+      "end": 26.099
+    },
+    {
+      "text": "galaxies, space stretches",
+      "start": 26.099,
+      "end": 27.622
+    },
+    {
+      "text": "even faster,",
+      "start": 27.622,
+      "end": 28.477
+    },
+    {
+      "text": "meaning your bullet",
+      "start": 28.477,
+      "end": 29.17
+    },
+    {
+      "text": "will never catch",
+      "start": 29.17,
+      "end": 29.722
+    },
+    {
+      "text": "up to them.",
+      "start": 29.722,
+      "end": 30.129
+    },
+    {
+      "text": "Now here is",
+      "start": 30.323,
+      "end": 30.813
+    },
+    {
+      "text": "the wildest trick",
+      "start": 30.813,
+      "end": 31.618
+    },
+    {
+      "text": "in orbital physics.",
+      "start": 31.618,
+      "end": 32.709
+    },
+    {
+      "text": "Stand on a",
+      "start": 32.709,
+      "end": 33.188
+    },
+    {
+      "text": "tiny moon and",
+      "start": 33.188,
+      "end": 34.004
+    },
+    {
+      "text": "aim straight forward.",
+      "start": 34.004,
+      "end": 34.888
+    },
+    {
+      "text": "Gravity curves the",
+      "start": 34.888,
+      "end": 35.706
+    },
+    {
+      "text": "bullet all the",
+      "start": 35.706,
+      "end": 36.236
+    },
+    {
+      "text": "way around,",
+      "start": 36.236,
+      "end": 36.817
+    },
+    {
+      "text": "right into your",
+      "start": 37.098,
+      "end": 37.551
+    },
+    {
+      "text": "own back!",
+      "start": 37.551,
+      "end": 38.098
+    },
+    {
+      "text": "Even stranger?",
+      "start": 38.312,
+      "end": 39.056
+    },
+    {
+      "text": "You would not",
+      "start": 39.317,
+      "end": 39.761
+    },
+    {
+      "text": "hear a single",
+      "start": 39.761,
+      "end": 40.314
+    },
+    {
+      "text": "bang.",
+      "start": 40.314,
+      "end": 40.73
+    },
+    {
+      "text": "Just a glowing",
+      "start": 40.73,
+      "end": 41.352
+    },
+    {
+      "text": "gas sphere drifting",
+      "start": 41.352,
+      "end": 42.238
+    },
+    {
+      "text": "into pure silence.",
+      "start": 42.238,
+      "end": 43.216
+    },
+    {
+      "text": "One careless pull",
+      "start": 43.411,
+      "end": 44.208
+    },
+    {
+      "text": "sends metal flying",
+      "start": 44.208,
+      "end": 45.193
+    },
+    {
+      "text": "for billions of",
+      "start": 45.193,
+      "end": 45.78
+    },
+    {
+      "text": "years,",
+      "start": 45.78,
+      "end": 46.278
+    },
+    {
+      "text": "while physics always",
+      "start": 46.278,
+      "end": 47.195
+    },
+    {
+      "text": "gets the last",
+      "start": 47.195,
+      "end": 47.749
+    },
+    {
+      "text": "laugh!",
+      "start": 47.749,
+      "end": 48.13
+    }
+  ]
+}

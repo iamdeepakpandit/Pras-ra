@@ -1,0 +1,44 @@
+[
+ {
+  "id": "v1",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "Humans built a machine that lasted one hundred twenty-seven minutes on the hottest planet.",
+  "asr": "Humans built a machine that lasted 127 minutes on the hottest planet."
+ },
+ {
+  "id": "v2",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "In nineteen eighty-two, the Soviet Venera thirteen probe plunged through crushing clouds of sulfuric acid.",
+  "asr": "In 1982, the Soviet Venera 13 probe plunged through crushing clouds of sulfuric acid."
+ },
+ {
+  "id": "v3",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "It hit the ground at four hundred fifty-seven degrees, under eighty-nine atmospheres of pressure.",
+  "asr": "It hit the ground at 457 degrees, under 89 atmospheres of pressure."
+ },
+ {
+  "id": "v4",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "Before its electronics fried, it snapped the first color photos of Venus and drilled into alien soil.",
+  "asr": "Before its electronics fried, it snapped the first color photos of Venus and drilled into alien soil."
+ },
+ {
+  "id": "v5",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "Designed for just thirty-two minutes, it survived over two hours before the heat finally won.",
+  "asr": "Designed for just 32 minutes, it survived over two hours before the heat finally won."
+ },
+ {
+  "id": "v6",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "More than forty years later, no spacecraft has survived longer on the surface of Venus.",
+  "asr": "More than 40 years later, no spacecraft has survived longer on the surface of Venus."
+ }
+]

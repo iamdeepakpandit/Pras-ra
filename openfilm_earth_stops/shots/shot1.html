@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shot 1: Dark HUD Cosmic Spin</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #030611; }
+    canvas { width: 1080px; height: 1920px; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_1.png" alt="Plate 1" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 10.00;
+    const bgImg = document.getElementById('bgImg');
+
+    
+function drawCard(ctx, text, subtext, x, y, accentColor) {
+  ctx.save();
+  ctx.translate(x, y);
+  const pillW = 940;
+  const pillH = subtext ? 130 : 90;
+
+  ctx.fillStyle = 'rgba(6, 10, 20, 0.92)';
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  // Corner HUD Tech Accents
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 2;
+  const cw = 14;
+  ctx.strokeRect(-pillW / 2 + 6, -pillH / 2 + 6, cw, cw);
+  ctx.strokeRect(pillW / 2 - 6 - cw, -pillH / 2 + 6, cw, cw);
+  ctx.strokeRect(-pillW / 2 + 6, pillH / 2 - 6 - cw, cw, cw);
+  ctx.strokeRect(pillW / 2 - 6 - cw, pillH / 2 - 6 - cw, cw, cw);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 36px "Arial Black", sans-serif';
+  ctx.fillText(text, 0, subtext ? -10 : 12);
+
+  if (subtext) {
+    ctx.fillStyle = accentColor || '#38bdf8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(subtext, 0, 34);
+  }
+  ctx.restore();
+}
+
+
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          const scale = 1.0 + (t / DURATION) * 0.05;
+          ctx.save();
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(scale, scale);
+          ctx.drawImage(bgImg, -W / 2, -H / 2, W, H);
+          ctx.restore();
+        }
+
+        // At t >= 7.6s, sudden deceleration screech & shockwave ring
+        if (t >= 7.6) {
+          const haltT = t - 7.6;
+          const rShock = 440 + haltT * 300;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(239, 68, 68, ' + Math.max(0, 1 - haltT / 2.2) + ')';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.arc(W / 2, 950, rShock, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, ' + Math.max(0, 1 - haltT / 1.5) + ')';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(W / 2, 950, rShock * 0.7, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Dark HUD Telemetry Console Box
+        ctx.save();
+        ctx.translate(W / 2, 1480);
+        ctx.fillStyle = 'rgba(6, 10, 20, 0.94)';
+        ctx.strokeStyle = (t >= 7.6) ? '#ef4444' : '#f59e0b';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-440, -80, 880, 160);
+        ctx.fillRect(-440, -80, 880, 160);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText("PLANETARY ROTATION VELOCITY MATRIX", 0, -32);
+
+        ctx.fillStyle = (t >= 7.6) ? '#ef4444' : '#f59e0b';
+        ctx.font = '900 48px "Arial Black", sans-serif';
+        const spdText = (t >= 7.6) ? "DECELERATION JOLT: 0 MPH!" : "1,037 MPH (1,670 KM/H)";
+        ctx.fillText(spdText, 0, 30);
+        ctx.restore();
+
+        // Header Title Card
+        drawCard(ctx, "WHAT IF EARTH STOPPED FOR 1 SECOND?", "THE SUPERSONIC INERTIAL DISASTER", W / 2, 200, '#f59e0b');
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #1B2145; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting, toonMat, addPart,
+      createTreasurer3D, createPalaceHall3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 54.951;
+    const { clamp, lerp, easeInOut, easeOutCubic, easeInCubic, drawWhiteWash, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x1B2145);
+
+    const hall = createPalaceHall3D();
+    scene.add(hall.group);
+
+    const treasurer = createTreasurer3D();
+    scene.add(treasurer.root);
+
+    // Parchment pad + quill on table for Treasurer math POV
+    const pad = addPart(scene, new THREE.BoxGeometry(0.55, 0.02, 0.72), toonMat(0xFAF4E2), 1.03);
+    pad.position.set(0.15, 1.13, 1.35);
+
+    // Dark grid + glowing white 42nd-fold block for POV 3 (ref 01:04-01:07)
+    const gridGroup = new THREE.Group();
+    scene.add(gridGroup);
+    const darkFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshBasicMaterial({ color: 0x24232A }));
+    darkFloor.rotation.x = -Math.PI / 2;
+    gridGroup.add(darkFloor);
+    const gridHelper = new THREE.GridHelper(14, 14, 0x45434F, 0x363540);
+    gridHelper.position.y = 0.01;
+    gridGroup.add(gridHelper);
+    const glowBlock = addPart(gridGroup, new THREE.BoxGeometry(1.1, 0.4, 1.1), new THREE.MeshBasicMaterial({ color: 0xFAF8F2 }), 1.03);
+    glowBlock.position.y = 0.2;
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+
+        if (t < 1.85) {
+          // POV 1 (ref 01:00-01:01): 3/4 table angle — Treasurer hunched over parchment doing the math!
+          scene.background = new THREE.Color(0x1B2145);
+          hall.group.visible = true;
+          treasurer.root.visible = true;
+          pad.visible = true;
+          gridGroup.visible = false;
+
+          treasurer.root.position.set(0.0, 0.0, 0.25);
+          treasurer.root.rotation.set(0, 0, 0);
+          treasurer.pose({ t, scribble: true, worried: true, pale: 0, headPitch: 0.25 });
+
+          const p = easeInOut(t / 1.85);
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(1.15, 0.85, p), lerp(2.15, 2.02, p), lerp(2.55, 2.25, p));
+          camera.lookAt(0.05, 1.55, 0.55);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+        } else if (t < 3.92) {
+          // POV 2 (ref 01:02-01:03): Sudden frontal close-up as Treasurer goes ghostly white -> white match-cut!
+          scene.background = new THREE.Color(0x1B2145);
+          hall.group.visible = true;
+          treasurer.root.visible = true;
+          pad.visible = false;
+          gridGroup.visible = false;
+
+          const lt = t - 1.85;
+          const paleP = easeInOut(clamp(lt / 1.15));
+          const zoomP = easeInCubic(clamp((lt - 1.15) / 0.85));
+
+          treasurer.root.position.set(0.0, 0.0, 0.25);
+          treasurer.root.rotation.set(0, 0, 0);
+          treasurer.pose({ t, shock: true, tremble: lt < 1.5, pale: paleP, headPitch: 0.0 });
+
+          camera.fov = lerp(34, 12, zoomP);
+          camera.updateProjectionMatrix();
+          camera.position.set(0.0, 1.88, lerp(1.65, 0.95, zoomP));
+          camera.lookAt(0, 1.85, 0.28);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.26);
+          drawWhiteWash(ctx2d, easeInCubic(clamp((lt - 1.20) / 0.65)));
+        } else {
+          // POV 3 (ref 01:04-01:07): Overhead dark grid zooming out from glowing white block + rolling 4,398,046,511,104!
+          scene.background = new THREE.Color(0x24232A);
+          hall.group.visible = false;
+          treasurer.root.visible = false;
+          pad.visible = false;
+          gridGroup.visible = true;
+
+          const lt = t - 3.92;
+          const zoomOut = easeOutCubic(clamp(lt / 1.25));
+
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, lerp(1.15, 5.8, zoomOut), lerp(0.05, 1.65, zoomOut));
+          camera.lookAt(0, 0.15, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+
+          // Radial glow + rolling digital counter
+          const gl = ctx2d.createRadialGradient(540, 1020, 40, 540, 1020, 340);
+          gl.addColorStop(0, 'rgba(255,255,245,0.45)');
+          gl.addColorStop(1, 'rgba(255,255,245,0)');
+          ctx2d.fillStyle = gl;
+          ctx2d.fillRect(0, 0, 1080, 1920);
+
+          if (lt > 0.35) {
+            const countP = easeOutCubic(clamp((lt - 0.35) / 2.0));
+            const val = Math.floor(Math.pow(2, lerp(12, 42, countP)));
+            const formatted = (countP >= 0.995 ? 4398046511104 : val).toLocaleString('en-US');
+            ctx2d.save();
+            ctx2d.textAlign = 'center';
+            ctx2d.fillStyle = '#B8C2E0';
+            ctx2d.font = "700 34px 'Jost', sans-serif";
+            ctx2d.fillText('2⁴² LAYERS =', 540, 325);
+            ctx2d.fillStyle = '#FFFFFF';
+            ctx2d.shadowColor = 'rgba(255, 224, 84, 0.55)';
+            ctx2d.shadowBlur = 18;
+            ctx2d.font = "800 72px 'Jost', sans-serif";
+            ctx2d.fillText(formatted, 540, 412);
+            ctx2d.restore();
+          }
+
+          if (lt < 0.25) drawWhiteWash(ctx2d, 1 - lt / 0.25);
+          drawVignette(ctx2d, 0.30);
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+[
+ {
+  "id": "v1",
+  "voice": "am_michael",
+  "speed": 1.02,
+  "text": "Step ten meters left, and you go from boiling, to frozen.",
+  "asr": "Step 10 meters left, and you go from boiling to frozen."
+ },
+ {
+  "id": "v2",
+  "voice": "am_michael",
+  "speed": 1.02,
+  "text": "What if you landed on Mercury? The smallest, fastest planet.",
+  "asr": "What if you landed on Mercury? The smallest, fastest planet."
+ },
+ {
+  "id": "v3",
+  "voice": "am_michael",
+  "speed": 1.02,
+  "text": "No air means nothing spreads the heat around.",
+  "asr": "No air means nothing spreads the heat around."
+ },
+ {
+  "id": "v4",
+  "voice": "am_michael",
+  "speed": 1.02,
+  "text": "On the sunny side, it is hot enough to melt lead.",
+  "asr": "On the sunny side, it is hot enough to melt lead."
+ },
+ {
+  "id": "v5",
+  "voice": "am_michael",
+  "speed": 1.02,
+  "text": "On the dark side, it is colder than Antarctica.",
+  "asr": "On the dark side, it is colder than Antarctica."
+ },
+ {
+  "id": "v6",
+  "voice": "am_michael",
+  "speed": 1.02,
+  "text": "Walk across this line and you swing between hot and cold in seconds.",
+  "asr": "Walk across this line and you swing between hot and cold in seconds."
+ },
+ {
+  "id": "v7",
+  "voice": "am_michael",
+  "speed": 1.02,
+  "text": "A single day on Mercury lasts longer than its year.",
+  "asr": "A single day on Mercury lasts longer than its year."
+ },
+ {
+  "id": "v8",
+  "voice": "am_michael",
+  "speed": 1.02,
+  "text": "Stay safe on Earth. Next up, it rains diamonds.",
+  "asr": "Stay safe on Earth. Next up, it rains diamonds."
+ }
+]

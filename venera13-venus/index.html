@@ -1,0 +1,464 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Jost'; src: url(fonts/Jost.ttf); font-weight: 100 900; font-display: block; }
+html, body { margin: 0; background: #0B0E24; overflow: hidden; }
+#wrap, canvas { display: block; width: 100vw; height: 100vh; }
+</style></head>
+<body>
+<canvas id="c" width="2160" height="3840"></canvas>
+<script>
+// Venera 13: The Probe That Survived on Venus for 2 Hours (36.5s Fast-Paced, 9:16 4K, Color-Graded)
+const W = 1080, H = 1920, DUR = 36.5;
+const QS = new URLSearchParams(location.search), FROM = +(QS.get('from') || 0), TO = +(QS.get('to') || DUR);
+window.DUR = TO - FROM;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+function syncSize() {
+  const cw = window.innerWidth || 2160, ch = window.innerHeight || 3840;
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  ctx.setTransform(cw / W, 0, 0, ch / H, 0, 0);
+}
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
+const EASE = {
+  o: u => 1 - Math.pow(1 - u, 3),
+  i: u => u * u * u,
+  io: u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
+  over: u => { const c = 1.70158; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); },
+};
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const STARS = (() => {
+  const r = rng(1982), out = [];
+  for (let i = 0; i < 110; i++) out.push({ x: r() * W, y: r() * H, rad: 1.5 + r() * 3.0, ph: r() * 6.28 });
+  return out;
+})();
+
+// Exact WAV-locked fast-paced timeline (36.5s) with SFX bridges
+const SUBS = [
+  [0.15, 4.69, "Humans built a machine that lasted 127 minutes on the hottest planet."],
+  [5.25, 11.55, "In 1982, the Soviet Venera 13 probe plunged through crushing clouds of sulfuric acid."],
+  [12.20, 17.66, "It hit the ground at 457 degrees, under 89 atmospheres of pressure."],
+  [18.30, 24.52, "Before its electronics fried, it snapped the first color photos and drilled into alien soil."],
+  [25.20, 30.33, "Designed for just 32 minutes, it survived over two hours before the heat finally won."],
+  [31.00, 36.13, "More than 40 years later, no spacecraft has survived longer on the surface of Venus."],
+];
+window.SUBS = SUBS;
+const VO = [['v1', 0.15], ['v2', 5.25], ['v3', 12.20], ['v4', 18.30], ['v5', 25.20], ['v6', 31.00]];
+
+const EV = [];
+for (const [id, t] of VO) EV.push({ t, type: 'vo', id });
+EV.push(
+  { t: 0.0, type: 'venus_chord', pan: 0 },
+  { t: 4.70, type: 'entry_whoosh', pan: 0 },
+  { t: 11.58, type: 'chute_snap', pan: 0 },
+  { t: 12.00, type: 'lander_thud', pan: 0 },
+  { t: 17.68, type: 'timer_beep', pan: 0.2 },
+  { t: 24.55, type: 'shutter_drill', pan: 0 },
+  { t: 30.35, type: 'power_down', pan: 0 },
+  { t: 36.15, type: 'venus_chord', pan: 0 }
+);
+window.EV = EV;
+
+function drawStars(t) {
+  for (const s of STARS) {
+    ctx.fillStyle = `rgba(255,244,226,${0.6 + 0.35 * Math.sin(t * 2 + s.ph)})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.rad, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawTelemetryBox(title, sub, borderCol, subCol, isTop, enterT, t) {
+  const age = t - enterT;
+  if (age < 0) return;
+  const slide = age < 0.28 ? EASE.over(clamp(age / 0.28, 0, 1)) : 1;
+  const yBase = isTop ? 78 : 1460;
+  const y = isTop ? lerp(-160, yBase, slide) : yBase;
+  const bw = 920, bx = 64, bh = sub ? 138 : 88; // clean padding, clear of right edge & bottom 15%
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 20, 48, 0.94)';
+  ctx.strokeStyle = borderCol; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.roundRect(bx, y, bw, bh, 22); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '700 40px Jost';
+  ctx.fillText(title, bx + bw / 2, y + (sub ? 46 : bh / 2));
+  if (sub) {
+    ctx.fillStyle = subCol; ctx.font = '700 26px Jost';
+    ctx.fillText(sub, bx + bw / 2, y + 98);
+  }
+  ctx.restore();
+}
+
+// 127:00 Countdown Timer Pill (centered cleanly below Top Box)
+function drawCountdown(minsFloat, danger = false) {
+  const totalSec = Math.max(0, Math.round(minsFloat * 60));
+  const m = Math.floor(totalSec / 60), s = totalSec % 60;
+  const txt = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  ctx.save();
+  ctx.translate(W / 2, 274);
+  ctx.fillStyle = 'rgba(15, 20, 48, 0.94)';
+  ctx.strokeStyle = danger ? '#EF4444' : '#FFC84A'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(-145, -42, 290, 84, 18); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#94A3B8'; ctx.font = '700 16px Jost'; ctx.textAlign = 'center';
+  ctx.fillText('SURVIVAL TIMER', 0, -22);
+  ctx.fillStyle = danger ? '#FF6B5E' : '#FFC84A'; ctx.font = '700 40px Jost';
+  ctx.fillText(txt, 0, 16);
+  ctx.restore();
+}
+
+// Clean Thermometer (left side)
+function drawThermometer(x, y, temp) {
+  const frac = clamp(temp / 500, 0, 1);
+  const col = temp > 350 ? '#EF4444' : temp > 180 ? '#F97316' : '#FACC15';
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#0F1430'; ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(-20, -170, 40, 300, 20); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 148, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = col;
+  const fh = 265 * frac;
+  ctx.beginPath(); ctx.roundRect(-11, 120 - fh, 22, fh + 16, 11); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 148, 27, 0, Math.PI * 2); ctx.fill();
+  // Pill readout to the right
+  ctx.fillStyle = '#0F1430'; ctx.strokeStyle = col; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.roundRect(36, -32, 154, 64, 14); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '700 32px Jost'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(`${Math.round(temp)}°C`, 113, 0);
+  ctx.restore();
+}
+
+// Clean Pressure Dial (right side, zero needle/label overlap!)
+function drawPressureDial(x, y, atm) {
+  const frac = clamp(atm / 100, 0, 1);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#0F1430'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(0, 0, 115, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Green-to-red arc along top half (-180deg .. 0deg)
+  ctx.lineWidth = 14; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#22C55E'; ctx.beginPath(); ctx.arc(0, 0, 88, Math.PI, Math.PI * 1.35); ctx.stroke();
+  ctx.strokeStyle = '#FACC15'; ctx.beginPath(); ctx.arc(0, 0, 88, Math.PI * 1.35, Math.PI * 1.68); ctx.stroke();
+  ctx.strokeStyle = '#EF4444'; ctx.beginPath(); ctx.arc(0, 0, 88, Math.PI * 1.68, Math.PI * 2); ctx.stroke();
+  // Needle (only sweeps top half so bottom label is 100% clear!)
+  const ang = lerp(Math.PI, Math.PI * 2, frac);
+  ctx.strokeStyle = '#FF4D4D'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ang) * 72, Math.sin(ang) * 72); ctx.stroke();
+  ctx.fillStyle = '#FFF4E2'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+  // Readout cleanly in lower half
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '700 34px Jost'; ctx.textAlign = 'center';
+  ctx.fillText(`${Math.round(atm)} ATM`, 0, 48);
+  ctx.fillStyle = '#FF6B5E'; ctx.font = '700 18px Jost';
+  ctx.fillText('PRESSURE', 0, 76);
+  ctx.restore();
+}
+
+// Realistic Soviet Venera 13 Lander (serrated aerobrake, helical antenna, bolted titanium sphere, dual cameras, toroidal shock ring)
+function drawVenera13(x, y, sc = 1, opts = {}) {
+  const { chute = false, drill = 0, alive = true, flash = false, t = 0 } = opts;
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(sc, sc);
+
+  // 1. Parachute + Shroud Lines (during descent)
+  if (chute) {
+    ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 2.5;
+    for (const dx of [-100, -45, 45, 100]) {
+      ctx.beginPath(); ctx.moveTo(dx * 0.45, -108); ctx.lineTo(dx, -245); ctx.stroke();
+    }
+    const cg = ctx.createLinearGradient(-115, -340, 115, -245);
+    cg.addColorStop(0, '#FFF7ED'); cg.addColorStop(0.5, '#F8FAFC'); cg.addColorStop(1, '#CBD5E1');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, -245, 118, Math.PI, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#EA580C'; ctx.beginPath(); ctx.arc(0, -245, 118, Math.PI * 1.38, Math.PI * 1.62); ctx.lineTo(0, -245); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#9A3412'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, -245, 118, Math.PI, 0); ctx.stroke();
+  }
+
+  // 2. Toroidal Shock-Absorbing Landing Ring + Crush Teeth + 4 Struts
+  ctx.fillStyle = '#1E293B';
+  ctx.beginPath(); ctx.ellipse(0, 102, 104, 22, 0, 0, Math.PI * 2); ctx.fill();
+  const rg = ctx.createLinearGradient(-104, 80, 104, 115);
+  rg.addColorStop(0, '#E2E8F0'); rg.addColorStop(0.5, '#64748B'); rg.addColorStop(1, '#334155');
+  ctx.strokeStyle = rg; ctx.lineWidth = 14;
+  ctx.beginPath(); ctx.ellipse(0, 96, 98, 20, 0, 0, Math.PI * 2); ctx.stroke();
+  // Crush teeth / footpads on ring
+  ctx.fillStyle = '#CBD5E1';
+  for (let i = -3; i <= 3; i++) {
+    ctx.fillRect(i * 26 - 4, 108, 8, 8);
+  }
+  // 4 Diagonal A-frame struts
+  ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  for (const [sx0, sx1] of [[-46, -84], [-22, -44], [22, 44], [46, 84]]) {
+    ctx.beginPath(); ctx.moveTo(sx0, 40); ctx.lineTo(sx1, 94); ctx.stroke();
+  }
+
+  // 3. Articulated Soil-Drilling Boom (GZU) + Color Calibration Bar
+  if (drill > 0) {
+    ctx.save();
+    ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(48, 22); ctx.lineTo(48 + 72 * drill, 62 * drill); ctx.stroke();
+    // Hydraulic cylinder & drill bit
+    ctx.strokeStyle = '#64748B'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(48 + 72 * drill, 62 * drill); ctx.lineTo(48 + 94 * drill, 112 * drill); ctx.stroke();
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath(); ctx.moveTo(48 + 88 * drill, 108 * drill); ctx.lineTo(48 + 100 * drill, 108 * drill); ctx.lineTo(48 + 94 * drill, 126 * drill); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  // Famous Venera 13 color calibration target extending left
+  ctx.fillStyle = '#475569'; ctx.fillRect(-102, 74, 42, 10);
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = ['#EF4444', '#FACC15', '#3B82F6', '#F8FAFC'][i];
+    ctx.fillRect(-100 + i * 9, 75, 8, 8);
+  }
+
+  // 4. Pressurized Titanium Core Sphere (thermal gold-bronze panels + bolted equatorial seam)
+  const sg = ctx.createRadialGradient(-20, -22, 8, 0, 0, 66);
+  sg.addColorStop(0, '#FEF08A'); sg.addColorStop(0.45, '#D97706'); sg.addColorStop(0.85, '#92400E'); sg.addColorStop(1, '#451A03');
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.fill();
+  // Equatorial bolted flange
+  ctx.strokeStyle = '#451A03'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(0, 6, 62, 10, 0, 0, Math.PI); ctx.stroke();
+  ctx.fillStyle = '#FDE68A';
+  for (let i = -4; i <= 4; i++) {
+    ctx.beginPath(); ctx.arc(i * 13, 12 - Math.abs(i) * 0.8, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 5. Dual Armored Telephotometer Camera Windows + Lens Hoods
+  for (const cx of [-20, 20]) {
+    ctx.fillStyle = '#1E293B'; ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, -6, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = alive ? (flash ? '#FFFFFF' : '#38BDF8') : '#334155';
+    ctx.beginPath(); ctx.arc(cx, -6, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.beginPath(); ctx.arc(cx - 2.5, -8.5, 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 6. Serrated Aerobrake Drag Collar (signature Venera flared plate)
+  const ag = ctx.createLinearGradient(-94, -52, 94, -36);
+  ag.addColorStop(0, '#F1F5F9'); ag.addColorStop(0.5, '#94A3B8'); ag.addColorStop(1, '#475569');
+  ctx.fillStyle = ag; ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(0, -46, 94, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Serrated radial ribs on aerobrake
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+  for (let i = -5; i <= 5; i++) {
+    ctx.beginPath(); ctx.moveTo(i * 10, -56); ctx.lineTo(i * 16, -38); ctx.stroke();
+  }
+
+  // 7. Upper Cylindrical Equipment Bay + Helical Spiral Antenna
+  const ug = ctx.createLinearGradient(-34, -96, 34, -46);
+  ug.addColorStop(0, '#F8FAFC'); ug.addColorStop(0.6, '#94A3B8'); ug.addColorStop(1, '#475569');
+  ctx.fillStyle = ug; ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(-34, -96, 68, 50, 10); ctx.fill(); ctx.stroke();
+  // Helical antenna coils on top
+  ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(0, -96); ctx.lineTo(0, -134); ctx.stroke();
+  for (let hy = -128; hy <= -102; hy += 8) {
+    ctx.beginPath(); ctx.ellipse(0, hy, 12, 3, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  // Telemetry beacon LED
+  if (alive && Math.sin(t * 8) > 0) {
+    ctx.fillStyle = '#22C55E'; ctx.beginPath(); ctx.arc(0, -137, 5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawVenusSphere(x, y, r, t = 0) {
+  ctx.save();
+  // Outer atmospheric scattering halo
+  const halo = ctx.createRadialGradient(x, y, r * 0.92, x, y, r * 1.24);
+  halo.addColorStop(0, 'rgba(253, 224, 71, 0.35)');
+  halo.addColorStop(0.55, 'rgba(245, 158, 11, 0.14)');
+  halo.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(x, y, r * 1.24, 0, Math.PI * 2); ctx.fill();
+
+  // Base planet sphere
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#D99B38'; ctx.fill();
+  ctx.clip();
+
+  // Swirling Y-wave & zonal sulfuric cloud bands (super-rotation)
+  const drift = (t * 8) % (r * 0.8);
+  const bands = [
+    [-0.65, 0.22, '#FDE68A', 0.45],
+    [-0.42, 0.16, '#B45309', 0.32],
+    [-0.20, 0.24, '#FEF3C7', 0.50],
+    [ 0.02, 0.18, '#92400E', 0.28],
+    [ 0.24, 0.22, '#FCD34D', 0.42],
+    [ 0.48, 0.18, '#B45309', 0.34],
+    [ 0.70, 0.20, '#FDE68A', 0.30],
+  ];
+  for (let i = 0; i < bands.length; i++) {
+    const [yf, hf, col, al] = bands[i];
+    ctx.fillStyle = col; ctx.globalAlpha = al;
+    ctx.beginPath();
+    const cy = y + yf * r;
+    ctx.moveTo(x - r * 1.2, cy);
+    ctx.bezierCurveTo(x - r * 0.4 + drift * 0.25, cy - r * 0.14, x + r * 0.3 + drift * 0.25, cy + r * 0.14, x + r * 1.2, cy);
+    ctx.lineTo(x + r * 1.2, cy + hf * r);
+    ctx.bezierCurveTo(x + r * 0.3 + drift * 0.25, cy + hf * r + r * 0.12, x - r * 0.4 + drift * 0.25, cy + hf * r - r * 0.12, x - r * 1.2, cy + hf * r);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Fine turbulent cloud streaks (V-chevron pattern)
+  ctx.strokeStyle = 'rgba(255, 251, 235, 0.22)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  for (let k = -3; k <= 3; k++) {
+    const sy = y + k * r * 0.22;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.85, sy - r * 0.08);
+    ctx.quadraticCurveTo(x + drift * 0.3, sy + r * 0.07, x + r * 0.85, sy - r * 0.06);
+    ctx.stroke();
+  }
+
+  // 3D Spherical illumination & deep nightside terminator shadow
+  const shade = ctx.createRadialGradient(x - r * 0.36, y - r * 0.34, r * 0.08, x + r * 0.15, y + r * 0.15, r * 1.18);
+  shade.addColorStop(0, 'rgba(255, 251, 235, 0.32)');
+  shade.addColorStop(0.42, 'rgba(253, 224, 71, 0.05)');
+  shade.addColorStop(0.72, 'rgba(69, 26, 3, 0.48)');
+  shade.addColorStop(1, 'rgba(15, 10, 8, 0.92)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+  // Subtle sunlit limb highlight arc
+  ctx.strokeStyle = 'rgba(254, 249, 195, 0.55)'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(x, y, r - 1.5, Math.PI * 0.92, Math.PI * 1.62); ctx.stroke();
+  ctx.restore();
+}
+
+function drawSpaceBg(t) {
+  const bg = ctx.createRadialGradient(W / 2, H * 0.48, 80, W / 2, H * 0.5, H * 0.72);
+  bg.addColorStop(0, '#141B42');
+  bg.addColorStop(0.55, '#090D24');
+  bg.addColorStop(1, '#040610');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  drawStars(t);
+}
+
+function drawSurfaceBg(lt, hot = false) {
+  const sky = ctx.createLinearGradient(0, 0, 0, H * 0.66);
+  sky.addColorStop(0, hot ? '#7C2D12' : '#9A3412');
+  sky.addColorStop(0.6, hot ? '#B91C1C' : '#C2410C');
+  sky.addColorStop(1, '#EA580C');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H * 0.66);
+  // Warm horizon glow
+  const hg = ctx.createLinearGradient(0, H * 0.52, 0, H * 0.67);
+  hg.addColorStop(0, 'rgba(253, 224, 71, 0)');
+  hg.addColorStop(1, 'rgba(253, 186, 116, 0.28)');
+  ctx.fillStyle = hg; ctx.fillRect(0, H * 0.52, W, H * 0.15);
+  // Rich graded basaltic ground
+  const gr = ctx.createLinearGradient(0, H * 0.66, 0, H);
+  gr.addColorStop(0, '#6B240E');
+  gr.addColorStop(0.45, '#431407');
+  gr.addColorStop(1, '#1F0802');
+  ctx.fillStyle = gr; ctx.fillRect(0, H * 0.66, W, H * 0.34);
+  // Subtle floating heat embers
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+  for (let i = 0; i < 14; i++) {
+    const ex = (i * 83 + lt * 18) % W, ey = H * 0.64 - ((lt * (45 + i * 7) + i * 90) % 620);
+    ctx.beginPath(); ctx.arc(ex, ey, 2.5 + (i % 3), 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function render(tLocal) {
+  syncSize();
+  const t = FROM + tLocal;
+
+  if (t < 5.1) {
+    // Scene 1: Hook (0 - 5.1s)
+    drawSpaceBg(t);
+    drawVenusSphere(W / 2, H * 0.52, 260, t);
+    const u = clamp(t / 4.8, 0, 1);
+    drawVenera13(lerp(880, 560, u), lerp(440, 880, u), lerp(0.5, 0.95, u), { t });
+    drawTelemetryBox('127 MINUTES ON VENUS', 'THE SOVIET VENERA 13 MISSION (1982)', '#FACC15', '#FDE047', true, 0.0, t);
+    drawTelemetryBox('HOTTEST PLANET · 457°C', null, '#F97316', '#FDBA74', false, 0.25, t);
+
+  } else if (t < 12.0) {
+    // Scene 2: Drop through sulfuric acid clouds (5.1 - 12.0s)
+    const lt = t - 5.1;
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#A16207'); bg.addColorStop(0.45, '#EAB308'); bg.addColorStop(0.8, '#C2410C'); bg.addColorStop(1, '#7C2D12');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const sh = ctx.createRadialGradient(W / 2, 180, 40, W / 2, 220, 760);
+    sh.addColorStop(0, 'rgba(254, 249, 195, 0.32)'); sh.addColorStop(1, 'rgba(254, 249, 195, 0)');
+    ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H * 0.6);
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.24)';
+    for (let i = 0; i < 6; i++) {
+      const cy = ((1800 - lt * (210 + i * 40) + i * 340) % 2100) - 100;
+      ctx.beginPath(); ctx.ellipse((i % 2 ? 260 : 820), cy, 420, 75, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    drawVenera13(W / 2, 920 + Math.sin(t * 4) * 18, 1.35, { chute: true, t });
+    drawThermometer(110, 960, lerp(25, 360, clamp(lt / 6.0, 0, 1)));
+    drawPressureDial(880, 960, lerp(1, 68, clamp(lt / 6.0, 0, 1)));
+    drawTelemetryBox('THROUGH ACID CLOUDS', 'PRESSURE: 89X EARTH\'S ATMOSPHERE', '#FACC15', '#FEF08A', true, 5.1, t);
+    drawTelemetryBox('LIKE BEING 900 METERS UNDERWATER', null, '#F97316', '#FED7AA', false, 5.4, t);
+
+  } else if (t < 18.1) {
+    // Scene 3: Touchdown + 127:00 Countdown Starts (12.0 - 18.1s)
+    const lt = t - 12.0;
+    drawSurfaceBg(lt, false);
+    ctx.fillStyle = 'rgba(31, 8, 2, 0.45)';
+    ctx.beginPath(); ctx.ellipse(220, H * 0.75, 130, 32, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(820, H * 0.78, 160, 38, 0, 0, Math.PI * 2); ctx.fill();
+
+    const ry = lt < 0.5 ? lerp(580, 1140, EASE.o(lt / 0.5)) : 1140;
+    drawVenera13(W / 2, ry, 1.45, { t });
+    drawThermometer(110, 960, lerp(360, 457, clamp(lt / 1.6, 0, 1)));
+    drawPressureDial(880, 960, lerp(68, 89, clamp(lt / 1.6, 0, 1)));
+    drawCountdown(lerp(127, 92, clamp(lt / 5.5, 0, 1)));
+    drawTelemetryBox('TOUCHDOWN! 457°C', 'CRUSHING 89 ATMOSPHERES', '#EF4444', '#FECACA', true, 12.0, t);
+    drawTelemetryBox('TITANIUM SHELL · COOLED BEFORE ENTRY', null, '#F97316', '#FED7AA', false, 12.3, t);
+
+  } else if (t < 25.0) {
+    // Scene 4: First Color Photos & Soil Drill (18.1 - 25.0s)
+    const lt = t - 18.1;
+    drawSurfaceBg(lt, false);
+    const flash = Math.abs(lt - 1.6) < 0.14;
+    drawVenera13(430, 1140, 1.45, { drill: clamp((lt - 2.2) / 1.2, 0, 1), flash, t });
+    if (flash) { ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(0, 0, W, H); }
+
+    if (lt > 1.8) {
+      const pSc = EASE.over(clamp((lt - 1.8) / 0.35, 0, 1));
+      ctx.save(); ctx.translate(760, 820); ctx.rotate(0.05); ctx.scale(pSc, pSc);
+      ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(-176, -152, 364, 340);
+      ctx.fillStyle = '#FFF4E2'; ctx.fillRect(-182, -160, 364, 340);
+      if (realPhoto.complete && realPhoto.naturalWidth) {
+        ctx.drawImage(realPhoto, -164, -142, 328, 252);
+      }
+      ctx.fillStyle = '#0F1430'; ctx.font = '700 22px Jost'; ctx.textAlign = 'center';
+      ctx.fillText('REAL VENERA 13 PHOTO · 1982', 0, 146);
+      ctx.restore();
+    }
+    drawThermometer(110, 960, 457);
+    drawCountdown(lerp(92, 34, clamp(lt / 6.2, 0, 1)));
+    drawTelemetryBox('FIRST COLOR PHOTOS!', 'AND IT DRILLED VENUSIAN ROCK', '#FACC15', '#FEF08A', true, 18.1, t);
+    drawTelemetryBox('CAMERA SHUTTER · SOIL ANALYZER', null, '#F97316', '#FED7AA', false, 18.4, t);
+
+  } else if (t < 30.8) {
+    // Scene 5: Timer Hits 00:00 (25.0 - 30.8s)
+    const lt = t - 25.0;
+    drawSurfaceBg(lt, true);
+    const mins = lerp(34, 0, clamp(lt / 4.6, 0, 1));
+    drawVenera13(W / 2, 1140, 1.45, { alive: mins > 0, t });
+    drawThermometer(110, 960, 457);
+    drawPressureDial(880, 960, 89);
+    drawCountdown(mins, true);
+    drawTelemetryBox('SURVIVED 127 MINUTES', 'EXPECTED: ONLY 32 MINUTES', '#EF4444', '#FECACA', true, 25.0, t);
+    drawTelemetryBox('4X LONGER THAN DESIGNED', null, '#FACC15', '#FEF08A', false, 25.3, t);
+
+  } else {
+    // Scene 6: Legacy (30.8 - 36.5s)
+    drawSpaceBg(t);
+    drawVenusSphere(W / 2, H * 0.54, 290, t);
+    drawTelemetryBox('VENERA 13 · 1982', 'STILL THE LONGEST SURFACE MISSION', '#FACC15', '#FDE047', true, 30.8, t);
+    drawTelemetryBox('40+ YEARS UNBROKEN RECORD', null, '#22C55E', '#86EFAC', false, 31.1, t);
+  }
+}
+
+const realPhoto = new Image();
+realPhoto.src = 'assets/venera13_real_photo.jpg';
+const photoReady = new Promise(res => { realPhoto.onload = res; realPhoto.onerror = res; });
+
+window.render = render;
+window.TEXTS = () => SUBS.map(([a, b, text]) => ({ t: (a + b) / 2, text }));
+window.__ready = Promise.all([document.fonts.ready, photoReady]).then(() => { window.READY = true; render(0); });
+</script>
+</body></html>

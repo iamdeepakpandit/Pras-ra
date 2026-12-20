@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #161D42; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createKing3D, createPalaceHall3D, createJester3D, createTreasureProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 4.969;
+    const { clamp, lerp, easeInOut, easeOutCubic, easeInCubic, isTalking, drawWhiteWash, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x161D42);
+
+    const hall = createPalaceHall3D();
+    scene.add(hall.group);
+
+    const treasure = createTreasureProps3D();
+    scene.add(treasure);
+
+    const king = createKing3D();
+    king.root.position.set(0, 0.28, -1.25);
+    scene.add(king.root);
+
+    const jester = createJester3D();
+    jester.group.position.set(2.2, 0, -2.5);
+    scene.add(jester.group);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 2.8) > 2.62;
+        hall.flame.scale.y = 0.9 + 0.15 * Math.sin(t * 16.0);
+        jester.animate(t);
+
+        if (t < 2.45) {
+          // POV 1 (ref 00:05-00:06): Tight 3/4 angle on deeply bored King's face & turban
+          jester.group.visible = false;
+          const p = easeInOut(t / 2.45);
+          king.pose({ t, talk, blink, mood: 'bored', headYaw: lerp(0.18, 0.08, p), headPitch: 0.08 });
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-0.95, -0.75, p), lerp(2.58, 2.48, p), lerp(1.65, 1.35, p));
+          camera.lookAt(0, 2.38, -1.12);
+        } else if (t < 4.30) {
+          // POV 2 (ref 00:07-00:08): Over-the-table gold goblets & coins looking up at bored King
+          jester.group.visible = false;
+          const p = easeInOut((t - 2.45) / 1.85);
+          king.pose({ t, talk, blink, mood: 'bored', headYaw: -0.12, headPitch: 0.12 });
+          camera.fov = 44;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(1.45, 1.25, p), 2.02, lerp(3.35, 3.10, p));
+          camera.lookAt(-0.10, 1.88, -0.45);
+        } else if (t < 6.05) {
+          // POV 3 (ref 00:08): Opposite angle past sparkling ruby pile on table
+          jester.group.visible = false;
+          const p = easeInOut((t - 4.30) / 1.75);
+          king.pose({ t, talk, blink, mood: 'bored', headYaw: 0.18, headPitch: 0.10 });
+          camera.fov = 44;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-1.35, -1.15, p), 1.98, lerp(3.35, 3.10, p));
+          camera.lookAt(0.05, 1.86, -0.40);
+        } else if (t < 7.80) {
+          // POV 4 (ref 00:09): Frontal King yawning wide while tiny 3D Jester juggles behind him
+          jester.group.visible = true;
+          const p = easeOutCubic((t - 6.05) / 1.75);
+          king.pose({ t, talk: false, blink: true, mood: 'yawn', headPitch: -0.06 });
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(0.38, 2.15, lerp(3.45, 3.15, p));
+          camera.lookAt(0.32, 1.98, -1.25);
+        } else {
+          // POV 5 (ref 00:10-00:11): High-angle swoop over King's shoulder diving into dark purple robe wipe!
+          jester.group.visible = true;
+          const p = easeInCubic((t - 7.80) / 0.93);
+          king.pose({ t, talk: false, blink: true, mood: 'bored', headPitch: 0.25 });
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(0.55, 0.0, p), lerp(3.10, 1.65, p), lerp(1.85, -0.45, p));
+          camera.lookAt(0, lerp(1.5, 1.15, p), -1.15);
+        }
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+
+        if (t < 0.30) {
+          drawWhiteWash(ctx2d, 1 - easeOutCubic(t / 0.30));
+        } else {
+          drawVignette(ctx2d, 0.26);
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

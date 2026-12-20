@@ -1,0 +1,109 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>*{margin:0;padding:0}body{background:#050a14;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=1080,H=1920,cx=W/2,cy=H/2;
+const DUR=14;
+
+window.film={frame(t){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  
+  // ISS interior under storm (Skill 1 — HUD compositing, Skill 5 — particle hazard)
+  ctx.fillStyle='#0a0a12'; ctx.fillRect(0,0,W,H);
+
+  // Emergency red lighting flicker
+  const flickerA=0.1+Math.abs(Math.sin(t*7+Math.random()*2))*0.2;
+  ctx.fillStyle=`rgba(220,38,38,${flickerA})`;ctx.fillRect(0,0,W,H);
+
+  // ISS wall panels
+  for(let p=0;p<8;p++){
+    ctx.fillStyle=`rgb(${25+p*3},${28+p*2},${35+p*2})`;
+    ctx.fillRect(p*(W/8),0,(W/8)-2,H);
+  }
+  // Panel bolts / details
+  for(let r=0;r<10;r++) for(let c2=0;c2<4;c2++){
+    ctx.beginPath(); ctx.arc(c2*270+135, r*200+100, 6, 0, Math.PI*2);
+    ctx.fillStyle='#4a5568'; ctx.fill();
+  }
+
+  // Window (porthole) showing solar storm outside
+  const winCY=H*0.3; const winR=200;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,winCY,winR,0,Math.PI*2); ctx.clip();
+  // Outside: solar storm plasma
+  const outsideG=ctx.createRadialGradient(cx,winCY-80,0,cx,winCY,winR);
+  outsideG.addColorStop(0,'#fef3c7'); outsideG.addColorStop(0.3,'#f97316'); outsideG.addColorStop(0.7,'#dc2626'); outsideG.addColorStop(1,'#450a0a');
+  ctx.fillStyle=outsideG; ctx.fillRect(cx-winR,winCY-winR,winR*2,winR*2);
+  // Plasma turbulence
+  for(let p=0;p<30;p++){
+    const px2=cx+(Math.sin(p*2.3+t*3)*winR*0.9);
+    const py2=winCY+(Math.cos(p*1.7+t*2)*winR*0.9);
+    ctx.beginPath(); ctx.arc(px2,py2,15+Math.sin(t*5+p)*10,0,Math.PI*2);
+    ctx.fillStyle=`rgba(254,243,199,${0.1+Math.sin(t*4+p)*0.1})`; ctx.fill();
+  }
+  ctx.restore();
+  // Porthole ring
+  ctx.beginPath(); ctx.arc(cx,winCY,winR,0,Math.PI*2);
+  ctx.strokeStyle='#64748b'; ctx.lineWidth=12; ctx.stroke();
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=2; ctx.stroke();
+
+  // Camera shake during impact
+  const impactT=Math.max(0,t-6);
+  const shake=impactT>0 ? Math.sin(t*25)*8*Math.min(1,impactT/2) : 0;
+  ctx.translate(shake,shake*0.6);
+
+  // Sparks / electrical arcs (Skill 5 — hazard)
+  if(t>5){
+    const sparkN=Math.floor((t-5)*8);
+    for(let s=0;s<sparkN;s++){
+      const sx=(s*173.3)%W, sy=(s*97.7)%H;
+      ctx.beginPath(); ctx.moveTo(sx,sy);
+      for(let n=0;n<4;n++){ctx.lineTo(sx+Math.random()*60-30,sy+Math.random()*60-30);}
+      ctx.strokeStyle=`rgba(250,204,21,${0.4+Math.random()*0.5})`; ctx.lineWidth=1.5;
+      ctx.shadowBlur=20; ctx.shadowColor='#fbbf24'; ctx.stroke(); ctx.shadowBlur=0;
+    }
+  }
+
+  // Radiation particles through hull (Skill 5)
+  const hazard=Math.min(1,t/DUR);
+  for(let r=0;r<Math.floor(80*hazard);r++){
+    const seed=r*127.3;
+    const posX=((seed*17.3+t*300+seed*2)%W);
+    const posY=((seed*73.1)%H);
+    ctx.beginPath(); ctx.moveTo(posX-15,posY); ctx.lineTo(posX+15,posY);
+    ctx.strokeStyle=`rgba(103,232,249,${0.1+Math.random()*0.2})`; ctx.lineWidth=1;
+    ctx.shadowBlur=6; ctx.shadowColor='#67e8f9'; ctx.stroke(); ctx.shadowBlur=0;
+  }
+
+  // Control panel (Skill 1 — HUD data)
+  const panelY=H*0.65;
+  ctx.fillStyle='rgba(10,10,20,0.95)'; ctx.fillRect(60,panelY,W-120,H*0.3);
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1.5; ctx.strokeRect(60,panelY,W-120,H*0.3);
+  
+  // Status lights (flickering)
+  const statuses=['COMM LINK','POWER GRID','LIFE SUPPORT','NAVIGATION','SHIELDING'];
+  const colors=['#ef4444','#ef4444','#22c55e','#f59e0b','#ef4444'];
+  statuses.forEach((s,i)=>{
+    const lx=90, ly=panelY+40+i*55;
+    const flickerColor=Math.random()>0.3?colors[i]:'#1a1a2e';
+    ctx.beginPath(); ctx.arc(lx,ly,10,0,Math.PI*2);
+    ctx.fillStyle=flickerColor; ctx.shadowBlur=10; ctx.shadowColor=colors[i]; ctx.fill(); ctx.shadowBlur=0;
+    ctx.fillStyle='#cbd5e1'; ctx.font='bold 22px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(`${s}: ${i===2?'NOMINAL':i===3?'DEGRADED':'FAILURE'}`, lx+25, ly+8);
+  });
+
+  // HUD top
+  const hudA=Math.min(1,t/0.8); ctx.save(); ctx.globalAlpha=hudA;
+  ctx.fillStyle='rgba(5,10,20,0.9)'; ctx.fillRect(40,60,W-80,90);
+  ctx.strokeStyle='#ef4444'; ctx.lineWidth=2; ctx.strokeRect(40,60,W-80,90);
+  ctx.shadowBlur=20; ctx.shadowColor='#ef4444';
+  ctx.fillStyle='#ef4444'; ctx.font='900 36px "Arial Black", sans-serif'; ctx.textAlign='center';
+  ctx.fillText('⚠ SOLAR STORM — DIRECT HIT ⚠', cx, 110);
+  ctx.shadowBlur=0; ctx.fillStyle='#fca5a5'; ctx.font='bold 20px sans-serif';
+  ctx.fillText('ISS POWER FAILURE — 408 km ABOVE EARTH', cx, 140);
+  ctx.restore(); ctx.restore();
+}};
+</script></body></html>
+

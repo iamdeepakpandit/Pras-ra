@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <title>Shot 2: Acid Clouds</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #02040a;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_2.png" alt="BG" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 10.00;
+    const bgImg = document.getElementById('bgImg');
+
+    // Vector drawing helper functions for cartoon characters
+    function drawCartoonRocket(x, y, scale, angle, flamePulse) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      // Rocket flame
+      if (flamePulse > 0) {
+        ctx.save();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(-25, 120);
+        ctx.lineTo(0, 120 + 80 * flamePulse);
+        ctx.lineTo(25, 120);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(-15, 120);
+        ctx.lineTo(0, 120 + 45 * flamePulse);
+        ctx.lineTo(15, 120);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Fins (red)
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(-45, 60);
+      ctx.lineTo(-85, 125);
+      ctx.lineTo(-45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(45, 60);
+      ctx.lineTo(85, 125);
+      ctx.lineTo(45, 115);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main Rocket Body (chubby white retro cartoon fuselage)
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(70, -60, 70, 80, 50, 120);
+      ctx.lineTo(-50, 120);
+      ctx.bezierCurveTo(-70, 80, -70, -60, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Red nose cone
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(0, -140);
+      ctx.bezierCurveTo(40, -90, 45, -70, 48, -55);
+      ctx.lineTo(-48, -55);
+      ctx.bezierCurveTo(-45, -70, -40, -90, 0, -140);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Large Circular Porthole Window
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, 0, 40, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute Cartoon Astronaut Leo waving inside
+      ctx.fillStyle = '#ffffff'; // astronaut helmet
+      ctx.beginPath();
+      ctx.arc(0, 5, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Visor
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(0, 5, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Visor reflection
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.beginPath();
+      ctx.ellipse(-6, 0, 6, 12, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    
+    // Pre-calculate acid rain drops
+    const drops = [];
+    for (let i = 0; i < 60; i++) {
+      drops.push({
+        x: (i * 47) % W,
+        y: (i * 83) % H,
+        len: 30 + (i % 6) * 15,
+        speed: 600 + (i % 7) * 80
+      });
+    }
+
+    window.film = {
+      frame(t) {
+        ctx.fillStyle = '#a3a314';
+        ctx.fillRect(0, 0, W, H);
+
+        // Heavy atmospheric turbulence shake
+        const shakeX = Math.sin(t * 28) * 9;
+        const shakeY = Math.cos(t * 32) * 9;
+
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          ctx.save();
+          ctx.translate(shakeX, shakeY);
+          ctx.drawImage(bgImg, 0, 0, W, H);
+          ctx.restore();
+        }
+
+        // Swirling green-yellow toxic fog streams
+        for (let i = 0; i < 6; i++) {
+          const fogY = ((i * 350) - t * 450 + H * 3) % (H + 400) - 200;
+          ctx.fillStyle = `rgba(163, 230, 53, ${0.18 + 0.08 * Math.sin(t * 4 + i)})`;
+          ctx.beginPath();
+          ctx.ellipse(W / 2 + Math.sin(t * 2 + i) * 120, fogY, 520, 140, 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Rocket diving through the storm
+        const rocketBob = Math.sin(t * 5) * 16;
+        drawCartoonRocket(W / 2 + shakeX, 980 + rocketBob + shakeY, 1.45, 3.14 + 0.1 * Math.sin(t * 4), 0.3);
+
+        // Acid Rain Streaks
+        ctx.save();
+        ctx.strokeStyle = '#bef264';
+        ctx.lineWidth = 4;
+        for (let d of drops) {
+          const dy = (d.y + t * d.speed) % H;
+          ctx.beginPath();
+          ctx.moveTo(d.x, dy);
+          ctx.lineTo(d.x - 10, dy + d.len);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Warning Badge: ACID RAIN!
+        ctx.save();
+        const warnPulse = 0.85 + 0.15 * Math.sin(t * 12);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - 280, 260, 560, 110, 24);
+        ctx.fill();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 46px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("⚠️ BATTERY ACID RAIN!", W / 2, 332);
+        ctx.restore();
+      }
+    };
+
+  </script>
+</body>
+</html>

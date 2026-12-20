@@ -1,0 +1,123 @@
+{
+  "source": "Video_Project_21.mp4",
+  "duration_s": 7.936,
+  "language": "en",
+  "transcript": "This is the sound of the belly and breathe through the belly. That's how you make that Hollywood sound.",
+  "words": [
+    [
+      "This",
+      0.0,
+      0.6
+    ],
+    [
+      "is",
+      0.6,
+      0.94
+    ],
+    [
+      "the",
+      0.94,
+      1.12
+    ],
+    [
+      "sound",
+      1.12,
+      1.64
+    ],
+    [
+      "of",
+      1.64,
+      2.26
+    ],
+    [
+      "the",
+      2.26,
+      2.42
+    ],
+    [
+      "belly",
+      2.42,
+      2.74
+    ],
+    [
+      "and",
+      2.74,
+      3.22
+    ],
+    [
+      "breathe",
+      3.22,
+      3.62
+    ],
+    [
+      "through",
+      3.62,
+      4.3
+    ],
+    [
+      "the",
+      4.3,
+      4.5
+    ],
+    [
+      "belly.",
+      4.5,
+      4.9
+    ],
+    [
+      "That's",
+      5.4,
+      6.12
+    ],
+    [
+      "how",
+      6.12,
+      6.38
+    ],
+    [
+      "you",
+      6.38,
+      6.54
+    ],
+    [
+      "make",
+      6.54,
+      6.78
+    ],
+    [
+      "that",
+      6.78,
+      7.12
+    ],
+    [
+      "Hollywood",
+      7.12,
+      7.6
+    ],
+    [
+      "sound.",
+      7.6,
+      7.9
+    ]
+  ],
+  "wpm": 144.3,
+  "pauses_ms": [
+    {
+      "after": "belly.",
+      "before": "That's",
+      "ms": 500
+    }
+  ],
+  "f0_median_hz": 93.6,
+  "f0_p10_p90_hz": [
+    72.4,
+    114.3
+  ],
+  "spectral_db": {
+    "Sub/Bass 60-180Hz": -0.95,
+    "Low-Mid 180-500Hz": -8.37,
+    "Mid 500-2kHz": -15.41,
+    "Presence 2k-5kHz": -18.67,
+    "Air 5k-7.8kHz": -20.31
+  }
+}

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #161D42; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createKing3D, createSage3D, createPalaceHall3D, createFoldingPaper3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 13.698;
+    const { clamp, lerp, easeInOut, easeOutCubic, easeOutBack, isTalking, drawPillBadge, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x161D42);
+
+    const hall = createPalaceHall3D();
+    scene.add(hall.group);
+
+    const king = createKing3D();
+    scene.add(king.root);
+
+    const sage = createSage3D();
+    scene.add(sage.root);
+
+    const paper = createFoldingPaper3D();
+    scene.add(paper.group);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 3.2) > 3.04;
+        hall.flame.scale.y = 0.9 + 0.15 * Math.sin(t * 16.0);
+
+        if (t < 2.65) {
+          // POV 1 (ref 00:12-00:13): Wide palace hall — Sage walks unobstructed from bright courtyard archway!
+          hall.throne.visible = false;
+          king.root.visible = false;
+          paper.group.visible = false;
+          sage.root.visible = true;
+          const p = easeOutCubic(t / 2.65);
+          sage.root.position.set(lerp(1.5, 0.75, p), 0, lerp(-4.2, -0.65, p));
+          sage.root.rotation.set(0, lerp(-0.18, 0.0, p), 0);
+          sage.pose({ t, talk, blink, walkSpeed: 1.0, holdPaper: true });
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(0.65, 1.72, lerp(2.65, 2.85, p));
+          camera.lookAt(lerp(1.35, 0.85, p), 1.55, lerp(-3.0, -0.8, p));
+        } else if (t < 5.05) {
+          // POV 2 (ref 00:14-00:15): 3/4 side tracking shot as Sage lays sheet flat on wooden table
+          hall.throne.visible = true;
+          king.root.visible = false;
+          sage.root.visible = true;
+          paper.group.visible = true;
+          const p = easeInOut((t - 2.65) / 2.40);
+          sage.root.position.set(-0.45, 0, lerp(0.15, 0.55, p));
+          sage.root.rotation.set(0, 0.45, 0);
+          sage.pose({ t, talk, blink, walkSpeed: 0, holdPaper: false, armRX: -0.95, elbowRX: -0.35 });
+          paper.group.position.set(0.05, lerp(1.55, 1.13, easeOutCubic(clamp(p * 1.4))), 1.48);
+          paper.setFold(0, 0.012, 0.72);
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(1.85, 1.55, p), lerp(2.25, 2.12, p), lerp(3.35, 2.95, p));
+          camera.lookAt(-0.15, 1.78, 0.95);
+        } else if (t < 7.35) {
+          // POV 3 (ref 00:16): Top-down overhead POV looking straight down at glowing white paper on table!
+          hall.throne.visible = true;
+          king.root.visible = false;
+          sage.root.visible = false;
+          paper.group.visible = true;
+          paper.group.position.set(0, 1.13, 1.48);
+          paper.setFold(0, 0.012, 0.88);
+          const lt = t - 5.05;
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(Math.sin(lt * 1.5) * 0.12, lerp(2.95, 2.65, lt / 2.3), 1.62);
+          camera.lookAt(0, 1.13, 1.48);
+        } else {
+          // POV 4 (ref 00:17-00:20): Over-the-table two-shot — Sage & King lean in watching 3D paper fold in half!
+          hall.throne.visible = true;
+          king.root.visible = true;
+          sage.root.visible = true;
+          paper.group.visible = true;
+          king.root.position.set(0.75, 0.25, -1.05);
+          king.root.rotation.set(0, -0.35, 0);
+          sage.root.position.set(-1.15, 0.0, 0.75);
+          sage.root.rotation.set(0, 1.15, 0);
+
+          const lt = t - 7.35;
+          const foldProg = easeInOut(clamp((lt - 0.55) / 1.15));
+          paper.group.position.set(0.0, 1.13, 1.48);
+          paper.setFold(foldProg, lerp(0.014, 0.028, foldProg), 0.78);
+
+          king.pose({ t, talk: false, blink, mood: 'neutral', armSpread: 0.45, armLX: -0.85, armRX: -0.85, headPitch: 0.28, headYaw: -0.2 });
+          sage.pose({ t, talk, blink, holdPaper: false, armRX: -0.75, armLX: -0.65, headPitch: 0.28 });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-1.55, -1.25, clamp(lt / 3.5)), 2.28, lerp(2.95, 2.55, clamp(lt / 3.5)));
+          camera.lookAt(0.1, 1.42, 0.95);
+        }
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+        drawVignette(ctx2d, 0.24);
+
+        if (t >= 8.80) {
+          drawPillBadge(ctx2d, 540, 360, '42 FOLDS', easeOutBack(clamp((t - 8.80) / 0.40)));
+        }
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

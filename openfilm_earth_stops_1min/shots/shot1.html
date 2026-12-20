@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <title>Scene 1: Hook</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@600;800&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #020617; }
+    canvas { width: 1080px; height: 1920px; display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const DURATION = 4.00;
+    
+const W = 1080, H = 1920;
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * clamp(t, 0, 1); }
+function easeOutCubic(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+function easeOutBack(t) {
+  t = clamp(t, 0, 1);
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+function easeInOutQuad(t) {
+  t = clamp(t, 0, 1);
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+function seededRand(seed) {
+  let x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function drawStars(ctx, count, t, tint = '#ffffff') {
+  for (let i = 0; i < count; i++) {
+    const sx = seededRand(i * 3 + 1) * W;
+    const sy = seededRand(i * 3 + 2) * H;
+    const r = 1.2 + seededRand(i * 3 + 3) * 2.8;
+    const tw = 0.45 + 0.55 * Math.sin(t * 2.5 + i * 1.7);
+    ctx.globalAlpha = tw * 0.85;
+    ctx.fillStyle = tint;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawRocket(ctx, x, y, scale, angle, expr = 'curious', flame = 0, t = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+
+  if (flame > 0) {
+    ctx.save();
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(-24, 118);
+    ctx.lineTo(0, 118 + 80 * flame);
+    ctx.lineTo(24, 118);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(-13, 118);
+    ctx.lineTo(0, 118 + 46 * flame);
+    ctx.lineTo(13, 118);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Fins
+  ctx.fillStyle = '#dc2626';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-45, 58); ctx.lineTo(-86, 124); ctx.lineTo(-44, 114); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(45, 58); ctx.lineTo(86, 124); ctx.lineTo(44, 114); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Body
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.moveTo(0, -140);
+  ctx.bezierCurveTo(70, -60, 70, 80, 50, 120);
+  ctx.lineTo(-50, 120);
+  ctx.bezierCurveTo(-70, 80, -70, -60, 0, -140);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Nose cone
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.moveTo(0, -140);
+  ctx.bezierCurveTo(40, -90, 45, -70, 48, -55);
+  ctx.lineTo(-48, -55);
+  ctx.bezierCurveTo(-45, -70, -40, -90, 0, -140);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Porthole
+  ctx.fillStyle = '#0284c7';
+  ctx.beginPath();
+  ctx.arc(0, 14, 38, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+
+  // Character face inside porthole
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(0, 16, 25, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 3;
+  if (expr === 'wide' || expr === 'panic') {
+    // Wide eyes
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(-9, 12, 7, 0, Math.PI * 2); ctx.arc(9, 12, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(-9, 12, 3, 0, Math.PI * 2); ctx.arc(9, 12, 3, 0, Math.PI * 2); ctx.fill();
+    // O mouth
+    ctx.beginPath();
+    if (expr === 'panic') {
+      ctx.ellipse(0, 27, 7, 9, 0, 0, Math.PI * 2);
+    } else {
+      ctx.arc(0, 26, 5, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  } else if (expr === 'sunglasses') {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-20, 6, 17, 11);
+    ctx.fillRect(3, 6, 17, 11);
+    ctx.fillRect(-3, 9, 6, 3);
+    ctx.beginPath();
+    ctx.arc(0, 21, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  } else {
+    // Curious / happy smiley
+    ctx.beginPath();
+    ctx.arc(-8, 12, 3.8, 0, Math.PI * 2);
+    ctx.arc(8, 12, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    if (expr === 'curious') {
+      ctx.arc(0, 22, 6, 0.1 * Math.PI, 0.9 * Math.PI);
+    } else {
+      ctx.arc(0, 20, 9, 0.1 * Math.PI, 0.9 * Math.PI);
+    }
+    ctx.stroke();
+  }
+
+  // Glare
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.beginPath();
+  ctx.arc(-13, -3, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawTextBox(ctx, text, y, borderColor, bgAlpha = 0.88, scale = 1, alpha = 1, fontSize = 48) {
+  if (alpha <= 0.01 || !text) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W / 2, y);
+  ctx.scale(scale, scale);
+  ctx.font = `800 ${fontSize}px "Mukta", "Poppins", "Noto Sans Devanagari", sans-serif`;
+  const metrics = ctx.measureText(text);
+  const padX = 44, padY = 24;
+  const bw = Math.min(960, Math.max(360, metrics.width + padX * 2));
+  const bh = fontSize + padY * 2;
+
+  ctx.fillStyle = `rgba(11, 18, 32, ${bgAlpha})`;
+  ctx.beginPath();
+  ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 26);
+  ctx.fill();
+
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, 4, 900);
+  ctx.restore();
+}
+
+function drawTimer(ctx, text, isRed = false, alpha = 1, scale = 1) {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(905, 118);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = isRed ? 'rgba(69, 10, 10, 0.92)' : 'rgba(15, 23, 42, 0.88)';
+  ctx.beginPath();
+  ctx.roundRect(-95, -42, 190, 84, 22);
+  ctx.fill();
+
+  ctx.strokeStyle = isRed ? '#ef4444' : '#38bdf8';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  ctx.fillStyle = isRed ? '#fca5a5' : '#e0f2fe';
+  ctx.font = '800 46px "Poppins", "Mukta", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, 3);
+  ctx.restore();
+}
+
+function drawEarth(ctx, cx, cy, r, rotDeg, cloudRotDeg) {
+  ctx.save();
+  // Atmosphere glow
+  const glow = ctx.createRadialGradient(cx, cy, r * 0.92, cx, cy, r * 1.24);
+  glow.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+  glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 1.24, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Clip circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Ocean
+  const ocean = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  ocean.addColorStop(0, '#0284c7');
+  ocean.addColorStop(1, '#1d4ed8');
+  ctx.fillStyle = ocean;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+  // Continents scrolling horizontally for 2D flat-vector spin
+  const shift = ((rotDeg % 360) / 360) * (r * 2.4);
+  ctx.fillStyle = '#22c55e';
+  const blobs = [
+    [-0.9, -0.35, 0.42, 0.28],
+    [-0.2, -0.55, 0.35, 0.25],
+    [0.15, -0.1, 0.48, 0.38],
+    [-0.5, 0.28, 0.38, 0.32],
+    [0.65, 0.22, 0.42, 0.34],
+  ];
+  for (let rep = -1; rep <= 1; rep++) {
+    for (const [bx, by, bw, bh] of blobs) {
+      const px = cx + bx * r + shift + rep * (r * 2.4);
+      const py = cy + by * r;
+      ctx.beginPath();
+      ctx.ellipse(px, py, bw * r, bh * r, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Clouds
+  const cShift = ((cloudRotDeg % 360) / 360) * (r * 2.6);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  const clouds = [
+    [-0.7, -0.6, 0.38, 0.09],
+    [0.05, -0.25, 0.44, 0.10],
+    [-0.3, 0.15, 0.5, 0.11],
+    [0.5, 0.45, 0.36, 0.08],
+  ];
+  for (let rep = -1; rep <= 1; rep++) {
+    for (const [bx, by, bw, bh] of clouds) {
+      const px = cx + bx * r + cShift + rep * (r * 2.6);
+      const py = cy + by * r;
+      ctx.beginPath();
+      ctx.ellipse(px, py, bw * r, bh * r, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Shading rim
+  const shade = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.2, cx, cy, r);
+  shade.addColorStop(0, 'rgba(255,255,255,0.12)');
+  shade.addColorStop(0.75, 'rgba(0,0,0,0)');
+  shade.addColorStop(1, 'rgba(2,6,23,0.45)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+  ctx.restore();
+
+  // Crisp outline
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+function drawPerson(ctx, x, y, scale, pose = 'chai', steamPhase = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Legs
+  ctx.fillStyle = '#1e293b';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 4;
+  ctx.fillRect(-16, 22, 12, 34); ctx.strokeRect(-16, 22, 12, 34);
+  ctx.fillRect(4, 22, 12, 34); ctx.strokeRect(4, 22, 12, 34);
+
+  // Torso
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.roundRect(-22, -22, 44, 48, 10);
+  ctx.fill(); ctx.stroke();
+
+  // Head
+  ctx.fillStyle = '#fcd34d';
+  ctx.beginPath();
+  ctx.arc(0, -40, 18, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+
+  // Hair
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(0, -45, 18, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(-6, -40, 2.5, 0, Math.PI * 2);
+  ctx.arc(6, -40, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (pose === 'chai') {
+    // Cup in hand
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(18, -10, 16, 16);
+    ctx.strokeRect(18, -10, 16, 16);
+    // Steam
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 2; i++) {
+      const sy = -18 - ((steamPhase * 28 + i * 14) % 28);
+      const sx = 24 + i * 6 + Math.sin(steamPhase * 6 + i) * 4;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (pose === 'thumbs') {
+    ctx.fillStyle = '#fcd34d';
+    ctx.beginPath();
+    ctx.arc(30, -14, 9, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.fillRect(28, -28, 7, 14);
+    ctx.strokeRect(28, -28, 7, 14);
+  }
+  ctx.restore();
+}
+
+
+    function drawFrame(t) {
+      ctx.clearRect(0, 0, W, H);
+      
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#020617');
+  bg.addColorStop(1, '#0f172a');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Push-in zoom 90% -> 110% over 4s
+  const zoom = lerp(0.90, 1.10, t / 4.0);
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-W / 2, -H / 2);
+
+  drawStars(ctx, 75, t);
+
+  // Earth spin ~6 deg/sec, easing to a stop at t=3.3..4.0
+  let rot = t * 6.0;
+  if (t > 3.2) {
+    const stopP = easeOutCubic((t - 3.2) / 0.8);
+    rot = 3.2 * 6.0 + (1 - stopP) * 1.5;
+  }
+  const cloudRot = rot * 1.35 + t * 2.5;
+  drawEarth(ctx, W / 2, 930, 310, rot, cloudRot);
+
+  // Rocket in bottom-left looking up
+  const expr = t >= 3.0 ? 'wide' : 'curious';
+  const bob = Math.sin(t * 2.4) * 10;
+  drawRocket(ctx, 230, 1340 + bob, 0.95, 0.35, expr, 0.65 + 0.15 * Math.sin(t * 14), t);
+
+  ctx.restore();
+
+  // Top text drops in on "सोचो" (t=0.15..0.55)
+  const topP = easeOutCubic((t - 0.15) / 0.35);
+  const topY = lerp(120, 260, topP);
+  drawTextBox(ctx, 'अगर धरती रुक जाए…', topY, '#38bdf8', 0.88, 1, topP, 52);
+
+  // Bottom text pops in with bounce on "एक मिनट" (t=1.35..1.75)
+  const botP = easeOutBack((t - 1.35) / 0.4);
+  drawTextBox(ctx, 'सिर्फ़ 1 मिनट के लिए?', 1590, '#22c55e', 0.88, botP, clamp((t - 1.35) / 0.15, 0, 1), 50);
+
+    }
+
+    window.film = {
+      frame(t) {
+        drawFrame(clamp(t, 0, DURATION));
+      }
+    };
+    drawFrame(0);
+  </script>
+</body>
+</html>

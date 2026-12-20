@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Voyager 1 — Shot 2: Light-Speed Cosmic Lag (s02)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #02040A;
+      font-family: 'Jost', 'Segoe UI', system-ui, sans-serif;
+    }
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #02040A;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: block;
+    }
+    #bg { z-index: 1; }
+    #gl { z-index: 2; }
+    #hud { z-index: 3; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="bg" width="1920" height="1080"></canvas>
+    <canvas id="gl" width="1920" height="1080"></canvas>
+    <canvas id="hud" width="1920" height="1080"></canvas>
+  </div>
+
+  <video id="vidMoon" src="../assets/clips/real_moon.mp4" muted preload="metadata" playsinline style="display:none"></video>
+  <video id="vidDsn" src="../assets/clips/real_dsn_dish.mp4" muted preload="metadata" playsinline style="display:none"></video>
+
+  <script type="module">
+    import * as THREE from '../assets/lib/three.module.js';
+    import * as S from './shared.js';
+
+    const W = S.W;
+    const H = S.H;
+    const SHOT_START = 13.465;
+    const SHOT_DUR = 30.546;
+
+    const bgCanvas = document.getElementById('bg');
+    const bgCtx = bgCanvas.getContext('2d');
+    const glCanvas = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud');
+    const hudCtx = hudCanvas.getContext('2d');
+
+    const vidMoon = document.getElementById('vidMoon');
+    const vidDsn = document.getElementById('vidDsn');
+
+    let _initP = null;
+    let renderer, scene, camera;
+    let keyLight, fillLight, rimLight, sunPoint;
+    let starfield, starsDust;
+
+    // Scene 2 3D Actors
+    let raceGroup, spaceGrid, earthRace, moonRace, marsRace;
+    let raceLineBase, raceTrailBeam, photonHead, photonHalo, pulseRingA, pulseRingB;
+    let moonTargetRing, marsTargetRing;
+
+    let solarGroup, sunMesh, sunCorona, sunHaloSprite, earthSolar, marsSolar, jupiterSolar, saturnSolar;
+    let orbitEarth, orbitMars, orbitJup, orbitSat, orbitVoyagerArc;
+    let voyagerHero, voyagerBeacon;
+
+    let txGroup, txEarth, txVoyager, txTrackLine, txBeamOut, txBeamBack, txPulseOut, txPulseBack;
+    let txHaloOut, txHaloBack, txWaveRingEarth, txWaveRingVoy;
+
+    // -----------------------------------------------------------------------
+    // Deterministic Helpers
+    // -----------------------------------------------------------------------
+    function makeGlowTexture(innerRgba, midRgba, outerRgba) {
+      const cv = document.createElement('canvas');
+      cv.width = 128;
+      cv.height = 128;
+      const cx = cv.getContext('2d');
+      const g = cx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0.0, innerRgba);
+      g.addColorStop(0.35, midRgba);
+      g.addColorStop(1.0, outerRgba);
+      cx.fillStyle = g;
+      cx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeOrbitLoop(radius, colorHex, opacity = 0.32, segments = 144) {
+      const pts = [];
+      for (let i = 0; i < segments; i++) {
+        const a = (i / segments) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+      });
+      return new THREE.LineLoop(geo, mat);
+    }
+
+    function makeSpaceGrid(width, depth, divsX, divsZ, colorHex, opacity) {
+      const pts = [];
+      const hw = width * 0.5;
+      const hd = depth * 0.5;
+      for (let i = 0; i <= divsX; i++) {
+        const x = -hw + (i / divsX) * width;
+        pts.push(x, 0, -hd, x, 0, hd);
+      }
+      for (let j = 0; j <= divsZ; j++) {
+        const z = -hd + (j / divsZ) * depth;
+        pts.push(-hw, 0, z, hw, 0, z);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      return new THREE.LineSegments(
+        geo,
+        new THREE.LineBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity,
+          depthWrite: false,
+        })
+      );
+    }
+
+    function makeLine(p0, p1, colorHex, opacity = 0.5) {
+      const geo = new THREE.BufferGeometry().setFromPoints([p0, p1]);
+      return new THREE.Line(
+        geo,
+        new THREE.LineBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity,
+          depthWrite: false,
+        })
+      );
+    }
+
+    function createSunGroup() {
+      const grp = new THREE.Group();
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(2.1, 48, 36),
+        new THREE.MeshBasicMaterial({ color: 0xFFF2C6 })
+      );
+      grp.add(core);
+
+      const corona = new THREE.Mesh(
+        new THREE.SphereGeometry(2.48, 48, 36),
+        new THREE.ShaderMaterial({
+          uniforms: {
+            cInner: { value: new THREE.Color(0xFFAA33) },
+            cOuter: { value: new THREE.Color(0xFF4500) },
+          },
+          vertexShader: `
+            varying vec3 vNorm;
+            varying vec3 vView;
+            void main() {
+              vNorm = normalize(normalMatrix * normal);
+              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              vView = -mv.xyz;
+              gl_Position = projectionMatrix * mv;
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 cInner;
+            uniform vec3 cOuter;
+            varying vec3 vNorm;
+            varying vec3 vView;
+            void main() {
+              float d = clamp(dot(normalize(vNorm), normalize(vView)), 0.0, 1.0);
+              float rim = pow(1.0 - d, 2.2);
+              vec3 col = mix(cInner, cOuter, rim);
+              gl_FragColor = vec4(col, (0.35 + rim * 0.65) * 0.88);
+            }
+          `,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.FrontSide,
+        })
+      );
+      grp.add(corona);
+
+      const haloTex = makeGlowTexture(
+        'rgba(255, 240, 190, 0.95)',
+        'rgba(255, 148, 36, 0.45)',
+        'rgba(255, 70, 0, 0.0)'
+      );
+      const haloMat = new THREE.SpriteMaterial({
+        map: haloTex,
+        color: 0xFFBE55,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      sunHaloSprite = new THREE.Sprite(haloMat);
+      sunHaloSprite.scale.set(16.0, 16.0, 1.0);
+      grp.add(sunHaloSprite);
+
+      return grp;
+    }
+
+    function projectToScreen(worldVec, cam) {
+      const p = worldVec.clone().project(cam);
+      return {
+        x: (p.x * 0.5 + 0.5) * W,
+        y: (-p.y * 0.5 + 0.5) * H,
+        z: p.z,
+        visible: p.z >= -1 && p.z <= 1,
+      };
+    }
+
+    function waitVideoMetadata(vid) {
+      if (vid.readyState >= 1) return Promise.resolve();
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          vid.removeEventListener('loadedmetadata', finish);
+          vid.removeEventListener('canplay', finish);
+          vid.removeEventListener('error', finish);
+          resolve();
+        };
+        vid.addEventListener('loadedmetadata', finish, { once: true });
+        vid.addEventListener('canplay', finish, { once: true });
+        vid.addEventListener('error', finish, { once: true });
+        try { vid.load(); } catch (_) {}
+        setTimeout(finish, 1800);
+      });
+    }
+
+    async function seekVid(vid, targetT, maxClamp = 13.85, fallbackDur = 14.0) {
+      const dur = (Number.isFinite(vid.duration) && vid.duration > 0.25) ? vid.duration : fallbackDur;
+      const maxValid = Math.max(0, Math.min(maxClamp, dur - 0.12));
+      const clamped = S.clamp(targetT, 0, maxValid);
+      if (Math.abs(vid.currentTime - clamped) <= 0.012 && vid.readyState >= 2) {
+        return clamped;
+      }
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          vid.removeEventListener('seeked', finish);
+          vid.removeEventListener('error', finish);
+          resolve();
+        };
+        vid.addEventListener('seeked', finish, { once: true });
+        vid.addEventListener('error', finish, { once: true });
+        try {
+          vid.currentTime = clamped;
+        } catch (_) {
+          finish();
+        }
+        setTimeout(finish, 450);
+      });
+      return clamped;
+    }
+
+    // -----------------------------------------------------------------------
+    // Background Canvas Renderers
+    // -----------------------------------------------------------------------
+    function drawSpaceBackdrop(ctx, accentTint = 'rgba(24, 58, 118, 0.24)') {
+      const grad = ctx.createRadialGradient(W * 0.5, H * 0.45, 60, W * 0.5, H * 0.5, W * 0.72);
+      grad.addColorStop(0.0, '#071226');
+      grad.addColorStop(0.48, '#030815');
+      grad.addColorStop(1.0, '#010207');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      const neb = ctx.createRadialGradient(W * 0.28, H * 0.36, 20, W * 0.28, H * 0.36, W * 0.45);
+      neb.addColorStop(0.0, accentTint);
+      neb.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = neb;
+      ctx.fillRect(0, 0, W, H);
+
+      const warmNeb = ctx.createRadialGradient(W * 0.78, H * 0.62, 10, W * 0.78, H * 0.62, W * 0.42);
+      warmNeb.addColorStop(0.0, 'rgba(130, 62, 18, 0.14)');
+      warmNeb.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = warmNeb;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawClipCover(ctx, vid, zoom = 1.0, panX = 0, panY = 0, gradeColor = 'rgba(2, 6, 16, 0.30)') {
+      ctx.fillStyle = '#02040A';
+      ctx.fillRect(0, 0, W, H);
+
+      const vw = vid.videoWidth || 1920;
+      const vh = vid.videoHeight || 1080;
+      const scale = Math.max(W / vw, H / vh) * zoom;
+      const dw = vw * scale;
+      const dh = vh * scale;
+      const dx = (W - dw) * 0.5 + panX;
+      const dy = (H - dh) * 0.5 + panY;
+
+      if (vid.readyState >= 2) {
+        ctx.drawImage(vid, dx, dy, dw, dh);
+      }
+
+      // Low-key 4:1 contrast grade & telemetry tint wash
+      ctx.fillStyle = gradeColor;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // -----------------------------------------------------------------------
+    // HUD Drawing Primitives
+    // -----------------------------------------------------------------------
+    function drawWorldPointer(ctx, screenPt, label, subLabel, accent = '#38BDF8', alignDir = 1, alpha = 1.0) {
+      if (!screenPt || !screenPt.visible || alpha <= 0.02) return;
+      const px = S.clamp(screenPt.x, 120, W - 120);
+      const py = S.clamp(screenPt.y, 170, 820);
+      const dir = alignDir >= 0 ? 1 : -1;
+      const ex = px + dir * 56;
+      const ey = py - 48;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(px + dir * 6, py - 5);
+      ctx.lineTo(ex, ey);
+      ctx.lineTo(ex + dir * 130, ey);
+      ctx.stroke();
+
+      ctx.font = '800 18px Jost, sans-serif';
+      ctx.textAlign = dir > 0 ? 'left' : 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.shadowColor = 'rgba(0,0,0,0.92)';
+      ctx.shadowBlur = 10;
+      ctx.fillText(label, ex + dir * 8, ey - 5);
+
+      if (subLabel) {
+        ctx.font = '700 14px Jost, sans-serif';
+        ctx.fillStyle = accent;
+        ctx.textBaseline = 'top';
+        ctx.fillText(subLabel, ex + dir * 8, ey + 5);
+      }
+
+      ctx.restore();
+    }
+
+    function drawTelemetryCard(ctx, cx, cy, w, h, kicker, valueText, subText, accent, popScale = 1.0, glowAmt = 0.5) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(popScale, popScale);
+
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 24 * glowAmt;
+      ctx.fillStyle = 'rgba(5, 10, 22, 0.88)';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 14);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+
+      // Top accent strip
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.roundRect(-w * 0.5 + 18, -h * 0.5 + 10, w - 36, 3, 2);
+      ctx.fill();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      ctx.font = '800 16px Jost, sans-serif';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.82)';
+      ctx.fillText(kicker, 0, -h * 0.28);
+
+      ctx.font = '900 46px Jost, sans-serif';
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 18 * glowAmt;
+      ctx.fillStyle = accent;
+      ctx.fillText(valueText, 0, 4);
+      ctx.shadowColor = 'transparent';
+
+      ctx.font = '700 17px Jost, sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(subText, 0, h * 0.31);
+
+      ctx.restore();
+    }
+
+    function drawClockDial(ctx, cx, cy, r, hoursVal, maxHours, accent, activeGlow) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Outer ring
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Active arc
+      const frac = S.clamp(hoursVal / maxHours, 0, 1);
+      if (frac > 0.002) {
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 16 * activeGlow;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, -Math.PI * 0.5, -Math.PI * 0.5 + frac * Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowColor = 'transparent';
+      }
+
+      // 12 dial ticks
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 - Math.PI * 0.5;
+        const r0 = r - 11;
+        const r1 = r - 5;
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+        ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        ctx.stroke();
+      }
+
+      // Sweep hand
+      const handAng = -Math.PI * 0.5 + frac * Math.PI * 2;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(handAng) * (r - 14), Math.sin(handAng) * (r - 14));
+      ctx.stroke();
+
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawDualSignalLagClock(ctx, t, absT, alpha = 1.0) {
+      if (alpha <= 0.02) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // One-way reaches 24h around absT = 37.965s (t = 24.50s), round-trip completes 48h at absT = 41.444s (t = 27.98s)
+      const outProgress = S.clamp((t - 23.0) / 3.8, 0, 1);
+      const backProgress = S.clamp((t - 26.8) / 2.2, 0, 1);
+
+      const hOneWay = S.lerp(0, 24.0, S.easeOutCubic(S.clamp((t - 23.2) / 2.2, 0, 1)));
+      const hRoundTrip = S.lerp(24.0, 48.0, S.easeOutCubic(S.clamp((t - 26.4) / 2.0, 0, 1)));
+
+      const oneWayHit = S.smoothstep(24.3, 24.6, t) * (1.0 - S.smoothstep(25.7, 26.2, t));
+      const roundTripHit = S.smoothstep(27.8, 28.05, t) * (1.0 - S.smoothstep(29.2, 29.7, t));
+
+      const panelY = 790;
+      const cardW = 470;
+      const cardH = 148;
+      const leftX = 520;
+      const rightX = 1400;
+
+      // Center connector bridge between clocks
+      ctx.fillStyle = 'rgba(6, 11, 24, 0.84)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(780, panelY - 34, 360, 68, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '800 15px Jost, sans-serif';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.80)';
+      ctx.fillText('TOTAL COMMAND LATENCY', 960, panelY - 12);
+      ctx.font = '900 22px Jost, sans-serif';
+      ctx.fillStyle = '#FF9E2C';
+      ctx.fillText('EARTH  ⇄  VOYAGER 1', 960, panelY + 13);
+
+      // Left Card: 24 HOURS ONE-WAY
+      const pop1 = 1.0 + oneWayHit * 0.08;
+      ctx.save();
+      ctx.translate(leftX, panelY);
+      ctx.scale(pop1, pop1);
+      ctx.shadowColor = '#38BDF8';
+      ctx.shadowBlur = 16 + oneWayHit * 22;
+      ctx.fillStyle = 'rgba(5, 11, 24, 0.90)';
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(-cardW * 0.5, -cardH * 0.5, cardW, cardH, 16);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+
+      drawClockDial(ctx, -cardW * 0.5 + 72, 0, 44, hOneWay, 24, '#38BDF8', 0.6 + oneWayHit * 0.6);
+
+      ctx.textAlign = 'left';
+      ctx.font = '800 15px Jost, sans-serif';
+      ctx.fillStyle = '#93C5FD';
+      ctx.fillText('OUTBOUND UPLINK // DSN → VOYAGER', -cardW * 0.5 + 138, -36);
+
+      ctx.font = '900 40px Jost, sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      const disp24 = t >= 24.45 ? '24 HOURS' : `${hOneWay.toFixed(1)} HRS`;
+      ctx.fillText(disp24, -cardW * 0.5 + 138, 4);
+
+      ctx.font = '800 19px Jost, sans-serif';
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillText('ONE-WAY TRAVEL', -cardW * 0.5 + 138, 38);
+      ctx.restore();
+
+      // Right Card: 48 HOURS ROUND-TRIP
+      const pop2 = 1.0 + roundTripHit * 0.10;
+      const rightActive = t >= 26.2;
+      const rightAccent = rightActive ? '#FF9E2C' : '#64748B';
+      ctx.save();
+      ctx.translate(rightX, panelY);
+      ctx.scale(pop2, pop2);
+      ctx.shadowColor = rightAccent;
+      ctx.shadowBlur = rightActive ? (16 + roundTripHit * 24) : 4;
+      ctx.fillStyle = 'rgba(5, 11, 24, 0.90)';
+      ctx.strokeStyle = rightAccent;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(-cardW * 0.5, -cardH * 0.5, cardW, cardH, 16);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+
+      drawClockDial(ctx, -cardW * 0.5 + 72, 0, 44, t >= 26.2 ? hRoundTrip : 0, 48, rightAccent, 0.6 + roundTripHit * 0.7);
+
+      ctx.textAlign = 'left';
+      ctx.font = '800 15px Jost, sans-serif';
+      ctx.fillStyle = rightActive ? '#FCD34D' : '#94A3B8';
+      ctx.fillText('CONFIRMATION WAIT // ROUND-TRIP', -cardW * 0.5 + 138, -36);
+
+      ctx.font = '900 40px Jost, sans-serif';
+      ctx.fillStyle = rightActive ? '#FFFFFF' : 'rgba(255,255,255,0.45)';
+      const disp48 = t >= 27.95 ? '48 HOURS' : (rightActive ? `${hRoundTrip.toFixed(1)} HRS` : 'STANDBY');
+      ctx.fillText(disp48, -cardW * 0.5 + 138, 4);
+
+      ctx.font = '800 19px Jost, sans-serif';
+      ctx.fillStyle = rightAccent;
+      ctx.fillText('ROUND-TRIP WAIT', -cardW * 0.5 + 138, 38);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // -----------------------------------------------------------------------
+    // OpenFilm Lifecycle: init() and frame(t)
+    // -----------------------------------------------------------------------
+    window.film = {
+      ready: false,
+
+      async init() {
+        if (_initP) return _initP;
+        _initP = (async () => {
+          await S.loadBeats('../beats.json');
+          await Promise.all([
+            waitVideoMetadata(vidMoon),
+            waitVideoMetadata(vidDsn),
+          ]);
+
+          renderer = new THREE.WebGLRenderer({
+            canvas: glCanvas,
+            alpha: true,
+            antialias: true,
+            powerPreference: 'high-performance',
+          });
+          renderer.setSize(W, H, false);
+          renderer.setPixelRatio(1);
+          renderer.setClearColor(0x000000, 0);
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.15;
+
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(44, W / H, 0.1, 450);
+
+          // 4:1+ Warm Rim / Cool Fill Space Lighting
+          keyLight = new THREE.DirectionalLight(0xFFD7A8, 2.75);
+          keyLight.position.set(16, 12, 14);
+          scene.add(keyLight);
+
+          fillLight = new THREE.HemisphereLight(0x4DA6FF, 0x050814, 0.45);
+          scene.add(fillLight);
+
+          rimLight = new THREE.DirectionalLight(0x38BDF8, 1.35);
+          rimLight.position.set(-14, -6, -12);
+          scene.add(rimLight);
+
+          sunPoint = new THREE.PointLight(0xFFBE66, 0.0, 120, 1.2);
+          scene.add(sunPoint);
+
+          // Starfields
+          starfield = S.createStarfield(THREE, 2000, 75, 220);
+          starsDust = S.createStarfield(THREE, 700, 26, 75);
+          scene.add(starfield, starsDust);
+
+          // ---------------------------------------------------------------
+          // 1. Light-Speed Race Group (Beats 1 & 3: Earth->Moon & Earth->Mars)
+          // ---------------------------------------------------------------
+          raceGroup = new THREE.Group();
+          spaceGrid = makeSpaceGrid(56, 28, 28, 14, 0x1E4D7B, 0.34);
+          spaceGrid.position.set(0, -1.75, 0);
+          raceGroup.add(spaceGrid);
+
+          earthRace = S.createPlanet(THREE, 1.18, 'earth', 11);
+          moonRace = S.createPlanet(THREE, 0.38, 'moon', 23);
+          marsRace = S.createPlanet(THREE, 0.72, 'mars', 37);
+          raceGroup.add(earthRace, moonRace, marsRace);
+
+          raceLineBase = makeLine(
+            new THREE.Vector3(-6, 0, 0),
+            new THREE.Vector3(6, 0, 0),
+            0x38BDF8,
+            0.32
+          );
+          raceGroup.add(raceLineBase);
+
+          raceTrailBeam = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.036, 0.036, 1.0, 12),
+            new THREE.MeshBasicMaterial({
+              color: 0x38BDF8,
+              transparent: true,
+              opacity: 0.85,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          raceTrailBeam.rotation.z = Math.PI * 0.5;
+          raceGroup.add(raceTrailBeam);
+
+          photonHead = new THREE.Mesh(
+            new THREE.SphereGeometry(0.16, 20, 16),
+            new THREE.MeshBasicMaterial({ color: 0xFFFFFF })
+          );
+          const photonTex = makeGlowTexture(
+            'rgba(255,255,255,1.0)',
+            'rgba(56,189,248,0.85)',
+            'rgba(56,189,248,0.0)'
+          );
+          photonHalo = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: photonTex,
+              color: 0x7DD3FC,
+              transparent: true,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          photonHalo.scale.set(1.85, 1.85, 1.0);
+          photonHead.add(photonHalo);
+          raceGroup.add(photonHead);
+
+          pulseRingA = new THREE.Mesh(
+            new THREE.RingGeometry(0.28, 0.36, 48),
+            new THREE.MeshBasicMaterial({
+              color: 0x38BDF8,
+              transparent: true,
+              opacity: 0.7,
+              side: THREE.DoubleSide,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          pulseRingB = new THREE.Mesh(
+            new THREE.RingGeometry(0.28, 0.36, 48),
+            new THREE.MeshBasicMaterial({
+              color: 0xFBBF24,
+              transparent: true,
+              opacity: 0.7,
+              side: THREE.DoubleSide,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          raceGroup.add(pulseRingA, pulseRingB);
+
+          moonTargetRing = makeOrbitLoop(0.58, 0xFBBF24, 0.42, 64);
+          marsTargetRing = makeOrbitLoop(1.06, 0xFF7A3D, 0.42, 64);
+          raceGroup.add(moonTargetRing, marsTargetRing);
+          scene.add(raceGroup);
+
+          // ---------------------------------------------------------------
+          // 2. Solar-System Zoom-Out + Voyager 1 Group (Beat 4: 13.5..21.5s)
+          // ---------------------------------------------------------------
+          solarGroup = new THREE.Group();
+          sunMesh = createSunGroup();
+          solarGroup.add(sunMesh);
+
+          earthSolar = S.createPlanet(THREE, 0.56, 'earth', 11);
+          marsSolar = S.createPlanet(THREE, 0.40, 'mars', 37);
+          jupiterSolar = S.createPlanet(THREE, 1.15, 'jupiter', 53);
+          saturnSolar = S.createPlanet(THREE, 0.95, 'saturn', 71);
+          solarGroup.add(earthSolar, marsSolar, jupiterSolar, saturnSolar);
+
+          orbitEarth = makeOrbitLoop(6.2, 0x38BDF8, 0.48);
+          orbitMars = makeOrbitLoop(9.6, 0xFF7A3D, 0.35);
+          orbitJup = makeOrbitLoop(16.5, 0xF5B971, 0.28);
+          orbitSat = makeOrbitLoop(24.5, 0xFDE68A, 0.24);
+          orbitVoyagerArc = makeOrbitLoop(46.0, 0xFF9E2C, 0.38, 192);
+          solarGroup.add(orbitEarth, orbitMars, orbitJup, orbitSat, orbitVoyagerArc);
+
+          voyagerHero = S.createVoyagerMesh(THREE, 0.85);
+          voyagerHero.position.set(46.0, 2.2, 0);
+          voyagerHero.rotation.set(0.28, -0.72, 0.14);
+          solarGroup.add(voyagerHero);
+
+          voyagerBeacon = new THREE.Mesh(
+            new THREE.RingGeometry(2.6, 2.75, 64),
+            new THREE.MeshBasicMaterial({
+              color: 0xFF9E2C,
+              transparent: true,
+              opacity: 0.45,
+              side: THREE.DoubleSide,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          voyagerBeacon.position.copy(voyagerHero.position);
+          solarGroup.add(voyagerBeacon);
+          scene.add(solarGroup);
+
+          // ---------------------------------------------------------------
+          // 3. Earth <-> Voyager Transmission Simulation (Beat 6: 26.0..30.55s)
+          // ---------------------------------------------------------------
+          txGroup = new THREE.Group();
+          txEarth = S.createPlanet(THREE, 1.32, 'earth', 11);
+          txEarth.position.set(-7.6, 0.35, 0);
+          txGroup.add(txEarth);
+
+          txVoyager = S.createVoyagerMesh(THREE, 0.85);
+          txVoyager.position.set(7.4, 0.45, 0);
+          txVoyager.rotation.set(0.26, -1.25, 0.12);
+          txGroup.add(txVoyager);
+
+          txTrackLine = makeLine(
+            new THREE.Vector3(-6.1, 0.4, 0),
+            new THREE.Vector3(6.1, 0.4, 0),
+            0x475569,
+            0.55
+          );
+          txGroup.add(txTrackLine);
+
+          txBeamOut = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.04, 0.04, 1.0, 12),
+            new THREE.MeshBasicMaterial({
+              color: 0x38BDF8,
+              transparent: true,
+              opacity: 0.9,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          txBeamOut.rotation.z = Math.PI * 0.5;
+          txGroup.add(txBeamOut);
+
+          txBeamBack = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.04, 0.04, 1.0, 12),
+            new THREE.MeshBasicMaterial({
+              color: 0xFF9E2C,
+              transparent: true,
+              opacity: 0.9,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          txBeamBack.rotation.z = Math.PI * 0.5;
+          txGroup.add(txBeamBack);
+
+          txPulseOut = new THREE.Mesh(
+            new THREE.SphereGeometry(0.18, 20, 16),
+            new THREE.MeshBasicMaterial({ color: 0xE0F2FE })
+          );
+          txHaloOut = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: photonTex,
+              color: 0x38BDF8,
+              transparent: true,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          txHaloOut.scale.set(2.1, 2.1, 1.0);
+          txPulseOut.add(txHaloOut);
+          txGroup.add(txPulseOut);
+
+          const amberTex = makeGlowTexture(
+            'rgba(255,255,255,1.0)',
+            'rgba(255,158,44,0.88)',
+            'rgba(255,158,44,0.0)'
+          );
+          txPulseBack = new THREE.Mesh(
+            new THREE.SphereGeometry(0.18, 20, 16),
+            new THREE.MeshBasicMaterial({ color: 0xFEF3C7 })
+          );
+          txHaloBack = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: amberTex,
+              color: 0xFF9E2C,
+              transparent: true,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          txHaloBack.scale.set(2.1, 2.1, 1.0);
+          txPulseBack.add(txHaloBack);
+          txGroup.add(txPulseBack);
+
+          txWaveRingEarth = new THREE.Mesh(
+            new THREE.RingGeometry(0.32, 0.40, 48),
+            new THREE.MeshBasicMaterial({
+              color: 0x38BDF8,
+              transparent: true,
+              opacity: 0.8,
+              side: THREE.DoubleSide,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          txWaveRingEarth.rotation.y = Math.PI * 0.5;
+          txWaveRingVoy = new THREE.Mesh(
+            new THREE.RingGeometry(0.32, 0.40, 48),
+            new THREE.MeshBasicMaterial({
+              color: 0xFF9E2C,
+              transparent: true,
+              opacity: 0.8,
+              side: THREE.DoubleSide,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          txWaveRingVoy.rotation.y = Math.PI * 0.5;
+          txGroup.add(txWaveRingEarth, txWaveRingVoy);
+          scene.add(txGroup);
+
+          this.ready = true;
+        })();
+        return _initP;
+      },
+
+      async frame(tRaw) {
+        await this.init();
+
+        const t = S.clamp(tRaw, 0, SHOT_DUR);
+        const absT = SHOT_START + t;
+        const speech = S.getSpeechLevel(absT, S.BEATS);
+
+        // Reset visibility per frame for 100% deterministic seeking
+        raceGroup.visible = false;
+        solarGroup.visible = false;
+        txGroup.visible = false;
+        sunPoint.intensity = 0;
+
+        starfield.rotation.y = t * 0.012;
+        starsDust.rotation.y = -t * 0.018;
+
+        let callout = null;
+        let customDraw = null;
+        let hudAccent = '#38BDF8';
+
+        // =================================================================
+        // ACT A (0.0 -> 3.5s): 3D Light-Speed Race Earth -> Moon (1.3s)
+        // =================================================================
+        if (t < 3.5) {
+          const u = S.clamp(t / 3.5);
+          drawSpaceBackdrop(bgCtx, 'rgba(38, 128, 224, 0.22)');
+          raceGroup.visible = true;
+          moonRace.visible = true;
+          marsRace.visible = false;
+          moonTargetRing.visible = true;
+          marsTargetRing.visible = false;
+
+          earthRace.position.set(-5.4, 0.1, 0);
+          moonRace.position.set(5.4, 0.1, 0);
+          moonTargetRing.position.copy(moonRace.position);
+          moonTargetRing.rotation.x = Math.PI * 0.42;
+
+          earthRace.rotation.y = t * 0.25 + 0.6;
+          if (earthRace.userData.clouds) earthRace.userData.clouds.rotation.y = t * 0.30;
+          moonRace.rotation.y = t * 0.12 - 0.5;
+
+          // Update baseline endpoints from Earth edge to Moon edge
+          const p0 = new THREE.Vector3(-4.1, 0.1, 0);
+          const p1 = new THREE.Vector3(4.95, 0.1, 0);
+          raceLineBase.geometry.setFromPoints([p0, p1]);
+
+          // Photon packet travels Earth -> Moon over t = 0.35..2.55s (representing 1.3s!)
+          const travelU = S.easeInOutCubic(S.clamp((t - 0.35) / 2.20));
+          const px = S.lerp(p0.x, p1.x, travelU);
+          photonHead.position.set(px, 0.1, 0);
+          const trailLen = Math.max(0.05, px - p0.x);
+          raceTrailBeam.scale.set(1, trailLen, 1);
+          raceTrailBeam.position.set(p0.x + trailLen * 0.5, 0.1, 0);
+          raceTrailBeam.material.color.setHex(0x38BDF8);
+
+          // Arrival burst ring at Moon
+          const hitU = S.clamp((t - 2.45) / 0.85);
+          pulseRingA.visible = travelU > 0.02;
+          pulseRingA.position.set(px, 0.1, 0);
+          pulseRingA.rotation.y = Math.PI * 0.5;
+          const rScale = 1.0 + Math.sin(t * 9.0) * 0.18;
+          pulseRingA.scale.setScalar(rScale);
+
+          pulseRingB.visible = hitU > 0.01;
+          pulseRingB.position.copy(moonRace.position);
+          pulseRingB.scale.setScalar(1.0 + hitU * 4.2);
+          pulseRingB.material.opacity = (1.0 - hitU) * 0.85;
+
+          // Smooth orbital dolly
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(S.lerp(-1.2, 0.8, u), S.lerp(2.4, 1.5, u), S.lerp(13.6, 12.2, u));
+          camera.lookAt(S.lerp(-0.4, 0.8, u), 0.05, 0);
+          camera.updateMatrixWorld(true);
+
+          const eScr = projectToScreen(earthRace.position, camera);
+          const mScr = projectToScreen(moonRace.position, camera);
+
+          hudAccent = '#38BDF8';
+          callout = {
+            kicker: 'SPEED OF LIGHT TEST // 01',
+            title: 'EARTH → MOON',
+            sub: '384,400 KILOMETERS AT 300,000 KM/S',
+            numberTag: '1.3 SECONDS',
+            align: 'left',
+            x: 92,
+            y: 122,
+            size: 58,
+            accent: hudAccent,
+            alpha: S.smoothstep(0.0, 0.25, t),
+          };
+
+          customDraw = (ctx) => {
+            drawWorldPointer(ctx, eScr, 'EARTH', 'TRANSMITTER', '#38BDF8', -1, 0.95);
+            drawWorldPointer(ctx, mScr, 'THE MOON', '384,400 KM', '#FBBF24', 1, 0.95);
+
+            // Light-speed digital race gauge at y=812
+            const barW = 760;
+            const bx = W * 0.5 - barW * 0.5;
+            const by = 815;
+            ctx.save();
+            ctx.fillStyle = 'rgba(5, 11, 24, 0.88)';
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(bx - 30, by - 46, barW + 60, 88, 14);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.24)';
+            ctx.beginPath();
+            ctx.roundRect(bx, by + 10, barW, 10, 5);
+            ctx.fill();
+
+            const fillW = Math.max(8, barW * travelU);
+            ctx.fillStyle = '#38BDF8';
+            ctx.shadowColor = '#38BDF8';
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            ctx.roundRect(bx, by + 10, fillW, 10, 5);
+            ctx.fill();
+            ctx.shadowColor = 'transparent';
+
+            ctx.font = '800 16px Jost, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#93C5FD';
+            ctx.fillText('RADIO BEAM TRANSIT', bx, by - 14);
+
+            ctx.textAlign = 'right';
+            ctx.font = '900 28px Jost, sans-serif';
+            ctx.fillStyle = travelU >= 0.99 ? '#FBBF24' : '#FFFFFF';
+            const secVal = (travelU * 1.3).toFixed(2);
+            ctx.fillText(travelU >= 0.99 ? '1.30 SEC // ARRIVED' : `${secVal} SEC`, bx + barW, by - 10);
+            ctx.restore();
+
+            // Flash transition into real lunar clip at 3.25..3.50s
+            const flashOut = S.smoothstep(3.22, 3.50, t);
+            if (flashOut > 0.01) {
+              ctx.fillStyle = `rgba(224, 242, 254, ${flashOut * 0.85})`;
+              ctx.fillRect(0, 0, W, H);
+            }
+          };
+
+        // =================================================================
+        // ACT B (3.5 -> 6.6s): Real Lunar Surface (real_moon.mp4)
+        // =================================================================
+        } else if (t < 6.6) {
+          const localT = t - 3.5;
+          const u = S.clamp(localT / 3.1);
+          await seekVid(vidMoon, 1.2 + localT * 1.05, 13.8, 14.0);
+          drawClipCover(
+            bgCtx,
+            vidMoon,
+            S.lerp(1.02, 1.10, u),
+            S.lerp(-12, 14, u),
+            S.lerp(6, -8, u),
+            'rgba(4, 9, 22, 0.28)'
+          );
+
+          // Render empty transparent #gl so no stale 3D remains
+          hudAccent = '#FBBF24';
+          callout = {
+            kicker: 'LUNAR SURFACE // REAL FOOTAGE',
+            title: '1.3 SECONDS AWAY',
+            sub: '384,400 KM — NEARLY INSTANTANEOUS',
+            numberTag: '300,000 KM/S',
+            align: 'right',
+            x: 1828,
+            y: 122,
+            size: 56,
+            accent: hudAccent,
+            alpha: S.smoothstep(0.0, 0.28, localT),
+          };
+
+          customDraw = (ctx) => {
+            // Optical target reticle tracking lunar terrain
+            const rx = 960 + Math.sin(localT * 1.4) * 48;
+            const ry = 510 + Math.cos(localT * 1.1) * 24;
+            const rad = 115 + Math.sin(localT * 6.0) * 4;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.82)';
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.setLineDash([8, 10]);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+            ctx.beginPath();
+            ctx.arc(rx, ry, rad * 0.62, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            for (let i = 0; i < 4; i++) {
+              const a = (i * Math.PI) / 2;
+              ctx.beginPath();
+              ctx.moveTo(rx + Math.cos(a) * (rad - 18), ry + Math.sin(a) * (rad - 18));
+              ctx.lineTo(rx + Math.cos(a) * (rad + 22), ry + Math.sin(a) * (rad + 22));
+              ctx.stroke();
+            }
+
+            ctx.font = '800 18px Jost, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#FBBF24';
+            ctx.fillText('LASER RANGING LOCK // 1.30s', rx, ry + rad + 34);
+
+            // Flash settle on entry
+            const flashIn = 1.0 - S.smoothstep(0.0, 0.32, localT);
+            if (flashIn > 0.01) {
+              ctx.fillStyle = `rgba(224, 242, 254, ${flashIn * 0.82})`;
+              ctx.fillRect(0, 0, W, H);
+            }
+            ctx.restore();
+          };
+
+        // =================================================================
+        // ACT C (6.6 -> 13.5s): 3D Light Pulse Racing Earth -> Mars Grid
+        // =================================================================
+        } else if (t < 13.5) {
+          const localT = t - 6.6; // 0..6.9s
+          const u = S.clamp(localT / 6.9);
+          drawSpaceBackdrop(bgCtx, 'rgba(180, 72, 24, 0.20)');
+          raceGroup.visible = true;
+          moonRace.visible = false;
+          marsRace.visible = true;
+          moonTargetRing.visible = false;
+          marsTargetRing.visible = true;
+
+          // Huge separation on space grid so light feels agonizingly slow
+          earthRace.position.set(-14.5, 0.2, 0);
+          marsRace.position.set(16.5, 0.2, 0);
+          marsTargetRing.position.copy(marsRace.position);
+          marsTargetRing.rotation.x = Math.PI * 0.42;
+
+          earthRace.rotation.y = t * 0.25;
+          if (earthRace.userData.clouds) earthRace.userData.clouds.rotation.y = t * 0.30;
+          marsRace.rotation.y = t * 0.22;
+
+          const p0 = new THREE.Vector3(-13.1, 0.2, 0);
+          const p1 = new THREE.Vector3(15.6, 0.2, 0);
+          raceLineBase.geometry.setFromPoints([p0, p1]);
+
+          // Light pulse crawls across the grid (only ~72% across by 13.5s to stress slowness!)
+          const crawlU = S.lerp(0.03, 0.78, S.clamp(localT / 6.9));
+          const px = S.lerp(p0.x, p1.x, crawlU);
+          photonHead.position.set(px, 0.2, 0);
+          const trailLen = Math.max(0.1, px - p0.x);
+          raceTrailBeam.scale.set(1, trailLen, 1);
+          raceTrailBeam.position.set(p0.x + trailLen * 0.5, 0.2, 0);
+          raceTrailBeam.material.color.setHex(0xFF7A3D);
+
+          pulseRingA.visible = true;
+          pulseRingA.position.set(px, 0.2, 0);
+          pulseRingA.rotation.y = Math.PI * 0.5;
+          pulseRingA.scale.setScalar(1.2 + Math.sin(t * 7.0) * 0.2);
+          pulseRingB.visible = false;
+
+          // Sub-cut / framing shift at t = 10.1s (localT = 3.5s) to keep cuts every 3-4s!
+          if (localT < 3.5) {
+            const cU = S.clamp(localT / 3.5);
+            camera.fov = 44;
+            camera.updateProjectionMatrix();
+            camera.position.set(S.lerp(-3.5, 1.5, cU), S.lerp(6.8, 5.4, cU), S.lerp(24.5, 22.8, cU));
+            camera.lookAt(S.lerp(-1.5, 2.0, cU), -0.3, 0);
+          } else {
+            const cU = S.clamp((localT - 3.5) / 3.4);
+            camera.fov = 38;
+            camera.updateProjectionMatrix();
+            // Chase camera gliding alongside the crawling light pulse
+            camera.position.set(S.lerp(px - 4.2, px - 2.2, cU), S.lerp(3.2, 2.1, cU), S.lerp(13.5, 11.5, cU));
+            camera.lookAt(px + 2.8, 0.0, 0);
+          }
+          camera.updateMatrixWorld(true);
+
+          const eScr = projectToScreen(earthRace.position, camera);
+          const mrScr = projectToScreen(marsRace.position, camera);
+          const phScr = projectToScreen(photonHead.position, camera);
+
+          hudAccent = '#FF7A3D';
+          callout = {
+            kicker: 'COSMIC CRAWL // 225 MILLION KM',
+            title: 'EARTH → MARS',
+            sub: 'LIGHT TAKES SEVERAL MINUTES TO CROSS',
+            numberTag: '300,000 KM/S',
+            align: 'left',
+            x: 92,
+            y: 122,
+            size: 56,
+            accent: hudAccent,
+            alpha: S.smoothstep(0.0, 0.22, localT),
+          };
+
+          customDraw = (ctx) => {
+            if (eScr.visible && eScr.x > 40) {
+              drawWorldPointer(ctx, eScr, 'EARTH', '0.0 MIN', '#38BDF8', 1, 0.92);
+            }
+            if (mrScr.visible && mrScr.x < W - 40) {
+              drawWorldPointer(ctx, mrScr, 'MARS', '~12.5 MIN WAIT', '#FF7A3D', -1, 0.92);
+            }
+            drawWorldPointer(ctx, phScr, 'PHOTON WAVEFRONT', '300,000 KM/S', '#FFFFFF', 1, 0.90);
+
+            // Distance & elapsed transit bar at y = 815
+            const barW = 820;
+            const bx = W * 0.5 - barW * 0.5;
+            const by = 815;
+            const mins = (crawlU * 12.5).toFixed(1);
+            const mkm = Math.round(crawlU * 225);
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(5, 11, 24, 0.88)';
+            ctx.strokeStyle = 'rgba(255, 122, 61, 0.48)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(bx - 30, by - 46, barW + 60, 88, 14);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.24)';
+            ctx.beginPath();
+            ctx.roundRect(bx, by + 10, barW, 10, 5);
+            ctx.fill();
+
+            ctx.fillStyle = '#FF7A3D';
+            ctx.shadowColor = '#FF7A3D';
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            ctx.roundRect(bx, by + 10, barW * crawlU, 10, 5);
+            ctx.fill();
+            ctx.shadowColor = 'transparent';
+
+            ctx.font = '800 16px Jost, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#FDBA74';
+            ctx.fillText(`INTERPLANETARY LIGHT TRANSIT // ${mkm}M KM`, bx, by - 14);
+
+            ctx.textAlign = 'right';
+            ctx.font = '900 28px Jost, sans-serif';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(`${mins} MIN ELAPSED`, bx + barW, by - 10);
+            ctx.restore();
+          };
+
+        // =================================================================
+        // ACT D (13.5 -> 21.5s): Deep Solar-System Zoom-Out to 3D Voyager 1
+        // Syncs crisp number badges on 25.9B KM (absT 27.918s -> t 14.453s)
+        // and 173 AU (absT 30.878s -> t 17.413s)!
+        // =================================================================
+        } else if (t < 21.5) {
+          const localT = t - 13.5; // 0..8.0s
+          drawSpaceBackdrop(bgCtx, 'rgba(32, 82, 160, 0.22)');
+          solarGroup.visible = true;
+          sunPoint.intensity = 2.6;
+          sunPoint.position.set(0, 0, 0);
+
+          // Subtle deterministic orbital positions
+          earthSolar.position.set(6.2 * Math.cos(0.42), 0, 6.2 * Math.sin(0.42));
+          marsSolar.position.set(9.6 * Math.cos(1.15), 0, 9.6 * Math.sin(1.15));
+          jupiterSolar.position.set(16.5 * Math.cos(-0.62), 0, 16.5 * Math.sin(-0.62));
+          saturnSolar.position.set(24.5 * Math.cos(0.28), 0, 24.5 * Math.sin(0.28));
+
+          earthSolar.rotation.y = t * 0.35;
+          marsSolar.rotation.y = t * 0.28;
+          jupiterSolar.rotation.y = t * 0.22;
+          saturnSolar.rotation.y = t * 0.18;
+
+          voyagerHero.position.set(46.0, 2.2, 0);
+          voyagerHero.rotation.set(0.26, -0.82 + (localT * 0.08), 0.14);
+          voyagerBeacon.position.copy(voyagerHero.position);
+          voyagerBeacon.lookAt(camera.position);
+
+          // Camera cut at localT = 3.8s (t = 17.3s) for crisp 3.8s/4.2s rhythm
+          if (localT < 3.8) {
+            const zU = S.easeInOutCubic(localT / 3.8);
+            camera.fov = S.lerp(42, 46, zU);
+            camera.updateProjectionMatrix();
+            camera.position.set(
+              S.lerp(4.0, 34.0, zU),
+              S.lerp(5.5, 16.5, zU),
+              S.lerp(13.5, 36.0, zU)
+            );
+            camera.lookAt(S.lerp(2.0, 28.0, zU), S.lerp(0.0, 1.4, zU), 0);
+          } else {
+            // Hero orbital glide framing 3D Voyager 1 with distant Sun & 1 AU ring behind
+            const hU = S.clamp((localT - 3.8) / 4.2);
+            camera.fov = 38;
+            camera.updateProjectionMatrix();
+            camera.position.set(
+              S.lerp(49.5, 44.2, hU),
+              S.lerp(4.8, 3.6, hU),
+              S.lerp(9.6, 8.2, hU)
+            );
+            camera.lookAt(
+              S.lerp(43.8, 44.8, hU),
+              S.lerp(2.0, 2.1, hU),
+              0
+            );
+          }
+          camera.updateMatrixWorld(true);
+
+          const sunScr = projectToScreen(sunMesh.position, camera);
+          const eScr = projectToScreen(earthSolar.position, camera);
+          const voyScr = projectToScreen(voyagerHero.position, camera);
+
+          const isCue25B = absT >= 27.918; // t >= 14.453s
+          const isCue173 = absT >= 30.878; // t >= 17.413s
+
+          hudAccent = isCue173 ? '#38BDF8' : '#FF9E2C';
+          callout = {
+            kicker: isCue173 ? 'INTERSTELLAR SCALE // VOYAGER 1' : 'DEEP SOLAR SYSTEM ZOOM-OUT',
+            title: isCue173 ? '173 TIMES FARTHER' : 'VOYAGER 1 DISTANCE',
+            sub: isCue173 ? 'THAN EARTH IS FROM THE SUN (1 AU)' : 'OUTSIDE THE ENTIRE PLANETARY PLANE',
+            align: 'left',
+            x: 92,
+            y: 122,
+            size: 56,
+            accent: hudAccent,
+            alpha: S.smoothstep(0.0, 0.25, localT),
+          };
+
+          customDraw = (ctx) => {
+            if (sunScr.visible && sunScr.x > 60 && sunScr.x < W - 60) {
+              drawWorldPointer(ctx, sunScr, 'THE SUN', '0 AU ORIGIN', '#FBBF24', -1, 0.88);
+            }
+            if (eScr.visible && eScr.x > 60 && eScr.x < W - 60 && localT < 4.5) {
+              drawWorldPointer(ctx, eScr, 'EARTH', '1 AU (150M KM)', '#38BDF8', 1, 0.90);
+            }
+            if (voyScr.visible) {
+              drawWorldPointer(ctx, voyScr, 'VOYAGER 1', '1 LIGHT-DAY FRONTIER', '#FF9E2C', -1, 0.95);
+            }
+
+            // Synced Number Badge 1: 25.9B KM (absT = 27.918s -> t = 14.453s)
+            if (isCue25B) {
+              const p1 = S.clamp((absT - 27.918) / 0.35);
+              const pop1 = 1.0 + Math.sin(p1 * Math.PI) * 0.14;
+              const fade1 = S.smoothstep(27.918, 28.08, absT);
+              const slideOut = isCue173 ? 0.86 : 1.0;
+              ctx.save();
+              ctx.globalAlpha = fade1 * slideOut;
+              drawTelemetryCard(
+                ctx,
+                1560,
+                isCue173 ? 190 : 250,
+                420,
+                148,
+                'CURRENT TELEMETRY RANGE',
+                '25.9B KM',
+                '25,900,000,000 KILOMETERS',
+                '#FF9E2C',
+                pop1,
+                absT <= 30.1 ? 0.95 : 0.45
+              );
+              ctx.restore();
+            }
+
+            // Synced Number Badge 2: 173 AU (absT = 30.878s -> t = 17.413s)
+            if (isCue173) {
+              const p2 = S.clamp((absT - 30.878) / 0.35);
+              const pop2 = 1.0 + Math.sin(p2 * Math.PI) * 0.16;
+              const fade2 = S.smoothstep(30.878, 31.02, absT);
+              ctx.save();
+              ctx.globalAlpha = fade2;
+              drawTelemetryCard(
+                ctx,
+                1560,
+                365,
+                420,
+                148,
+                'ASTRONOMICAL UNITS (1 AU = SUN–EARTH)',
+                '173 AU',
+                '173× EARTH–SUN DISTANCE',
+                '#38BDF8',
+                pop2,
+                0.95
+              );
+              ctx.restore();
+            }
+
+            // Scale comparison bar cleanly at y = 815
+            const barW = 920;
+            const bx = W * 0.5 - barW * 0.5;
+            const by = 815;
+            const prog = S.easeOutCubic(S.clamp(localT / 4.2));
+            ctx.save();
+            ctx.fillStyle = 'rgba(5, 11, 24, 0.88)';
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(bx - 30, by - 46, barW + 60, 88, 14);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(bx, by + 12);
+            ctx.lineTo(bx + barW, by + 12);
+            ctx.stroke();
+
+            const marks = [
+              { frac: 0.0, label: 'SUN', col: '#FBBF24' },
+              { frac: 0.04, label: '1 AU', col: '#38BDF8' },
+              { frac: 0.14, label: '5.2 AU', col: '#F5B971' },
+              { frac: 0.26, label: '9.5 AU', col: '#FDE68A' },
+              { frac: 1.0, label: '173 AU VOYAGER 1', col: '#FF9E2C' },
+            ];
+            for (const m of marks) {
+              const mx = bx + barW * m.frac;
+              ctx.fillStyle = m.col;
+              ctx.beginPath();
+              ctx.arc(mx, by + 12, 5.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.font = '800 14px Jost, sans-serif';
+              ctx.textAlign = m.frac > 0.8 ? 'right' : 'center';
+              ctx.fillText(m.label, mx, by - 12);
+            }
+
+            ctx.fillStyle = '#FF9E2C';
+            ctx.shadowColor = '#FF9E2C';
+            ctx.shadowBlur = 12;
+            ctx.fillRect(bx, by + 9, barW * prog, 6);
+            ctx.shadowColor = 'transparent';
+            ctx.restore();
+          };
+
+        // =================================================================
+        // ACT E (21.5 -> 26.0s): Real NASA Tracking Radar (real_dsn_dish.mp4)
+        // Strict clamp: [0, Math.min(4.2, (v.duration||4.5)-0.12)]
+        // =================================================================
+        } else if (t < 26.0) {
+          const localT = t - 21.5; // 0..4.5s
+          const u = S.clamp(localT / 4.5);
+          const targetClipT = u * 4.15;
+          await seekVid(vidDsn, targetClipT, 4.2, 4.5);
+
+          drawClipCover(
+            bgCtx,
+            vidDsn,
+            S.lerp(1.00, 1.08, u),
+            S.lerp(10, -10, u),
+            S.lerp(6, -6, u),
+            'rgba(3, 8, 20, 0.34)'
+          );
+
+          hudAccent = '#38BDF8';
+          callout = {
+            kicker: 'NASA COMMAND UPLINK // GOLDSTONE',
+            title: 'DEEP SPACE NETWORK',
+            sub: '70-METER PARABOLIC TRANSMITTER',
+            numberTag: '20 KW X-BAND BEAM',
+            align: 'left',
+            x: 92,
+            y: 122,
+            size: 58,
+            accent: hudAccent,
+            alpha: S.smoothstep(0.0, 0.25, localT),
+          };
+
+          customDraw = (ctx) => {
+            // Glowing pulsing telemetry reticle locked on the radar dish
+            const rx = 960;
+            const ry = 485;
+            const pulse = 0.5 + 0.5 * Math.sin(localT * 7.5);
+            const rBase = 135;
+
+            ctx.save();
+            // Expanding RF uplink waves
+            for (let k = 0; k < 3; k++) {
+              const wU = (localT * 0.9 + k * 0.33) % 1.0;
+              ctx.strokeStyle = `rgba(56, 189, 248, ${(1.0 - wU) * 0.65})`;
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.arc(rx, ry, rBase * (0.65 + wU * 1.45), 0, Math.PI * 2);
+              ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#38BDF8';
+            ctx.lineWidth = 2.2;
+            ctx.shadowColor = '#38BDF8';
+            ctx.shadowBlur = 14 + pulse * 10;
+            ctx.beginPath();
+            ctx.arc(rx, ry, rBase, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.shadowColor = 'transparent';
+
+            // Rotating azimuth arc segments
+            const rot = localT * 0.85;
+            ctx.strokeStyle = '#FF9E2C';
+            ctx.lineWidth = 3.2;
+            for (let q = 0; q < 4; q++) {
+              const a0 = rot + q * (Math.PI * 0.5);
+              ctx.beginPath();
+              ctx.arc(rx, ry, rBase + 16, a0, a0 + 0.42);
+              ctx.stroke();
+            }
+
+            // Corner crosshair brackets
+            const br = rBase + 34;
+            const bl = 26;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 2.0;
+            for (const sx of [-1, 1]) {
+              for (const sy of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(rx + sx * br, ry + sy * (br - bl));
+                ctx.lineTo(rx + sx * br, ry + sy * br);
+                ctx.lineTo(rx + sx * (br - bl), ry + sy * br);
+                ctx.stroke();
+              }
+            }
+
+            ctx.font = '800 18px Jost, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#38BDF8';
+            ctx.fillText('TARGET LOCK: VOYAGER 1 // AZ 214.8° EL 41.2°', rx, ry + rBase + 56);
+
+            // Synced 24 HOURS ONE-WAY trigger as narration hits absT = 37.965s (t = 24.50s)
+            if (absT >= 37.965) {
+              const p24 = S.clamp((absT - 37.965) / 0.35);
+              const pop24 = 1.0 + Math.sin(p24 * Math.PI) * 0.14;
+              drawTelemetryCard(
+                ctx,
+                1560,
+                235,
+                420,
+                148,
+                'OUTBOUND LIGHT-SPEED TRANSIT',
+                '24 HOURS',
+                'ONE-WAY COMMAND ARRIVAL',
+                '#38BDF8',
+                pop24,
+                0.95
+              );
+            }
+            ctx.restore();
+          };
+
+        // =================================================================
+        // ACT F (26.0 -> 30.55s): 3D Earth <-> Voyager Transmission Simulation
+        // + Dual Signal Lag Clock (24 HOURS ONE-WAY & 48 HOURS ROUND-TRIP)
+        // =================================================================
+        } else {
+          const localT = t - 26.0; // 0..4.55s
+          const u = S.clamp(localT / 4.55);
+          drawSpaceBackdrop(bgCtx, 'rgba(30, 88, 168, 0.24)');
+
+          txGroup.visible = true;
+          txEarth.rotation.y = t * 0.28 + 0.5;
+          if (txEarth.userData.clouds) txEarth.userData.clouds.rotation.y = t * 0.34;
+          txVoyager.rotation.set(0.24, -1.25 + localT * 0.09, 0.12);
+
+          // Outbound cyan wave (0..0.42 of Act F), Return amber wave (0.42..0.95 of Act F)
+          const outU = S.clamp(u / 0.44);
+          const backU = S.clamp((u - 0.44) / 0.48);
+
+          const xStart = -6.15;
+          const xEnd = 6.15;
+
+          const outX = S.lerp(xStart, xEnd, outU);
+          txPulseOut.visible = u < 0.52;
+          txPulseOut.position.set(outX, 0.42, 0);
+          const outLen = Math.max(0.05, outX - xStart);
+          txBeamOut.scale.set(1, outLen, 1);
+          txBeamOut.position.set(xStart + outLen * 0.5, 0.42, 0);
+          txBeamOut.material.opacity = u < 0.52 ? 0.85 : 0.25;
+
+          txWaveRingEarth.position.set(-6.1, 0.42, 0);
+          const ewU = (localT * 0.8) % 1.0;
+          txWaveRingEarth.scale.setScalar(1.0 + ewU * 2.4);
+          txWaveRingEarth.material.opacity = (1.0 - ewU) * 0.72;
+
+          txPulseBack.visible = u >= 0.44;
+          const backX = S.lerp(xEnd, xStart, backU);
+          txPulseBack.position.set(backX, 0.22, 0);
+          const backLen = Math.max(0.05, xEnd - backX);
+          txBeamBack.visible = u >= 0.44;
+          txBeamBack.scale.set(1, backLen, 1);
+          txBeamBack.position.set(xEnd - backLen * 0.5, 0.22, 0);
+
+          txWaveRingVoy.visible = u >= 0.42;
+          txWaveRingVoy.position.set(6.1, 0.22, 0);
+          const vwU = ((localT - 1.9) * 0.85 + 10) % 1.0;
+          txWaveRingVoy.scale.setScalar(1.0 + vwU * 2.4);
+          txWaveRingVoy.material.opacity = (1.0 - vwU) * 0.78;
+
+          // Subtle dramatic push-in framing leaving clean room for dual clock at y=790
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(S.lerp(-0.5, 0.3, u), S.lerp(1.4, 0.8, u), S.lerp(15.8, 14.4, u));
+          camera.lookAt(0, -0.55, 0);
+          camera.updateMatrixWorld(true);
+
+          const eScr = projectToScreen(txEarth.position, camera);
+          const vScr = projectToScreen(txVoyager.position, camera);
+
+          hudAccent = absT >= 41.444 ? '#FF9E2C' : '#38BDF8';
+          callout = {
+            kicker: 'TWO-WAY LIGHT-SPEED LAG',
+            title: absT >= 41.444 ? '48 HOURS ROUND-TRIP' : '24 HOURS ONE-WAY',
+            sub: 'EVERY SINGLE COMMAND REQUIRES TWO FULL DAYS',
+            align: 'left',
+            x: 92,
+            y: 122,
+            size: 56,
+            accent: hudAccent,
+            alpha: 1.0,
+          };
+
+          customDraw = (ctx) => {
+            drawWorldPointer(ctx, eScr, 'EARTH // DSN', 'COMMAND ORIGIN', '#38BDF8', 1, 0.95);
+            drawWorldPointer(ctx, vScr, 'VOYAGER 1', '25.9B KM // 173 AU', '#FF9E2C', -1, 0.95);
+            drawDualSignalLagClock(ctx, t, absT, S.smoothstep(0.0, 0.22, localT));
+          };
+        }
+
+        // Render 3D layer & HUD
+        renderer.render(scene, camera);
+
+        S.drawHUD(hudCtx, absT, S.BEATS, callout, {
+          accent: hudAccent,
+          capY: 965,
+          speech,
+          customDraw,
+        });
+      },
+    };
+
+    window.film.init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #2D264A; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createGuard3D, createWineCellar3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 48.715;
+    const { clamp, lerp, easeInOut, easeOutCubic, easeOutBack, drawPillBadge, drawBinaryBar, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x2D264A);
+
+    const cellar = createWineCellar3D();
+    cellar.goblets.forEach(gb => gb.gob.visible = false);
+    scene.add(cellar.group);
+
+    // 10 guards lined up in two staggered rows or single wide line
+    // Sick guards: #2 (idx 1), #4 (idx 3), #7 (idx 6), #9 (idx 8) -> 0101001010 = 330!
+    const sickSet = new Set([1, 3, 6, 8]);
+    const guards = [];
+    for (let i = 0; i < 10; i++) {
+      const g = createGuard3D();
+      g.root.position.set(-2.7 + i * 0.60, 0, -0.35);
+      scene.add(g.root);
+      guards.push(g);
+    }
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const blink = (t % 2.9) > 2.75;
+
+        if (t < 5.05) {
+          // POV 1: Rapid tracking pan across the 10 guards at sunrise — #2, #4, #7, #9 turn bright green & dizzy!
+          scene.background = new THREE.Color(0x3B2E4E);
+          cellar.heroBarrel.visible = false;
+          const sickFade = easeOutCubic(clamp(t / 1.1));
+          guards.forEach((g, idx) => {
+            g.root.visible = true;
+            g.pose({ t, blink: !sickSet.has(idx) && blink, sick: sickSet.has(idx) ? sickFade : 0, holdGoblet: false });
+          });
+
+          const panX = t < 3.45 ? lerp(-1.8, 1.9, easeInOut(t / 3.45)) : lerp(1.9, -2.0, easeInOut((t - 3.45) / 1.60));
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(panX, 1.55, 2.75);
+          camera.lookAt(panX, 1.28, -0.35);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+          drawBinaryBar(ctx2d, 540, 320, '0101001010', -1, 1.0);
+        } else {
+          // POV 2: Spotlight zooms into Barrel #330 as binary bits resolve to 330!
+          scene.background = new THREE.Color(0x161932);
+          guards.forEach(g => g.root.visible = false);
+          cellar.heroBarrel.visible = true;
+
+          const lt = t - 5.05;
+          const p = easeOutCubic(lt / 3.31);
+          camera.fov = 38;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(0.55, 0.0, p), lerp(1.85, 1.35, p), lerp(2.85, 2.10, p));
+          camera.lookAt(0, 0.72, -0.5);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.28);
+          drawBinaryBar(ctx2d, 540, 290, '0101001010', -1, 1.0);
+          drawPillBadge(ctx2d, 540, 445, 'BARREL #330', easeOutBack(clamp((lt - 0.85) / 0.40)), '#42FF85', '#42FF85');
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

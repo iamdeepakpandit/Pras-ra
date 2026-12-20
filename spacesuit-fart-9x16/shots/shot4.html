@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #1A0B14; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createAstronautBuster3D, createSpaceProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 19.406;
+    const { clamp, lerp, easeOutCubic, easeOutBack, isTalking, drawPillBadge, drawStinkMeter, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera, rim } = setupSceneLighting(0x1D1128);
+
+    const space = createSpaceProps3D();
+    space.issGroup.visible = false;
+    space.gasGroup.visible = false;
+    space.filterGroup.visible = false;
+    space.burritoGroup.visible = false;
+    scene.add(space.group);
+
+    const buster = createAstronautBuster3D();
+    scene.add(buster.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+
+        space.earth.rotation.y = (SHOT_START + t) * 0.06;
+
+        // Spin flammable gas molecules
+        space.moleculesGroup.visible = true;
+        space.moleculesGroup.children.forEach((child, idx) => {
+          if (idx < 4) {
+            child.rotation.set(t * 2.2 + idx, t * 1.8, 0);
+          }
+        });
+
+        if (t < 2.80) {
+          // POV 1: Swirling flammable CH4 & H2S molecules orbiting anxious Buster!
+          const p = easeOutCubic(t / 2.80);
+          scene.background = new THREE.Color(0x1E1226);
+          rim.color.setHex(0xFF9F1A);
+
+          space.sparks.forEach(s => s.visible = false);
+          buster.root.position.set(0, 0, -0.35);
+          buster.root.rotation.set(0, lerp(-0.25, 0.25, p), 0);
+          buster.pose({ t, talk, blink: false, mood: 'panic', stinkFog: 0.45 });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(lerp(-0.4, 0.4, p), 1.65, 3.25);
+          camera.lookAt(0, 1.50, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.26);
+          drawPillBadge(ctx2d, 540, 290, 'CH4 + H2 = FLAMMABLE', easeOutBack(clamp(t / 0.28)), '#FF9F1A', '#FFE054');
+        } else {
+          // POV 2: Flashing red-amber alarm + comic electric spark pops around Buster in terror!
+          const lt = t - 2.80;
+          const strobe = Math.sin(t * 16) > 0;
+          scene.background = new THREE.Color(strobe ? 0x3A101B : 0x1D0A14);
+          rim.color.setHex(strobe ? 0xFF3E55 : 0xFFAA00);
+
+          space.sparks.forEach((sp, idx) => {
+            sp.visible = true;
+            const ang = idx * 1.05 + t * 5.0;
+            const r = 0.72 + Math.sin(t * 12 + idx) * 0.22;
+            sp.position.set(Math.cos(ang) * r, 1.2 + (idx % 3) * 0.45, Math.sin(ang) * 0.55);
+            sp.scale.setScalar(0.8 + Math.abs(Math.sin(t * 18 + idx)) * 0.8);
+          });
+
+          buster.root.position.set(0, 0, 0);
+          buster.root.rotation.set(0, 0, 0);
+          buster.pose({ t, talk, blink: false, mood: 'terror', stinkFog: 0.55 });
+
+          camera.fov = 36;
+          camera.updateProjectionMatrix();
+          camera.position.set(Math.sin(t * 25) * 0.03, 1.62, lerp(2.55, 2.25, clamp(lt / 3.0)));
+          camera.lookAt(0, 1.55, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.30);
+          drawStinkMeter(ctx2d, 540, 310, 0.94, 'PURE O2 SPARK RISK', true);
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

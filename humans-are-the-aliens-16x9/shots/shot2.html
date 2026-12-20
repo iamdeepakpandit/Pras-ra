@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-earth-form" src="../assets/images/anim_earth_forming.jpg" style="display:none" />
+<img id="img-cell" src="../assets/images/anim_cosmic_cell.jpg" style="display:none" />
+<img id="spr-iss" src="../assets/sprites/iss_earth_limb.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s02.start;
+const SHOT_DUR = D.BEATS.shots.s02.end - SHOT_START;
+const L3_START = D.BEATS.lines[3].start - SHOT_START;
+const L4_START = D.BEATS.lines[4].start - SHOT_START;
+
+const imgEarthForm = document.getElementById('img-earth-form');
+const imgCell = document.getElementById('img-cell');
+const sprIss = document.getElementById('spr-iss');
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    D.drawCosmicNoirBg(ctx, absT, {
+      driftX: -t * 14,
+      driftY: -t * 4,
+      zoom: D.lerp(1.0, 1.06, D.invlerp(0, SHOT_DUR, t)),
+      nebula: 1.0,
+      grid: 0.02,
+      bokeh: 1.15
+    });
+
+    // Act 2A (0 -> L4_START): Vast Primordial Earth Forming + Meteor Bombardment
+    const partAAlpha = 1.0 - D.smoothstep(L4_START - 0.8, L4_START + 0.9, t);
+    if (partAAlpha > 0.01) {
+      D.drawRealSceneBg(ctx, imgEarthForm, t, {
+        alpha: partAAlpha * 0.94,
+        scale: D.lerp(1.02, 1.15, D.invlerp(0, L4_START + 0.8, t)),
+        panX: D.lerp(18, -22, D.invlerp(0, L4_START + 0.8, t)),
+        tint: 'rgba(3, 8, 18, 0.20)'
+      });
+
+      // Orbiting luminous accretion dust motes circling the primordial planet seamlessly
+      ctx.save();
+      ctx.globalAlpha = partAAlpha * 0.78;
+      for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2 + t * 0.22;
+        const radX = 430 + (i % 5) * 58;
+        const radY = radX * 0.30;
+        const tilt = -0.32;
+        const rx0 = Math.cos(a) * radX, ry0 = Math.sin(a) * radY;
+        const px = D.W * 0.5 + rx0 * Math.cos(tilt) - ry0 * Math.sin(tilt);
+        const py = D.H * 0.5 + rx0 * Math.sin(tilt) + ry0 * Math.cos(tilt);
+        ctx.fillStyle = i % 3 === 0 ? '#FBBF24' : '#67E8F9';
+        ctx.beginPath(); ctx.arc(px, py, 2.2 + (i % 3) * 1.1, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // Animated incoming meteoroids curving toward Earth ("hitched a ride aboard asteroids and comets...")
+      const strikeStart = L3_START + 0.4;
+      const impactT = L3_START + 4.35; // "...and landed here billions of years ago"
+      const targetX = D.W * 0.5 + 150, targetY = D.H * 0.5 - 125;
+      if (t >= strikeStart) {
+        const sProg = D.invlerp(strikeStart, impactT, t);
+        if (sProg < 1.0) {
+          const ep = D.easeInOutCubic(sProg);
+          const mx = D.lerp(1740, targetX, ep);
+          const my = D.lerp(105, targetY, ep) - Math.sin(ep * Math.PI) * 75;
+          D.drawGlowingMeteoroid(ctx, mx, my, D.lerp(46, 24, ep), absT, {
+            tailAngle: -0.58,
+            tailLen: 400,
+            glow: 1.35 * partAAlpha,
+            seed: 9.2
+          });
+        }
+        // Bright impact shockwave blooming right on crater impact point
+        const shockP = D.invlerp(impactT - 0.1, impactT + 2.8, t);
+        if (shockP > 0.0 && shockP < 1.0) {
+          const ix = targetX, iy = targetY;
+          const flashA = Math.sin(shockP * Math.PI) * partAAlpha;
+          const fl = ctx.createRadialGradient(ix, iy, 4, ix, iy, 310 * shockP + 45);
+          fl.addColorStop(0.0, `rgba(255, 255, 255, ${flashA * 0.96})`);
+          fl.addColorStop(0.28, `rgba(56, 189, 248, ${flashA * 0.68})`);
+          fl.addColorStop(0.6, `rgba(251, 191, 36, ${flashA * 0.34})`);
+          fl.addColorStop(1.0, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = fl;
+          ctx.beginPath(); ctx.arc(ix, iy, 350, 0, Math.PI * 2); ctx.fill();
+
+          ctx.strokeStyle = `rgba(103, 232, 249, ${(1 - shockP) * 0.88 * partAAlpha})`;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(ix, iy, 28 + 310 * D.easeOutCubic(shockP), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Secondary grazing icy comets streaking in background
+      for (let k = 0; k < 3; k++) {
+        const kp = ((t * 0.22 + k * 0.34) % 1.0);
+        const kx = D.lerp(-120, D.W + 140, kp);
+        const ky = 160 + k * 270 + Math.sin(kp * 4 + k) * 40;
+        ctx.save();
+        ctx.globalAlpha = partAAlpha * 0.65 * Math.sin(kp * Math.PI);
+        D.drawGlowingMeteoroid(ctx, kx, ky, 15 + k * 4, absT + k, {
+          tailAngle: Math.PI + 0.12,
+          tailLen: 180,
+          glow: 0.9,
+          seed: 14 + k * 3
+        });
+        ctx.restore();
+      }
+    }
+
+    // Clean brief concept title: PANSPERMIA (positioned cleanly above y=994 captions)
+    const titleA = D.smoothstep(0.35, 0.95, t) * (1.0 - D.smoothstep(3.4, 4.3, t));
+    D.drawShortBadge(ctx, 'PANSPERMIA', 'INTERSTELLAR ORIGIN HYPOTHESIS', D.W * 0.5, 865, titleA, {
+      accent: '#22D3EE',
+      font: '800 38px Jost, sans-serif'
+    });
+
+    // Act 2B (L4_START -> END): Glowing Cosmic Protocell + Real ISS Orbital Horizon Glimpse
+    const cellAlpha = D.smoothstep(L4_START - 0.6, L4_START + 0.9, t);
+    if (cellAlpha > 0.01) {
+      D.drawRealSceneBg(ctx, imgCell, Math.max(0, t - L4_START), {
+        alpha: cellAlpha * 0.94,
+        scale: D.lerp(1.02, 1.15, D.invlerp(L4_START - 0.5, SHOT_DUR, t)),
+        panX: D.lerp(-18, 22, D.invlerp(L4_START, SHOT_DUR, t)),
+        tint: 'rgba(2, 6, 15, 0.22)'
+      });
+
+      // Animated radiant molecular pulse around crystal cell center
+      const pR = 165 + Math.sin(t * 2.5) * 14;
+      const pg = ctx.createRadialGradient(D.W * 0.5, D.H * 0.5, 20, D.W * 0.5, D.H * 0.5, pR * 1.8);
+      pg.addColorStop(0.0, `rgba(34, 211, 238, ${0.22 * cellAlpha})`);
+      pg.addColorStop(0.6, `rgba(16, 185, 129, ${0.08 * cellAlpha})`);
+      pg.addColorStop(1.0, 'rgba(34, 211, 238, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(D.W * 0.5, D.H * 0.5, pR * 1.8, 0, Math.PI * 2); ctx.fill();
+
+      D.drawMoleculeNodes(ctx, D.W * 0.5, D.H * 0.5, 275, [
+        { code: 'A', color: '#38BDF8', glow: 'rgba(56, 189, 248, 0.5)', radius: 20 },
+        { code: 'G', color: '#34D399', glow: 'rgba(52, 211, 153, 0.5)', radius: 20 },
+        { code: 'C', color: '#FBBF24', glow: 'rgba(251, 191, 36, 0.5)', radius: 20 },
+        { code: 'U', color: '#A78BFA', glow: 'rgba(167, 139, 250, 0.5)', radius: 20 },
+      ], absT * 0.9, { alpha: cellAlpha * 0.72 });
+
+      // Real ISS orbital Earth inset at bottom-right bridging into scientific history
+      const issA = D.smoothstep(L4_START + 1.8, SHOT_DUR - 0.5, t) * 0.78;
+      if (issA > 0.02) {
+        D.drawVideoSprite(ctx, sprIss, 8, 6, 48, D.invlerp(L4_START + 1.8, SHOT_DUR, t),
+          1440, 725, 400, 225, { alpha: issA, radius: 14, border: '#38BDF8', hud: true });
+      }
+    }
+
+    D.drawDocCaption(ctx, absT);
+    D.drawFilmGrain(ctx, absT, 0.022);
+  }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,419 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Jost'; src: url(fonts/Jost.ttf); font-weight: 100 900; font-display: block; }
+html, body { margin: 0; background: #1D2052; overflow: hidden; }
+canvas { display: block; width: 1080px; height: 1920px; }
+</style></head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// What If You Landed on Mercury? — Fast-Paced 33s, 9:16, Strict flat-space-explainer Style
+const W = 1080, H = 1920, DUR = 33;
+const QS = new URLSearchParams(location.search), FROM = +(QS.get('from') || 0), TO = +(QS.get('to') || DUR);
+window.DUR = TO - FROM;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+
+// Exact flat-space-explainer palette (no pure black/white/grey, no gradients, no blur)
+const C = {
+  night: '#1D2052', ring1: '#252A63', ring2: '#30367C',
+  blue: '#4D7CFE', blueS: '#3A5FD9',
+  mint: '#3FD8AE', mintS: '#22B38C',
+  coral: '#FF6B5E', coralS: '#E14B45',
+  sun: '#FFC84A', sunS: '#F2A12F',
+  cream: '#FFF4E2', creamS: '#F0DCC0',
+  mist: '#9298D4'
+};
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
+const EASE = {
+  o: u => 1 - Math.pow(1 - u, 3),
+  i: u => u * u * u,
+  over: u => { const c = 1.70158; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); },
+};
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const STARS = (() => {
+  const r = rng(176), cols = [C.mist, C.cream, C.sun], out = [];
+  for (let i = 0; i < 110; i++) out.push({ x: r() * W, y: r() * H, rad: 2 + r() * 3.5, col: cols[i % 3], sp: i % 8 === 0, ph: r() * 6.28 });
+  return out;
+})();
+
+// Tight, fast-paced 33s timeline with zero dead air
+const SUBS = [
+  [0.15, 4.1, "Step 10 meters left, and you go from boiling to frozen."],
+  [4.25, 8.4, "What if you landed on Mercury? The smallest, fastest planet."],
+  [8.55, 12.1, "No air means nothing spreads the heat around."],
+  [12.25, 15.9, "On the sunny side, it is hot enough to melt lead."],
+  [16.05, 19.7, "On the dark side, it is colder than Antarctica."],
+  [19.85, 24.4, "Walk across this line and you swing between hot and cold in seconds."],
+  [24.55, 28.4, "A single day on Mercury lasts longer than its year."],
+  [28.55, 32.8, "Stay safe on Earth. Next up... it rains diamonds."],
+];
+window.SUBS = SUBS;
+const VO = [['v1', 0.15], ['v2', 4.25], ['v3', 8.55], ['v4', 12.25], ['v5', 16.05], ['v6', 19.85], ['v7', 24.55], ['v8', 28.55]];
+
+const EV = [];
+for (const [id, t] of VO) EV.push({ t, type: 'vo', id });
+EV.push(
+  { t: 0.0, type: 'riser', dur: 0.45, pan: 0 },
+  { t: 0.5, type: 'fwoosh', pan: -0.5 },
+  { t: 2.2, type: 'icy_chime', pan: 0.5 },
+  { t: 4.2, type: 'pad_whoosh', pan: 0 },
+  { t: 9.7, type: 'thud', pan: 0 },
+  { t: 12.2, type: 'sizzle', dur: 3.6, pan: -0.2 },
+  { t: 16.0, type: 'icy_chime', pan: 0.2 },
+  { t: 16.5, type: 'cold_drone', dur: 3.2, pan: 0 },
+  { t: 20.6, type: 'fwoosh', pan: -0.5 },
+  { t: 21.8, type: 'icy_chime', pan: 0.5 },
+  { t: 22.8, type: 'fwoosh', pan: -0.5 },
+  { t: 23.6, type: 'icy_chime', pan: 0.5 },
+  { t: 24.5, type: 'clock_tick', dur: 3.5, pan: 0 },
+  { t: 28.5, type: 'ukulele', dur: 4.2, pan: 0 },
+  { t: 31.5, type: 'ding', pan: 0.3 }
+);
+window.EV = EV;
+
+function drawStars(t, x0 = 0, x1 = W) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, H); ctx.clip();
+  for (const s of STARS) {
+    ctx.fillStyle = s.col;
+    if (s.sp) {
+      const r = s.rad * (1.8 + 0.3 * Math.sin(t * 1.9 + s.ph));
+      ctx.beginPath(); ctx.moveTo(s.x, s.y - r); ctx.lineTo(s.x + r * 0.28, s.y - r * 0.28); ctx.lineTo(s.x + r, s.y);
+      ctx.lineTo(s.x + r * 0.28, s.y + r * 0.28); ctx.lineTo(s.x, s.y + r); ctx.lineTo(s.x - r * 0.28, s.y + r * 0.28);
+      ctx.lineTo(s.x - r, s.y); ctx.lineTo(s.x - r * 0.28, s.y - r * 0.28); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.rad, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// Two hard concentric glow rings (flat-space-explainer style)
+function drawHalo(x, y, r) {
+  ctx.fillStyle = C.ring1; ctx.beginPath(); ctx.arc(x, y, r * 1.75, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.ring2; ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, Math.PI * 2); ctx.fill();
+}
+
+function twoToneCircle(x, y, r, base, shade) {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = shade; ctx.fill();
+  ctx.clip();
+  ctx.fillStyle = base;
+  ctx.beginPath(); ctx.arc(x - r * 0.16, y - r * 0.16, r * 0.96, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawTextBox(title, sub, borderCol, subCol, isTop, enterT, t) {
+  const age = t - enterT;
+  if (age < 0) return;
+  const u = clamp(age / 0.26, 0, 1);
+  const slide = u < 1 ? EASE.over(u) : 1;
+  const yBase = isTop ? 78 : 1440;
+  const y = isTop ? lerp(-160, yBase, slide) : lerp(yBase - 36, yBase, slide);
+  const bw = 900, bx = 64, bh = sub ? 142 : 92;
+
+  ctx.save();
+  ctx.fillStyle = C.ring1;
+  ctx.strokeStyle = borderCol; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.roundRect(bx, y, bw, bh, 22); ctx.fill(); ctx.stroke();
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = C.cream;
+  ctx.font = '700 40px Jost';
+  ctx.fillText(title, bx + bw / 2, y + (sub ? 48 : bh / 2));
+  if (sub) {
+    ctx.fillStyle = subCol;
+    ctx.font = '700 26px Jost';
+    ctx.fillText(sub, bx + bw / 2, y + 102);
+  }
+  ctx.restore();
+}
+
+function drawRibbon(t) {
+  const stops = ['10 m', '100,000 km', '1,000 km', '10 m', '1 mm'];
+  const idx = t < 4.2 ? 0 : t < 12.2 ? 1 : t < 19.8 ? 2 : t < 24.5 ? 3 : 4;
+  const rx = 590, ry = 1660;
+  ctx.save();
+  ctx.translate(rx, ry);
+  ctx.fillStyle = C.ring1; ctx.beginPath(); ctx.roundRect(0, 0, 426, 84, 16); ctx.fill();
+  ctx.strokeStyle = C.mist; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(24, 56); ctx.lineTo(396, 56); ctx.stroke();
+  ctx.strokeStyle = C.sun; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(24, 56); ctx.lineTo(24 + (idx / 4) * 372, 56); ctx.stroke();
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i <= idx ? C.sun : C.ring2;
+    ctx.beginPath(); ctx.arc(24 + (i / 4) * 372, 56, i === idx ? 10 : 7, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = C.mist; ctx.font = '600 16px Jost'; ctx.textAlign = 'left';
+  ctx.fillText('FIELD OF VIEW', 24, 28);
+  ctx.fillStyle = C.sun; ctx.font = '700 24px Jost'; ctx.textAlign = 'right';
+  ctx.fillText(stops[idx], 396, 30);
+  ctx.restore();
+}
+
+function drawRocket(x, y, sc = 1, rot = 0, opts = {}) {
+  const { sx = 1, sy = 1, expr = 'happy', flame = 0, frost = 0, tint = null, shades = false, t = 0 } = opts;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc * sx, sc * sy);
+
+  if (flame > 0) {
+    const fl = 1 + 0.25 * Math.sin(t * 42);
+    ctx.fillStyle = C.coral;
+    ctx.beginPath(); ctx.moveTo(-26, 120); ctx.lineTo(0, 120 + 110 * flame * fl); ctx.lineTo(26, 120); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.sun;
+    ctx.beginPath(); ctx.moveTo(-14, 120); ctx.lineTo(0, 120 + 68 * flame * fl); ctx.lineTo(14, 120); ctx.closePath(); ctx.fill();
+  }
+
+  // Fins (two-tone)
+  const finCol = tint === 'blue' ? C.blue : C.coral;
+  ctx.fillStyle = finCol;
+  ctx.beginPath(); ctx.moveTo(-54, 48); ctx.lineTo(-96, 124); ctx.lineTo(-48, 114); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(54, 48); ctx.lineTo(96, 124); ctx.lineTo(48, 114); ctx.closePath(); ctx.fill();
+
+  // Cream body + one shade step
+  ctx.fillStyle = tint === 'blue' ? '#D6EAFF' : tint === 'red' ? '#FFE0D6' : C.cream;
+  ctx.beginPath(); ctx.roundRect(-56, -90, 112, 210, 34); ctx.fill();
+  ctx.fillStyle = tint === 'blue' ? '#B9D6F8' : tint === 'red' ? '#F5C4B8' : C.creamS;
+  ctx.beginPath(); ctx.roundRect(14, -90, 42, 210, [0, 34, 34, 0]); ctx.fill();
+
+  // Nose cone
+  ctx.fillStyle = finCol;
+  ctx.beginPath(); ctx.moveTo(-54, -76); ctx.quadraticCurveTo(0, -188, 54, -76); ctx.closePath(); ctx.fill();
+
+  // Porthole
+  ctx.fillStyle = C.ring2; ctx.beginPath(); ctx.arc(0, -4, 42, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.blue; ctx.beginPath(); ctx.arc(0, -4, 32, 0, Math.PI * 2); ctx.fill();
+
+  // Expression
+  ctx.fillStyle = C.night; ctx.strokeStyle = C.night; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  if (shades) {
+    ctx.fillRect(-24, -18, 20, 12); ctx.fillRect(4, -18, 20, 12);
+    ctx.beginPath(); ctx.moveTo(-4, -14); ctx.lineTo(4, -14); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 2, 12, 0.15, Math.PI - 0.15); ctx.stroke();
+  } else if (expr === 'sweat' || expr === 'wide') {
+    const er = expr === 'wide' ? 6.5 : 4.5;
+    ctx.beginPath(); ctx.arc(-11, -10, er, 0, Math.PI * 2); ctx.arc(11, -10, er, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 8, 9, expr === 'wide' ? 11 : 6, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = C.mint; ctx.beginPath(); ctx.arc(22, -16 + ((t * 40) % 16), 4.5, 0, Math.PI * 2); ctx.fill();
+  } else if (expr === 'shiver') {
+    const jx = Math.sin(t * 55) * 2.5;
+    ctx.beginPath(); ctx.arc(-11 + jx, -10, 4.5, 0, Math.PI * 2); ctx.arc(11 + jx, -10, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.cream; ctx.fillRect(-12 + jx, 4, 24, 10); ctx.strokeRect(-12 + jx, 4, 24, 10);
+    ctx.fillStyle = C.creamS;
+    ctx.beginPath(); ctx.arc(26, 8, 8, 0, Math.PI * 2); ctx.arc(36, 4, 6, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(-11, -10, 4.5, 0, Math.PI * 2); ctx.arc(11, -10, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 12, 0.2, Math.PI - 0.2); ctx.stroke();
+  }
+
+  if (frost > 0) {
+    ctx.fillStyle = C.cream;
+    const fh = 170 * frost;
+    ctx.beginPath(); ctx.moveTo(-88, 124); ctx.lineTo(-65, 124 - fh * 0.45); ctx.lineTo(-40, 124 - fh * 0.2);
+    ctx.lineTo(0, 124 - fh * 0.55); ctx.lineTo(40, 124 - fh * 0.25); ctx.lineTo(75, 124 - fh * 0.45);
+    ctx.lineTo(90, 124); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawThermometer(x, y, temp) {
+  const frac = clamp((temp + 180) / 610, 0, 1);
+  const col = temp > 200 ? C.coral : temp > 0 ? C.sun : C.blue;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = C.ring1; ctx.strokeStyle = C.mist; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(-24, -220, 48, 400, 24); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 200, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = col;
+  const fh = 360 * frac;
+  ctx.beginPath(); ctx.roundRect(-14, 165 - fh, 28, fh + 20, 14); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 200, 32, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.ring1; ctx.strokeStyle = col; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(44, -34, 185, 68, 16); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.cream; ctx.font = '700 34px Jost'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(`${Math.round(temp)}°C`, 136, 0);
+  ctx.restore();
+}
+
+function drawMercuryPlanet(x, y, r, rot = 0) {
+  drawHalo(x, y, r);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = C.ring2; ctx.fill();
+  ctx.clip();
+  ctx.fillStyle = C.creamS; ctx.fillRect(-r, -r, r, r * 2);
+  for (const [cx, cy, cr] of [[-r * 0.4, -r * 0.3, r * 0.16], [-r * 0.25, r * 0.35, r * 0.22], [r * 0.35, -r * 0.2, r * 0.18]]) {
+    ctx.fillStyle = cx < 0 ? C.sunS : C.ring1;
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.strokeStyle = C.sun; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke();
+  ctx.restore();
+}
+
+function render(tLocal) {
+  const t = FROM + tLocal;
+
+  if (t < 4.2) {
+    // Scene 1: Hook (0-4.2s)
+    if (t >= 3.95 && t < 4.08) { ctx.fillStyle = C.night; ctx.fillRect(0, 0, W, H); return; }
+    if (t >= 4.08) { ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H); return; }
+    const goRight = t >= 2.1;
+    ctx.fillStyle = goRight ? C.coralS : C.coral; ctx.fillRect(0, 0, W / 2, H);
+    ctx.fillStyle = C.sunS; ctx.fillRect(0, H * 0.65, W / 2, H * 0.35);
+    ctx.fillStyle = C.night; ctx.fillRect(W / 2, 0, W / 2, H);
+    drawStars(t, W / 2, W);
+    ctx.fillStyle = C.ring2; ctx.fillRect(W / 2, H * 0.65, W / 2, H * 0.35);
+    ctx.strokeStyle = C.cream; ctx.lineWidth = t < 0.4 ? 8 + 8 * Math.sin(t * 16) : 6;
+    ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+
+    const rx = t < 0.4 ? W / 2 : !goRight ? W / 2 - 44 * EASE.o(clamp((t - 0.4) / 0.3, 0, 1)) : W / 2 + 44 * EASE.o(clamp((t - 2.1) / 0.3, 0, 1));
+    drawRocket(rx, H * 0.55, 1.35, 0, { expr: goRight ? 'shiver' : 'sweat', frost: goRight ? clamp((t - 2.2) / 0.7, 0, 1) : 0, t });
+    if (!goRight) drawThermometer(140, 820, lerp(0, 430, clamp((t - 0.5) / 1.2, 0, 1)));
+    else drawThermometer(140, 820, lerp(430, -180, clamp((t - 2.2) / 1.2, 0, 1)));
+
+    if (!goRight) drawTextBox('STEP 10 METERS LEFT…', null, C.sun, C.sun, true, 0.0, t);
+    else drawTextBox('…AND YOU GO FROM BOILING TO FROZEN.', null, C.blue, C.mist, true, 2.1, t);
+
+  } else if (t < 8.5) {
+    // Scene 2: Title & Approach (4.2-8.5s)
+    const lt = t - 4.2;
+    ctx.fillStyle = C.night; ctx.fillRect(0, 0, W, H);
+    drawStars(t, 0, W);
+    drawHalo(900, 340, 115);
+    twoToneCircle(900, 340, 115, C.sun, C.sunS);
+    drawMercuryPlanet(W / 2, H * 0.53, 330 * lerp(0.45, 0.85, EASE.o(clamp(lt / 3.8, 0, 1))), lt * 0.015);
+    const u = clamp(lt / 3.8, 0, 1);
+    drawRocket(lerp(130, 620, u), lerp(1520, 820, EASE.o(u)) - 130 * Math.sin(Math.PI * u), 0.85, 0.55 - u * 0.3, { flame: 1, expr: 'happy', t });
+    drawTextBox('WHAT IF YOU LANDED ON MERCURY?', 'THE SMALLEST, FASTEST PLANET.', C.sun, C.sun, true, 4.2, t);
+
+  } else if (t < 12.2) {
+    // Scene 3: Landing with no atmosphere (8.5-12.2s)
+    const lt = t - 8.5;
+    ctx.fillStyle = C.night; ctx.fillRect(0, 0, W, H);
+    drawStars(t, 0, W);
+    drawHalo(880, 320, 95);
+    twoToneCircle(880, 320, 95, C.sun, C.sunS);
+    ctx.fillStyle = C.ring2; ctx.fillRect(0, H * 0.67, W, H * 0.33);
+    ctx.fillStyle = C.ring1;
+    ctx.beginPath(); ctx.ellipse(260, H * 0.77, 120, 30, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(780, H * 0.81, 140, 34, 0, 0, Math.PI * 2); ctx.fill();
+
+    const ry = lt < 1.2 ? lerp(420, H * 0.67 - 120, EASE.o(lt / 1.2)) : H * 0.67 - 120;
+    const sq = lt >= 1.2 && lt < 1.37 ? 0.9 : 1.0;
+    drawRocket(W / 2, ry, 1.35, 0, { sy: sq, sx: 1 / sq, flame: lt < 1.2 ? 0.9 : 0, expr: 'happy', t });
+    if (lt >= 1.4) {
+      ctx.save(); ctx.setLineDash([12, 12]); ctx.strokeStyle = C.sun; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(880, 320); ctx.lineTo(W / 2, ry - 40); ctx.stroke(); ctx.restore();
+    }
+    drawTextBox('NO ATMOSPHERE!', 'NOTHING TO HOLD THE HEAT OR THE COLD.', C.mist, C.mist, true, 8.5, t);
+    drawTextBox('AIR PRESSURE: ≈ 0 · SKY: ALWAYS BLACK.', null, C.blue, C.cream, false, 8.8, t);
+
+  } else if (t < 16.0) {
+    // Scene 4: Burning dayside (12.2-16.0s)
+    const lt = t - 12.2;
+    ctx.fillStyle = C.coralS; ctx.fillRect(0, 0, W, H);
+    drawHalo(W / 2, 120, 320);
+    twoToneCircle(W / 2, 120, 320, C.sun, C.sunS);
+    ctx.fillStyle = C.sunS;
+    ctx.beginPath(); ctx.moveTo(0, H * 0.66);
+    for (let x = 0; x <= W; x += 40) ctx.lineTo(x, H * 0.66 + Math.sin(x * 0.04 + t * 14) * 3);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+    drawRocket(W * 0.58, H * 0.56, 1.35, 0, { expr: lt > 2.5 ? 'wide' : 'sweat', t });
+    twoToneCircle(220, 1340, 48, C.mist, C.ring2);
+    drawThermometer(130, 820, lerp(0, 430, EASE.i(clamp(lt / 2.6, 0, 1))));
+    drawTextBox('BURNING DAYSIDE!', 'UP TO 430°C (800°F).', C.sun, C.sun, true, 12.2, t);
+    drawTextBox('HOT ENOUGH TO MELT LEAD AND ZINC.', null, C.coral, C.cream, false, 12.5, t);
+
+  } else if (t < 19.8) {
+    // Scene 5: Freezing nightside (16.0-19.8s)
+    const lt = t - 16.0;
+    ctx.fillStyle = C.night; ctx.fillRect(0, 0, W, H);
+    drawStars(t, 0, W);
+    twoToneCircle(880, H * 0.66, 28, C.sun, C.sunS);
+    ctx.fillStyle = C.ring1; ctx.fillRect(0, H * 0.66, W, H * 0.34);
+    drawRocket(W * 0.58, H * 0.56, 1.35, 0, { expr: 'shiver', frost: clamp(lt / 1.4, 0, 1), t });
+    drawThermometer(130, 820, lerp(430, -180, EASE.o(clamp(lt / 2.6, 0, 1))));
+    drawTextBox('FREEZING NIGHTSIDE!', 'DOWN TO -180°C (-290°F).', C.blue, C.mist, true, 16.0, t);
+    drawTextBox('COLDER THAN ANYWHERE IN ANTARCTICA.', null, C.blue, C.cream, false, 16.3, t);
+
+  } else if (t < 24.5) {
+    // Scene 6: 10-meter step (19.8-24.5s)
+    const lt = t - 19.8;
+    ctx.fillStyle = C.coral; ctx.fillRect(0, 0, W / 2, H);
+    ctx.fillStyle = C.sunS; ctx.fillRect(0, H * 0.65, W / 2, H * 0.35);
+    ctx.fillStyle = C.night; ctx.fillRect(W / 2, 0, W / 2, H);
+    drawStars(t, W / 2, W);
+    ctx.fillStyle = C.ring2; ctx.fillRect(W / 2, H * 0.65, W / 2, H * 0.35);
+
+    const seg = lt < 1.3 ? -1 : lt < 2.5 ? 1 : lt < 3.5 ? -1 : 1;
+    const flash = (Math.abs(lt - 1.3) < 0.08 || Math.abs(lt - 2.5) < 0.08 || Math.abs(lt - 3.5) < 0.08);
+    ctx.strokeStyle = C.cream; ctx.lineWidth = flash ? 20 : 6;
+    ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+
+    drawRocket(W / 2 + seg * 160, H * 0.54, 1.3, 0, { expr: seg < 0 ? 'sweat' : 'shiver', tint: seg < 0 ? 'red' : 'blue', frost: seg > 0 ? 0.7 : 0, t });
+    drawThermometer(130, 820, seg < 0 ? 430 : -180);
+    ctx.fillStyle = C.sun; ctx.fillRect(W / 2 - 180, H * 0.68, 360, 20);
+    ctx.fillStyle = C.night; ctx.font = '700 28px Jost'; ctx.textAlign = 'center';
+    ctx.fillText('◄─── 10 m ───►', W / 2, H * 0.73);
+    drawTextBox('THE TERMINATOR LINE.', 'WHERE DAY MEETS NIGHT.', C.sun, C.sun, true, 19.8, t);
+    drawTextBox('BOILING ONE STEP · FROZEN THE NEXT.', null, C.coral, C.cream, false, 20.1, t);
+
+  } else if (t < 28.5) {
+    // Scene 7: 176 Earth days twist (24.5-28.5s)
+    const lt = t - 24.5;
+    ctx.fillStyle = C.night; ctx.fillRect(0, 0, W, H);
+    drawStars(t, 0, W);
+    drawHalo(900, 520, 95);
+    twoToneCircle(900, 520, 95, C.sun, C.sunS);
+    drawMercuryPlanet(W / 2, H * 0.52, 230, lt * 0.3);
+    const ang = (lt / 3.8) * Math.PI * 2 - Math.PI / 2;
+    ctx.strokeStyle = C.sun; ctx.lineWidth = 12; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(W / 2, H * 0.52); ctx.lineTo(W / 2 + Math.cos(ang) * 170, H * 0.52 + Math.sin(ang) * 170); ctx.stroke();
+    const ju = clamp((lt - 1.0) / 1.1, 0, 1);
+    drawRocket(230, H * 0.65 - (ju > 0 && ju < 1 ? 210 * Math.sin(Math.PI * ju) : 0), 0.95, 0, { expr: 'happy', t });
+    ctx.fillStyle = C.ring1; ctx.strokeStyle = C.mist; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.roundRect(64, 1260, 290, 88, 18); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.cream; ctx.font = '700 28px Jost'; ctx.textAlign = 'center';
+    ctx.fillText(`EARTH DAYS: ${Math.min(176, Math.round((lt / 3.4) * 176))}`, 209, 1306);
+    drawTextBox('ONE DAY LASTS 176 EARTH DAYS!', 'LONGER THAN ITS OWN YEAR (88 DAYS).', C.mist, C.mist, true, 24.5, t);
+    drawTextBox('GRAVITY: 0.38 G · JUMP 3X HIGHER.', null, C.blue, C.cream, false, 24.8, t);
+
+  } else {
+    // Scene 8: Stay safe on Earth + Neptune (28.5-33.0s)
+    const lt = t - 28.5;
+    ctx.fillStyle = C.blue; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = C.mint; ctx.beginPath(); ctx.ellipse(W * 0.35, H * 0.85, 700, 380, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.mintS; ctx.beginPath(); ctx.ellipse(W * 0.8, H * 0.88, 600, 340, 0, 0, Math.PI * 2); ctx.fill();
+    const sway = Math.sin(lt * 2.8) * 10;
+    ctx.strokeStyle = C.sunS; ctx.lineWidth = 26; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(240, 1400); ctx.quadraticCurveTo(260, 1080, 310 + sway, 820); ctx.stroke();
+    ctx.fillStyle = C.mintS;
+    for (const a of [-0.6, -0.1, 0.4, 0.9, 2.5, 3.0]) {
+      ctx.beginPath(); ctx.ellipse(310 + sway + Math.cos(a) * 85, 820 + Math.sin(a) * 45, 95, 22, a, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = C.cream; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(300 + sway, 1020); ctx.quadraticCurveTo(540, 1140 + Math.sin(lt * 2) * 8, 780, 1040); ctx.stroke();
+    drawRocket(540, 1020 + Math.sin(lt * 2) * 8, 1.05, 1.1, { shades: true, t });
+
+    if (t >= 31.3) {
+      const nSc = EASE.over(clamp((t - 31.3) / 0.35, 0, 1));
+      ctx.save(); ctx.translate(820, 1260); ctx.scale(nSc, nSc);
+      twoToneCircle(0, 0, 74, C.blue, C.blueS);
+      ctx.fillStyle = C.cream; ctx.font = '700 24px Jost'; ctx.textAlign = 'center';
+      ctx.fillText('NEPTUNE', 0, 104);
+      ctx.restore();
+    }
+    drawTextBox('STAY SAFE ON EARTH!', 'NEXT: THE PLANET WHERE IT RAINS DIAMONDS.', C.mint, C.mint, true, 28.5, t);
+    if (lt < 0.3) { ctx.fillStyle = `rgba(255,244,226,${1 - lt / 0.3})`; ctx.fillRect(0, 0, W, H); }
+  }
+  drawRibbon(t);
+}
+
+window.render = render;
+window.TEXTS = () => SUBS.map(([a, b, text]) => ({ t: (a + b) / 2, text }));
+window.__ready = document.fonts.ready.then(() => { window.READY = true; render(0); });
+</script>
+</body></html>

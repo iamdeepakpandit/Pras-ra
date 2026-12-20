@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=3840, height=2160">
+  <title>Clip 2D: Walt's Fourth-Floor Warning (4K)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 3840px; height: 2160px; overflow: hidden; background: #010306; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; position: relative; }
+    canvas { position: absolute; top: 0; left: 0; width: 3840px; height: 2160px; z-index: 1; }
+    .subtitle-overlay { position: absolute; bottom: 160px; left: 0; right: 0; display: flex; justify-content: center; z-index: 20; pointer-events: none; }
+    .subtitle-box { background: rgba(2, 6, 14, 0.9); border-left: 8px solid #ea580c; padding: 32px 76px; border-radius: 8px; backdrop-filter: blur(20px); box-shadow: 0 32px 80px rgba(0,0,0,0.95); max-width: 2880px; }
+    .subtitle-text { color: #f8fafc; font-size: 52px; font-weight: 500; letter-spacing: 1.2px; line-height: 1.45; text-align: center; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="img7" class="hidden-img" src="../assets/images/panel_7.png" alt="Panel 7" />
+  <img id="img8" class="hidden-img" src="../assets/images/panel_8.png" alt="Panel 8" />
+  <canvas id="c" width="3840" height="2160"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div id="subText" class="subtitle-text">I laughed, thinking he was messing with the new guy. "Right. What, is the coffee that bad?"</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 3840, H = 2160;
+    const DURATION = 12.0;
+    const img7 = document.getElementById('img7');
+    const img8 = document.getElementById('img8');
+    const subText = document.getElementById('subText');
+
+    window.film = {
+      frame(t) {
+        ctx.fillStyle = '#010306';
+        ctx.fillRect(0, 0, W, H);
+
+        if (t < 3.5) {
+          subText.textContent = 'I laughed, thinking he was messing with the new guy. "Right. What, is the coffee that bad?"';
+        } else if (t < 7.5) {
+          subText.textContent = 'WALT: "Do your rounds fast, keep your radio on, and if you ever hear footsteps on the fourth floor... don\'t go up to check."';
+        } else {
+          subText.textContent = "Then he walked back to his sedan, turned on his headlights, and sat there watching the front doors.";
+        }
+
+        const isFirst = (t < 7.5);
+        const activeImg = isFirst ? img7 : img8;
+        const localProg = isFirst ? (t / 7.5) : ((t - 7.5) / 4.5);
+
+        ctx.save();
+        let scale = 1.0;
+        let panY = 0;
+
+        if (isFirst) {
+          scale = 1.0 + localProg * 0.06;
+        } else {
+          scale = 1.06 - localProg * 0.04;
+          panY = (localProg - 0.5) * 40;
+        }
+
+        ctx.translate(W / 2, H / 2 + panY);
+        ctx.scale(scale, scale);
+        ctx.translate(-W / 2, -H / 2);
+
+        if (activeImg && activeImg.complete) {
+          ctx.drawImage(activeImg, 0, 0, W, H);
+        }
+        ctx.restore();
+
+        if (t >= 7.5 && t <= 7.9) {
+          const alpha = 1.0 - (t - 7.5) / 0.4;
+          ctx.fillStyle = 'rgba(0, 0, 0, ' + (alpha * 0.8) + ')';
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Headlight flare on Panel 8
+        if (!isFirst) {
+          const flare = ctx.createRadialGradient(W * 0.45, H * 0.65, 80, W * 0.45, H * 0.65, 900);
+          flare.addColorStop(0, 'rgba(255, 255, 255, 0.25)');
+          flare.addColorStop(0.4, 'rgba(254, 240, 138, 0.12)');
+          flare.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = flare;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // 4K Vignette
+        const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.65);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(0.7, 'rgba(1, 6, 12, 0.45)');
+        vig.addColorStop(1, 'rgba(0, 2, 5, 0.88)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        // 4K grain
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        for (let i = 0; i < 240; i++) {
+          const gx = (Math.sin(t * 35 + i * 29) * 0.5 + 0.5) * W;
+          const gy = (Math.cos(t * 25 + i * 41) * 0.5 + 0.5) * H;
+          ctx.fillRect(gx, gy, 3, 3);
+        }
+      }
+    };
+  </script>
+</body>
+</html>

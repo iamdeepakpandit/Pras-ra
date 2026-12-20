@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-murch" src="../assets/images/murchison.jpg" style="display:none" />
+<img id="img-ryugu" src="../assets/images/ryugu.png" style="display:none" />
+<img id="img-grains" src="../assets/images/bennu_grains_real.jpg" style="display:none" />
+<img id="img-hay-cap" src="../assets/images/hayabusa2_Hayabusa2_sample_return_capsule_.jpg" style="display:none" />
+<img id="spr-bennu-tag" src="../assets/sprites/bennu_tag_plume.jpg" style="display:none" />
+<img id="spr-bennu-dust" src="../assets/sprites/bennu_dust_reveal.jpg" style="display:none" />
+<img id="spr-ryugu-cam" src="../assets/sprites/ryugu_cam_touchdown.jpg" style="display:none" />
+<img id="spr-iss-blue" src="../assets/sprites/iss_earth_blue.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s04.start;
+const SHOT_DUR = D.BEATS.shots.s04.end - SHOT_START;
+
+// Relative milestones inside s04 (40.837s total):
+const L10 = D.BEATS.lines[10].start - SHOT_START; // 5.468s: 70+ amino acids
+const L11 = D.BEATS.lines[11].start - SHOT_START; // 13.698s: NASA OSIRIS-REx Bennu
+const L12 = D.BEATS.lines[12].start - SHOT_START; // 18.377s: 5 nucleobases
+const L13 = D.BEATS.lines[13].start - SHOT_START; // 24.772s: JAXA Hayabusa2 Ryugu + Uracil
+const L14 = D.BEATS.lines[14].start - SHOT_START; // 33.369s: Raining down on Earth
+
+const imgMurch = document.getElementById('img-murch');
+const imgRyugu = document.getElementById('img-ryugu');
+const imgGrains = document.getElementById('img-grains');
+const imgHayCap = document.getElementById('img-hay-cap');
+const sprBennuTag = document.getElementById('spr-bennu-tag');
+const sprBennuDust = document.getElementById('spr-bennu-dust');
+const sprRyuguCam = document.getElementById('spr-ryugu-cam');
+const sprIssBlue = document.getElementById('spr-iss-blue');
+
+function drawPhotoViewport(imgEl, dx, dy, dw, dh, zoom = 1.05, borderCol = '#F59E0B', alpha = 1.0) {
+  if (!imgEl || !imgEl.complete || !imgEl.naturalWidth || alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.shadowColor = 'rgba(0,0,0,0.72)';
+  ctx.shadowBlur = 28;
+  D.roundRectPath(ctx, dx, dy, dw, dh, 16);
+  ctx.fillStyle = '#070B14';
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+
+  ctx.save();
+  D.roundRectPath(ctx, dx, dy, dw, dh, 16);
+  ctx.clip();
+  const iw = imgEl.naturalWidth, ih = imgEl.naturalHeight;
+  const s = Math.max(dw / iw, dh / ih) * zoom;
+  ctx.drawImage(imgEl, dx + (dw - iw * s) * 0.5, dy + (dh - ih * s) * 0.5, iw * s, ih * s);
+  const vg = ctx.createRadialGradient(dx + dw * 0.5, dy + dh * 0.5, Math.min(dw, dh) * 0.25, dx + dw * 0.5, dy + dh * 0.5, Math.max(dw, dh) * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(2,4,9,0.58)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(dx, dy, dw, dh);
+  ctx.restore();
+
+  D.roundRectPath(ctx, dx, dy, dw, dh, 16);
+  ctx.strokeStyle = borderCol;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    D.drawCosmicNoirBg(ctx, absT, { driftX: -t * 10, driftY: -t * 2, nebula: 0.9, grid: 0.028, bokeh: 0.9 });
+
+    // =========================================================================
+    // PHASE 1: MURCHISON METEORITE (0 -> L11 + 0.4)
+    // =========================================================================
+    const murchA = (1.0 - D.smoothstep(L11 - 0.5, L11 + 0.5, t));
+    if (murchA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = murchA;
+
+      // Subtle atmospheric entry fireball streak across top-left at opening of Murchison
+      const fireP = D.invlerp(0.2, 2.8, t);
+      if (fireP > 0 && fireP < 1) {
+        const fx = D.lerp(180, 620, D.easeOutCubic(fireP));
+        const fy = D.lerp(80, 320, D.easeOutCubic(fireP));
+        D.drawGlowingMeteoroid(ctx, fx, fy, 26, absT, { tailAngle: Math.PI + 0.55, tailLen: 420, glow: 1.4, seed: 4.1 });
+      }
+
+      // Real Murchison meteorite specimen card on left
+      const mz = D.lerp(1.02, 1.12, D.invlerp(0, L11, t));
+      drawPhotoViewport(imgMurch, 150, 145, 760, 620, mz, '#F59E0B', murchA);
+
+      // Right side: Animated 70+ Amino Acid Molecular Constellation
+      const molAppear = D.smoothstep(L10 - 0.4, L10 + 1.0, t);
+      const molCenterX = 1380, molCenterY = 455;
+      // Cloud of 70+ glowing amino acid particles swirling smoothly in orbit
+      ctx.save();
+      ctx.globalAlpha = murchA * D.lerp(0.25, 1.0, molAppear);
+      for (let i = 0; i < 74; i++) {
+        const ang = (i / 74) * Math.PI * 2 + t * (0.14 + D.hash(i * 3.1) * 0.14);
+        const rad = 110 + D.hash(i * 7.7) * 235;
+        const px = molCenterX + Math.cos(ang) * rad;
+        const py = molCenterY + Math.sin(ang) * rad * 0.72;
+        const pr = 3.2 + D.hash(i * 11.3) * 4.5;
+        ctx.fillStyle = i % 3 === 0 ? '#FBBF24' : (i % 2 === 0 ? '#22D3EE' : '#34D399');
+        ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      D.drawMoleculeNodes(ctx, molCenterX, molCenterY, 170, [
+        { code: 'GLY', color: '#38BDF8', glow: 'rgba(56,189,248,0.55)', radius: 28 },
+        { code: 'ALA', color: '#34D399', glow: 'rgba(52,211,153,0.55)', radius: 28 },
+        { code: 'VAL', color: '#FBBF24', glow: 'rgba(251,191,36,0.55)', radius: 28 },
+        { code: 'ASP', color: '#F472B6', glow: 'rgba(244,114,182,0.55)', radius: 28 },
+        { code: '70+', color: '#F8FAFC', glow: 'rgba(255,255,255,0.55)', radius: 32 },
+      ], absT * 0.85, { alpha: murchA * molAppear });
+
+      D.drawShortBadge(ctx, 'MURCHISON', 'METEORITE · 1969 · 70+ AMINO ACIDS', D.W * 0.5, 865, murchA, { accent: '#F59E0B' });
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // PHASE 2: NASA OSIRIS-REx · BENNU REAL FOOTAGE (L11 -> L13)
+    // =========================================================================
+    const bennuIn = D.smoothstep(L11 - 0.5, L11 + 0.4, t);
+    const bennuOut = 1.0 - D.smoothstep(L13 - 0.5, L13 + 0.4, t);
+    const bennuA = Math.min(bennuIn, bennuOut);
+    if (bennuA > 0.01) {
+      // Backdrop: Real Bennu asteroid grains photograph softly tinted
+      D.drawRealSceneBg(ctx, imgGrains, t - L11, {
+        alpha: bennuA * 0.36,
+        scale: D.lerp(1.03, 1.12, D.invlerp(L11, L13, t)),
+        tint: 'rgba(3, 8, 20, 0.45)'
+      });
+
+      // Left Cinema Viewport: REAL NASA SamCam TAGSAM Touchdown & Plume (frames 22..63 so plume erupts dynamically!)
+      const tagProg = D.lerp(0.35, 0.98, D.invlerp(L11, L13, t));
+      D.drawVideoSprite(ctx, sprBennuTag, 8, 8, 64, tagProg,
+        140, 145, 760, 620, {
+          alpha: bennuA, radius: 16, border: '#38BDF8', borderWidth: 2.5,
+          hud: true, hudColor: '#38BDF8', zoom: 1.04
+        });
+
+      // Right Top Viewport: Real Cleanroom Engineers Opening Sample Container (0..26 frames, skip white flash)
+      const dustProg = D.lerp(0.0, 0.72, D.invlerp(L11, L13, t));
+      D.drawVideoSprite(ctx, sprBennuDust, 6, 6, 36, dustProg,
+        965, 145, 815, 360, {
+          alpha: bennuA, radius: 16, border: '#F59E0B', borderWidth: 2,
+          hud: true, hudColor: '#F59E0B', zoom: 1.05
+        });
+
+      // Right Bottom: All 5 Nucleobases Glowing Genetic Letters (L12)
+      const nucA = D.smoothstep(L12 - 0.4, L12 + 0.7, t);
+      const baseLetters = [
+        { code: 'A', name: 'ADENINE', color: '#38BDF8' },
+        { code: 'U', name: 'URACIL',  color: '#A78BFA' },
+        { code: 'G', name: 'GUANINE', color: '#34D399' },
+        { code: 'C', name: 'CYTOSINE',color: '#FBBF24' },
+        { code: 'T', name: 'THYMINE', color: '#FB7185' }
+      ];
+      ctx.save();
+      ctx.globalAlpha = bennuA * nucA;
+      for (let i = 0; i < 5; i++) {
+        const bx = 1045 + i * 164;
+        const by = 640 + Math.sin(t * 2.2 + i) * 6;
+        const bl = baseLetters[i];
+        const glowG = ctx.createRadialGradient(bx, by, 4, bx, by, 72);
+        glowG.addColorStop(0, bl.color + '44');
+        glowG.addColorStop(1, bl.color + '00');
+        ctx.fillStyle = glowG;
+        ctx.beginPath(); ctx.arc(bx, by, 72, 0, Math.PI * 2); ctx.fill();
+
+        ctx.beginPath(); ctx.arc(bx, by, 44, 0, Math.PI * 2);
+        ctx.fillStyle = '#071122'; ctx.fill();
+        ctx.strokeStyle = bl.color; ctx.lineWidth = 3; ctx.stroke();
+
+        ctx.fillStyle = bl.color;
+        ctx.font = '800 38px Jost, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(bl.code, bx, by + 1);
+
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '700 13px monospace';
+        ctx.fillText(bl.name, bx, by + 66);
+      }
+      ctx.restore();
+
+      D.drawShortBadge(ctx, 'BENNU', 'NASA OSIRIS-REx · ALL 5 NUCLEOBASES', D.W * 0.5, 865, bennuA, { accent: '#38BDF8' });
+    }
+
+    // =========================================================================
+    // PHASE 3: JAXA HAYABUSA2 · RYUGU REAL FOOTAGE (L13 -> L14)
+    // =========================================================================
+    const ryuguIn = D.smoothstep(L13 - 0.5, L13 + 0.4, t);
+    const ryuguOut = 1.0 - D.smoothstep(L14 - 0.5, L14 + 0.4, t);
+    const ryuguA = Math.min(ryuguIn, ryuguOut);
+    if (ryuguA > 0.01) {
+      // Backdrop: Hayabusa2 Capsule atmospheric reentry artwork smoothly tinted
+      D.drawRealSceneBg(ctx, imgHayCap, t - L13, {
+        alpha: ryuguA * 0.42,
+        scale: D.lerp(1.03, 1.12, D.invlerp(L13, L14, t)),
+        tint: 'rgba(3, 8, 20, 0.38)'
+      });
+
+      // Left Main Viewport: REAL JAXA CAM-H Onboard Touchdown, Blast & Ascent on Ryugu!
+      const camProg = D.invlerp(L13, L14, t);
+      D.drawVideoSprite(ctx, sprRyuguCam, 8, 8, 64, camProg,
+        140, 145, 780, 620, {
+          alpha: ryuguA, radius: 16, border: '#34D399', borderWidth: 2.5,
+          hud: true, hudColor: '#34D399', zoom: 1.03
+        });
+
+      // Right Top: Crisp rotating real Asteroid Ryugu cutout sphere
+      ctx.save();
+      ctx.globalAlpha = ryuguA;
+      drawPhotoViewport(imgRyugu, 985, 145, 420, 420, D.lerp(1.05, 1.18, camProg), '#34D399', ryuguA);
+
+      // Right Side Card: Glowing URACIL · RNA Molecular Node
+      const ux = 1605, uy = 355;
+      D.drawMoleculeNodes(ctx, ux, uy, 118, [
+        { code: 'C4', color: '#34D399', glow: 'rgba(52,211,153,0.5)', radius: 18 },
+        { code: 'N2', color: '#38BDF8', glow: 'rgba(56,189,248,0.5)', radius: 18 },
+        { code: 'O2', color: '#FBBF24', glow: 'rgba(251,191,36,0.5)', radius: 18 },
+        { code: 'H4', color: '#E2E8F0', glow: 'rgba(226,232,240,0.4)', radius: 16 },
+        { code: 'U',  color: '#A78BFA', glow: 'rgba(167,139,250,0.6)', radius: 28 },
+      ], absT * 1.1, { alpha: ryuguA });
+
+      D.drawShortBadge(ctx, 'URACIL', 'KEY PIECE OF RNA', 1380, 680, ryuguA, { accent: '#34D399' });
+      ctx.restore();
+
+      D.drawShortBadge(ctx, 'RYUGU', 'JAXA HAYABUSA2 · SAMPLE RETURN', D.W * 0.5, 865, ryuguA, { accent: '#34D399' });
+    }
+
+    // =========================================================================
+    // PHASE 4: INGREDIENTS RAINING DOWN ON EARTH (L14 -> SHOT_DUR)
+    // =========================================================================
+    const rainA = D.smoothstep(L14 - 0.5, L14 + 0.5, t);
+    if (rainA > 0.01) {
+      const rp = D.invlerp(L14 - 0.5, SHOT_DUR, t);
+      D.drawVideoSprite(ctx, sprIssBlue, 8, 6, 48, rp,
+        0, 0, D.W, D.H, {
+          alpha: rainA * 0.88,
+          zoom: D.lerp(1.02, 1.12, rp),
+          tint: 'rgba(3, 10, 26, 0.34)'
+        });
+
+      // Dozens of cosmic dust streaks & luminous organic meteoroids raining down toward blue Earth horizon
+      ctx.save();
+      ctx.globalAlpha = rainA;
+      for (let i = 0; i < 24; i++) {
+        const sp = ((t * (0.28 + D.hash(i * 3.1) * 0.35) + D.hash(i * 9.7)) % 1.0);
+        const sx = 120 + i * 74 + sp * 220;
+        const sy = D.lerp(-140, D.H + 80, sp);
+        ctx.strokeStyle = i % 3 === 0 ? `rgba(251, 191, 36, ${Math.sin(sp * Math.PI) * 0.75})` : `rgba(56, 189, 248, ${Math.sin(sp * Math.PI) * 0.85})`;
+        ctx.lineWidth = i % 4 === 0 ? 3.2 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(sx - 55, sy - 95);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+
+        ctx.fillStyle = '#F8FAFC';
+        ctx.beginPath(); ctx.arc(sx, sy, i % 4 === 0 ? 4.2 : 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    D.drawDocCaption(ctx, absT);
+    D.drawFilmGrain(ctx, absT, 0.022);
+  }
+};
+</script>
+</body>
+</html>

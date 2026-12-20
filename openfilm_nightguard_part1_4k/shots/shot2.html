@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=3840, height=2160">
+  <title>Clip 1B: Empty Beyond the Glass (4K)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 3840px; height: 2160px; overflow: hidden; background: #010306; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; position: relative; }
+    canvas { position: absolute; top: 0; left: 0; width: 3840px; height: 2160px; z-index: 1; }
+    .subtitle-overlay { position: absolute; bottom: 160px; left: 0; right: 0; display: flex; justify-content: center; z-index: 20; pointer-events: none; }
+    .subtitle-box { background: rgba(2, 6, 14, 0.88); border-left: 8px solid #ea580c; padding: 32px 76px; border-radius: 8px; backdrop-filter: blur(20px); box-shadow: 0 32px 80px rgba(0,0,0,0.95); max-width: 2880px; }
+    .subtitle-text { color: #f8fafc; font-size: 52px; font-weight: 500; letter-spacing: 1.2px; line-height: 1.45; text-align: center; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/panel_2.png" alt="Panel 2" />
+  <canvas id="c" width="3840" height="2160"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div id="subText" class="subtitle-text">I was standing ten feet from the double glass doors of Sector 4, shining a thousand-lumen flashlight straight through the pane...</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 3840, H = 2160;
+    const DURATION = 12.0;
+    const bgImg = document.getElementById('bgImg');
+    const subText = document.getElementById('subText');
+
+    window.film = {
+      frame(t) {
+        ctx.fillStyle = '#010306';
+        ctx.fillRect(0, 0, W, H);
+
+        if (t < 8.5) {
+          subText.textContent = "I was standing ten feet from the double glass doors of Sector 4, shining a thousand-lumen flashlight straight through the pane. The hallway on the other side was completely empty. Dust motes floating in the beam. Dead silent. I pressed my mic button.";
+        } else {
+          subText.textContent = 'NARRATOR (Into Mic): "Positive, man. All exits are deadbolted from the inside. Why?"';
+        }
+
+        const progress = Math.max(0, Math.min(1, t / DURATION));
+        ctx.save();
+
+        const scale = 1.0 + progress * 0.08;
+        ctx.translate(W / 2, H / 2);
+        ctx.scale(scale, scale);
+        ctx.translate(-W / 2, -H / 2);
+
+        if (bgImg && bgImg.complete) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+        ctx.restore();
+
+        // 4K Volumetric motes
+        for (let i = 0; i < 55; i++) {
+          const px = ((i * 219.4 + t * 50) % (W * 0.6)) + W * 0.2;
+          const py = ((i * 142.6 + Math.sin(t * 1.5 + i) * 50) % (H * 0.7)) + H * 0.15;
+          const sz = 2.0 + (i % 4) * 1.5;
+          ctx.fillStyle = 'rgba(240, 249, 255, 0.35)';
+          ctx.beginPath();
+          ctx.arc(px, py, sz, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 4K Vignette
+        const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.65);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(0.7, 'rgba(1, 4, 10, 0.45)');
+        vig.addColorStop(1, 'rgba(0, 1, 4, 0.9)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        // 4K grain
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        for (let i = 0; i < 240; i++) {
+          const gx = (Math.sin(t * 45 + i * 19) * 0.5 + 0.5) * W;
+          const gy = (Math.cos(t * 35 + i * 29) * 0.5 + 0.5) * H;
+          ctx.fillRect(gx, gy, 3, 3);
+        }
+      }
+    };
+  </script>
+</body>
+</html>

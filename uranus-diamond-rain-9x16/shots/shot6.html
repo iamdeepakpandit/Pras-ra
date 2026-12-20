@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050816; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+  <script src="../assets/shared.js"></script>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const C = document.getElementById('c');
+    const ctx = C.getContext('2d');
+    const SHOT_START = 33.388;
+    const {
+      W, H, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawCosmosBg, drawDiamond, drawGlassCard, drawAlertPill,
+      drawStarFlare, drawVignette, drawCaption
+    } = window.Cosmos;
+
+    function drawMiningDrone(ctx, cx, cy, sx, sy, damaged, t) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sx, sy);
+
+      // Thruster flame only before pancake crunch
+      if (!damaged) {
+        const fl = 28 + Math.sin(t * 28) * 8;
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.moveTo(-48, -68);
+        ctx.lineTo(-24, -68 - fl);
+        ctx.lineTo(-4, -68);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(4, -68);
+        ctx.lineTo(24, -68 - fl);
+        ctx.lineTo(48, -68);
+        ctx.fill();
+      }
+
+      // Left & right titanium collector claws
+      ctx.strokeStyle = damaged ? '#EF4444' : '#94A3B8';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-90, 20);
+      ctx.lineTo(-132, 76);
+      ctx.lineTo(-96, 106);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(90, 20);
+      ctx.lineTo(132, 76);
+      ctx.lineTo(96, 106);
+      ctx.stroke();
+
+      // Main titanium hull
+      const hullG = ctx.createLinearGradient(-105, -65, 105, 65);
+      hullG.addColorStop(0, '#E2E8F0');
+      hullG.addColorStop(0.5, '#94A3B8');
+      hullG.addColorStop(1, '#475569');
+      ctx.fillStyle = hullG;
+      ctx.beginPath();
+      ctx.roundRect(-105, -66, 210, 128, 36);
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = damaged ? '#F87171' : '#FFFFFF';
+      ctx.stroke();
+
+      // Glowing cockpit dome / panicked digital eyes
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.roundRect(-62, -30, 124, 56, 22);
+      ctx.fill();
+
+      ctx.strokeStyle = damaged ? '#EF4444' : '#22D3EE';
+      ctx.lineWidth = 5;
+      if (damaged) {
+        // X X panicked squashed eyes!
+        [-26, 26].forEach(ex => {
+          ctx.beginPath();
+          ctx.moveTo(ex - 12, -12);
+          ctx.lineTo(ex + 12, 10);
+          ctx.moveTo(ex + 12, -12);
+          ctx.lineTo(ex - 12, 10);
+          ctx.stroke();
+        });
+      } else {
+        // Cute excited scanner visor
+        ctx.fillStyle = '#22D3EE';
+        ctx.beginPath();
+        ctx.arc(-26, -2, 10, 0, Math.PI * 2);
+        ctx.arc(26, -2, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Label stencil on chest
+      ctx.fillStyle = '#0F172A';
+      ctx.textAlign = 'center';
+      ctx.font = '900 18px Jost, sans-serif';
+      ctx.fillText('TI-MINER 01', 0, 44);
+      ctx.restore();
+    }
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const isCrush = t > 2.85;
+        drawCosmosBg(ctx, absT, isCrush ? 'inferno' : 'cyan');
+
+        // Screen rattle right at pancake squash moment (3.25s - 4.05s)
+        const jolt = t > 3.22 && t < 3.95 ? Math.sin(t * 58) * 14 * (1 - (t - 3.22) / 0.73) : 0;
+        ctx.save();
+        ctx.translate(jolt, Math.cos(t * 47) * Math.abs(jolt) * 0.4);
+
+        // Bait diamonds gleaming below the descending ship before crush
+        drawDiamond(ctx, 340, 1140 + Math.sin(t * 2) * 10, 52, -0.2, 0.4);
+        drawDiamond(ctx, 540, 1175 + Math.cos(t * 2.3) * 10, 64, 0.1, 0.8);
+        drawDiamond(ctx, 740, 1140 + Math.sin(t * 2.1) * 10, 50, 0.25, 0.3);
+
+        // Descending titanium mining drone -> pancake squish at t = 3.25s
+        const descendY = lerp(520, 825, easeOutCubic(clamp(t / 2.6)));
+        const pancakeP = easeOutCubic(clamp((t - 3.20) / 0.36));
+        const droneScaleX = lerp(1.0, 2.08, pancakeP);
+        const droneScaleY = lerp(1.0, 0.16, pancakeP);
+        const bobY = isCrush ? 0 : Math.sin(t * 3.5) * 12;
+
+        // Crushing inward hydraulic red arrows closing in cleanly above & below the probe!
+        if (t > 2.30) {
+          const arrowP = easeInOut(clamp((t - 2.30) / 0.95));
+          const inset = lerp(20, 152, arrowP);
+          const pulse = t > 3.22 ? Math.sin((t - 3.22) * 8.0) * 6 : 0;
+          ctx.save();
+          ctx.fillStyle = '#EF4444';
+          // Top crushing arrow
+          const ty = 485 + inset + pulse;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.5 - 32, ty);
+          ctx.lineTo(W * 0.5 + 32, ty);
+          ctx.lineTo(W * 0.5 + 32, ty + 60);
+          ctx.lineTo(W * 0.5 + 64, ty + 60);
+          ctx.lineTo(W * 0.5, ty + 130);
+          ctx.lineTo(W * 0.5 - 64, ty + 60);
+          ctx.lineTo(W * 0.5 - 32, ty + 60);
+          ctx.closePath();
+          ctx.fill();
+
+          // Bottom crushing arrow
+          const by = 1145 - inset - pulse;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.5 - 32, by + 65);
+          ctx.lineTo(W * 0.5 + 32, by + 65);
+          ctx.lineTo(W * 0.5 + 32, by);
+          ctx.lineTo(W * 0.5 + 64, by);
+          ctx.lineTo(W * 0.5, by - 70);
+          ctx.lineTo(W * 0.5 - 64, by);
+          ctx.lineTo(W * 0.5 - 32, by);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        drawMiningDrone(ctx, W * 0.5, descendY + bobY + pancakeP * 30, droneScaleX, droneScaleY, t > 3.22, absT);
+
+        // Flying titanium rivets / comical sparks bursting sideways when squashed
+        if (t > 3.22 && t < 5.6) {
+          const bp = clamp((t - 3.22) / 1.8);
+          ctx.save();
+          for (let b = 0; b < 6; b++) {
+            const dir = b % 2 === 0 ? -1 : 1;
+            const bx = W * 0.5 + dir * (180 + bp * (220 + (b % 3) * 65));
+            const by = (descendY + 30) + Math.sin(b * 2.3) * 40 - bp * 35 + bp * bp * 95;
+            ctx.fillStyle = b % 2 === 0 ? '#FDE68A' : '#CBD5E1';
+            ctx.globalAlpha = clamp(1 - bp * 0.9);
+            ctx.beginPath();
+            ctx.arc(bx, by, 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Shockwave ring on impact
+        if (t > 3.22 && t < 4.25) {
+          const sw = clamp((t - 3.22) / 0.95);
+          ctx.save();
+          ctx.strokeStyle = `rgba(248,113,113,${(1 - sw) * 0.85})`;
+          ctx.lineWidth = 10 * (1 - sw);
+          ctx.beginPath();
+          ctx.ellipse(W * 0.5, descendY + 30, lerp(110, 420, sw), lerp(28, 95, sw), 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Telemetry modal card at top
+        const cardS = easeOutBack(clamp((t - 0.10) / 0.42));
+        drawGlassCard(ctx, 130, 140, 820, 210, isCrush ? '#EF4444' : '#22D3EE', cardS);
+        ctx.save();
+        ctx.translate(W * 0.5, 245);
+        ctx.scale(cardS, cardS);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isCrush ? '#FCA5A5' : '#67E8F9';
+        ctx.font = '800 22px Jost, sans-serif';
+        ctx.fillText('MINING PROBE · TITANIUM HULL TELEMETRY', 0, -56);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 42px Jost, sans-serif';
+        ctx.fillText(t < 3.22 ? 'DIVING FOR DIAMONDS...' : 'HULL: PANCAKED IN 0.004 SEC', 0, 0);
+
+        ctx.fillStyle = t < 3.22 ? '#FBBF24' : '#F87171';
+        ctx.font = '800 24px Jost, sans-serif';
+        ctx.fillText(t < 3.22 ? 'EXTREME PRESSURE WARNING' : 'REPAIR COST: $∞ · ZERO SURVIVABILITY', 0, 56);
+        ctx.restore();
+
+        ctx.restore();
+        drawVignette(ctx, 0.25);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

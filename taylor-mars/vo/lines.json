@@ -1,0 +1,51 @@
+[
+ {
+  "id": "v1",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "What if Taylor Swift sang a song on Mars? Well, this might be her first concert with zero fans!",
+  "asr": "What if Taylor Swift sang a song on Mars? Well, this might be her first concert with zero fans!"
+ },
+ {
+  "id": "v2",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "Mars has almost no breathable oxygen, so Taylor needs a spacesuit. Sorry, Taylor, no hair flips today!",
+  "asr": "Mars has almost no breathable oxygen, so Taylor needs a space suit. Sorry, Taylor, no hair flips today!"
+ },
+ {
+  "id": "v3",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "Mars has extremely thin air, so her voice can't travel very far. Even her biggest hit can't reach the next rover!",
+  "asr": "Mars has extremely thin air, so her voice can't travel very far. Even her biggest hit can't reach the next rover!"
+ },
+ {
+  "id": "v4",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "Sound travels slower on Mars, and high notes behave differently. Even Mars is making its own remix of Taylor's song!",
+  "asr": "Sound travels slower on Mars, and high notes behave differently. Even Mars is making its own remix of Taylor's song!"
+ },
+ {
+  "id": "v5",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "Luckily, radio waves work in space. So Taylor sends her song straight to Earth!",
+  "asr": "Luckily, radio waves work in space. So Taylor sends her song straight to Earth!"
+ },
+ {
+  "id": "v6",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "Mars has only thirty-eight percent of Earth's gravity, so Taylor can jump much higher while singing!",
+  "asr": "Mars has only 38% of Earth's gravity, so Taylor can jump much higher while singing!"
+ },
+ {
+  "id": "v7",
+  "voice": "am_michael",
+  "speed": 1.15,
+  "text": "So, Taylor can sing on Mars, but there's one problem. Nobody can hear her! At least the Martian rover bought the album!",
+  "asr": "So, Taylor can sing on Mars, but there's one problem. Nobody can hear her! At least the Martian rover bought the album!"
+ }
+]

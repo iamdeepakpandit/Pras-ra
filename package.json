@@ -12,6 +12,9 @@
     "hyperframes": "^0.9.70"
   },
   "dependencies": {
-    "postcss": "^8.5.33"
+    "gsap": "^3.15.1",
+    "playwright": "^1.65.1",
+    "postcss": "^8.5.33",
+    "three": "^0.187.0"
   }
 }

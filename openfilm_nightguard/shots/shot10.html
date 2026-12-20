@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 10: Morning Relief</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #030508;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 80px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(3, 5, 8, 0.85);
+      border-left: 4px solid #ea580c;
+      padding: 16px 36px;
+      border-radius: 4px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+      max-width: 1400px;
+    }
+    .subtitle-text {
+      color: #f1f5f9;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">On my very first morning, right at 5:55 AM, my relief guard arrived—a guy in his late fifties named Walt who had worked the day shift there for eleven years.</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    ctx.fillStyle = '#040711';
+    ctx.fillRect(0, 0, W, H);
+
+    // Pre-dawn 5:55 AM blue light flooding from outside glass entrance
+    const dawn = ctx.createLinearGradient(W * 0.6, 0, W * 0.2, H);
+    dawn.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+    dawn.addColorStop(1, 'rgba(4, 7, 17, 0)');
+    ctx.fillStyle = dawn;
+    ctx.fillRect(0, 0, W, H);
+
+    // Glass entrance door frame
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(W * 0.45, H * 0.15, 480, H * 0.85);
+
+    // Walt standing outside in dawn light holding thermos
+    ctx.save();
+    ctx.translate(W * 0.65, H * 0.5);
+
+    // Walt silhouette / jacket
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-60, -100, 120, 240);
+    // Weathered face profile
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath(); ctx.arc(0, -140, 42, 0, Math.PI * 2); ctx.fill();
+
+    // Metallic Thermos in hand
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(50, -20, 30, 80);
+    ctx.restore();
+
+    // Clock HUD: 05:55 AM
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '700 24px "Courier New", monospace';
+    ctx.fillText('SHIFT HANDOVER // 05:55 AM', 100, 120);
+  }
+};
+
+
+    // Auto-preview loop for browser debugging
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = ((now - st) / 1000);
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

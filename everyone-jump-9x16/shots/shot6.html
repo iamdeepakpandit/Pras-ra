@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050A1F; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+  <script src="../assets/shared.js"></script>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const C = document.getElementById('c');
+    const ctx = C.getContext('2d');
+    const SHOT_START = 33.899;
+    const {
+      W, H, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawEarth, drawGlassCard, drawAlertPill,
+      drawVignette, drawCaption
+    } = window.JumpFX;
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawSpaceBg(ctx, absT, 'alert');
+
+        // Top half: Earth vibing untouched with ZERO scratches!
+        drawEarth(ctx, W * 0.5, 340, 145, absT, 'cool', 1);
+        drawAlertPill(ctx, W * 0.5, 130, 'EARTH DAMAGE REPORT: ZERO SCRATCHES', '#10B981', '#FFFFFF', easeOutBack(clamp((t - 0.1) / 0.35)));
+
+        // Bottom Phone Chaos UI Modal ("zero Wi-Fi, 1% battery, 47-year Uber wait")
+        const phoneS = easeOutBack(clamp((t - 1.55) / 0.50));
+        if (phoneS > 0.05) {
+          const px = 165, py = 540, pw = 750, ph = 835;
+          drawGlassCard(ctx, px, py, pw, ph, '#F43F5E', phoneS);
+
+          ctx.save();
+          ctx.translate(W * 0.5, py + ph * 0.5);
+          ctx.scale(clamp(phoneS, 0, 1), clamp(phoneS, 0, 1));
+          ctx.translate(-W * 0.5, -(py + ph * 0.5));
+
+          // Status bar inside fake phone: NO WIFI + flashing 1% BATTERY!
+          ctx.fillStyle = '#0F172A';
+          ctx.beginPath();
+          ctx.roundRect(px + 30, py + 28, pw - 60, 74, 18);
+          ctx.fill();
+
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#F87171';
+          ctx.font = '900 26px Jost, sans-serif';
+          ctx.fillText('NO WI-FI · 0 BARS', px + 58, py + 66);
+
+          // Red 1% Battery icon on right of status bar
+          const blink = Math.sin(t * 9) > -0.2;
+          ctx.strokeStyle = '#F87171';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(px + pw - 140, py + 48, 66, 34);
+          ctx.fillStyle = '#F87171';
+          ctx.fillRect(px + pw - 74, py + 57, 8, 16);
+          if (blink) ctx.fillRect(px + pw - 135, py + 53, 12, 24);
+          ctx.textAlign = 'right';
+          ctx.font = '900 24px Jost, sans-serif';
+          ctx.fillText('1%', px + pw - 155, py + 66);
+
+          // Hilarious RideShare App panel popping at t = 4.2s ("47-year wait for an Uber home")
+          const appPop = easeOutBack(clamp((t - 3.6) / 0.45));
+          ctx.fillStyle = '#1E293B';
+          ctx.beginPath();
+          ctx.roundRect(px + 36, py + 130, pw - 72, 250, 22);
+          ctx.fill();
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#7DD3FC';
+          ctx.font = '800 22px Jost, sans-serif';
+          ctx.fillText('RIDESHARE APP · RHODE ISLAND PICKUP', W * 0.5, py + 172);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '900 48px Jost, sans-serif';
+          ctx.fillText(appPop > 0.3 ? 'WAIT TIME: 47 YEARS' : 'SEARCHING DRIVERS...', W * 0.5, py + 235);
+
+          ctx.fillStyle = '#FBBF24';
+          ctx.font = '800 25px Jost, sans-serif';
+          ctx.fillText('7,999,999,999 PEOPLE AHEAD OF YOU', W * 0.5, py + 298);
+          ctx.fillStyle = '#FB7185';
+          ctx.font = '800 23px Jost, sans-serif';
+          ctx.fillText('SURGE PRICING: 999,999x', W * 0.5, py + 340);
+
+          // Chaotic animated red traffic jam arrows inside mini map below
+          const mapY = py + 410, mapH = 385;
+          ctx.fillStyle = '#0B132B';
+          ctx.beginPath();
+          ctx.roundRect(px + 36, mapY, pw - 72, mapH, 22);
+          ctx.fill();
+
+          // Red gridlocked highway grid lines
+          ctx.strokeStyle = '#EF4444';
+          ctx.lineWidth = 8;
+          ctx.lineCap = 'round';
+          for (let r = 0; r < 5; r++) {
+            const ry = mapY + 60 + r * 66;
+            ctx.beginPath();
+            ctx.moveTo(px + 75, ry);
+            ctx.lineTo(px + pw - 75, ry);
+            ctx.stroke();
+
+            // Flashing yellow hazard dots stuck in gridlock
+            for (let d = 0; d < 6; d++) {
+              const dx = px + 115 + d * 100 + Math.sin(t * 2 + r + d) * 4;
+              ctx.fillStyle = d % 2 === 0 ? '#FDE68A' : '#FB7185';
+              ctx.beginPath();
+              ctx.arc(dx, ry, 8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          drawAlertPill(ctx, W * 0.5, mapY + mapH - 52, 'TRAFFIC STATUS: PLEASE START WALKING', '#E11D48', '#FFFFFF', 1);
+
+          ctx.restore();
+        }
+
+        drawVignette(ctx, 0.24);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

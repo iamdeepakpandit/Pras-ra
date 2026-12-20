@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020408; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-drake" src="../assets/images/drake.jpg" style="display:none" />
+<img id="img-sagan" src="../assets/images/sagan.jpg" style="display:none" />
+<img id="img-shostak" src="../assets/images/shostak.jpg" style="display:none" />
+<img id="img-seti" src="../assets/images/scene_observatory_seti.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s03.start;
+const SHOT_DUR = D.BEATS.shots.s03.end - SHOT_START;
+const L5_START = D.BEATS.lines[5].start - SHOT_START;
+const L6_START = D.BEATS.lines[6].start - SHOT_START;
+const L7_START = D.BEATS.lines[7].start - SHOT_START;
+
+const imgDrake = document.getElementById('img-drake');
+const imgSagan = document.getElementById('img-sagan');
+const imgShostak = document.getElementById('img-shostak');
+const imgSeti = document.getElementById('img-seti');
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    D.drawCosmicNoirBg(ctx, absT, { driftX: -t * 7, driftY: -t * 1.5, nebula: 0.85, grid: 0.032, bokeh: 0.95 });
+
+    // Real-life SETI Desert Observatory Radio Dish Array Cutaway during Seth Shostak / SETI!
+    const setiBgAlpha = D.smoothstep(L7_START - 0.5, L7_START + 1.2, t) * 0.65;
+    D.drawRealSceneBg(ctx, imgSeti, t - L7_START, {
+      alpha: setiBgAlpha,
+      scale: 1.03 + Math.max(0, t - L7_START) * 0.012,
+      panY: D.lerp(18, -12, D.invlerp(L7_START, SHOT_DUR, t)),
+      tint: 'rgba(4, 10, 22, 0.42)'
+    });
+
+    const p1In = D.easeOutCubic(D.invlerp(L5_START, L5_START + 0.85, t));
+    const p2In = D.easeOutCubic(D.invlerp(L6_START - 0.1, L6_START + 0.75, t));
+    const p3In = D.easeOutCubic(D.invlerp(L7_START - 0.1, L7_START + 0.75, t));
+
+    const focus1 = t < L6_START ? 1.0 : 0.65;
+    const focus2 = (t >= L6_START - 0.1 && t < L7_START) ? 1.0 : (t >= L7_START ? 0.65 : 0.0);
+    const focus3 = t >= L7_START - 0.1 ? 1.0 : 0.0;
+
+    const spotX = t < L6_START ? 380 : (t < L7_START ? 960 : 1540);
+    ctx.save();
+    const spotG = ctx.createRadialGradient(spotX, 460, 40, spotX, 460, 560);
+    spotG.addColorStop(0, 'rgba(245, 158, 11, 0.16)');
+    spotG.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    ctx.fillStyle = spotG;
+    ctx.fillRect(0, 0, D.W, D.H);
+    ctx.restore();
+
+    // PANEL 1: FRANK DRAKE
+    if (p1In > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = p1In * (0.42 + 0.58 * focus1);
+      ctx.translate(115, 145 + (1 - p1In) * 65);
+      D.drawArchivalDossier(ctx, 0, 0, 530, 725, -0.8, {
+        headerTag: 'EVIDENCE A // GREEN BANK, 1961',
+        stamp: '1961'
+      });
+
+      D.drawArchivalPhoto(ctx, imgDrake, 265, 172, 102, -0.02, { sepia: true, zoom: 1.10, fallback: 'drake' });
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '800 34px Jost, sans-serif';
+      ctx.fillText('FRANK DRAKE', 265, 318);
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 16px monospace';
+      ctx.fillText('RADIO ASTRONOMER // CORNELL', 265, 348);
+
+      ctx.fillStyle = '#0F172A';
+      D.roundRectPath(ctx, 34, 382, 462, 185, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '700 14px monospace';
+      ctx.fillText('THE DRAKE EQUATION', 265, 412);
+
+      const terms = ['N', '=', 'R*', '· fₚ', '· nₑ', '· fₗ', '· fᵢ', '· fᶜ', '· L'];
+      const activeIdx = Math.floor((t * 1.7) % terms.length);
+      ctx.font = '800 30px Jost, sans-serif';
+      let cursorX = 58;
+      ctx.textAlign = 'left';
+      for (let i = 0; i < terms.length; i++) {
+        ctx.fillStyle = i === activeIdx ? '#FBBF24' : '#F8FAFC';
+        ctx.fillText(terms[i], cursorX, 472);
+        cursorX += ctx.measureText(terms[i]).width + 10;
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = '600 16px Jost, sans-serif';
+      ctx.fillText('Estimating communicable civilizations in the Milky Way', 265, 530);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 18px Jost, sans-serif';
+      ctx.fillText('Even conservative math yields', 265, 622);
+      ctx.fillStyle = '#B91C1C';
+      ctx.font = '800 26px Jost, sans-serif';
+      ctx.fillText('THOUSANDS OF WORLDS', 265, 658);
+      ctx.restore();
+    }
+
+    // PANEL 2: CARL SAGAN
+    if (p2In > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = p2In * (0.42 + 0.58 * focus2);
+      ctx.translate(695, 145 + (1 - p2In) * 65);
+      D.drawArchivalDossier(ctx, 0, 0, 530, 725, 0.6, {
+        headerTag: 'EVIDENCE B // VOYAGER & COSMOS',
+        stamp: 'PALE BLUE DOT',
+        stampColor: '#0369A1'
+      });
+
+      D.drawArchivalPhoto(ctx, imgSagan, 265, 172, 102, -0.05, { sepia: false, zoom: 1.02, fallback: 'sagan' });
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '800 34px Jost, sans-serif';
+      ctx.fillText('CARL SAGAN', 265, 318);
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 16px monospace';
+      ctx.fillText('PLANETARY SCIENTIST // AUTHOR', 265, 348);
+
+      ctx.fillStyle = '#04060D';
+      D.roundRectPath(ctx, 34, 382, 462, 165, 8);
+      ctx.fill();
+      ctx.save();
+      D.roundRectPath(ctx, 34, 382, 462, 165, 8);
+      ctx.clip();
+      const beam = ctx.createLinearGradient(150, 382, 370, 547);
+      beam.addColorStop(0, 'rgba(251, 191, 36, 0.0)');
+      beam.addColorStop(0.5, 'rgba(251, 191, 36, 0.28)');
+      beam.addColorStop(1, 'rgba(251, 191, 36, 0.0)');
+      ctx.fillStyle = beam;
+      ctx.fillRect(34, 382, 462, 165);
+
+      const dotPulse = 1 + 0.25 * Math.sin(absT * 3.5);
+      ctx.fillStyle = '#38BDF8';
+      ctx.beginPath(); ctx.arc(265, 465, 3.6 * dotPulse, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(265, 465, 18, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.fillStyle = '#BAE6FD';
+      ctx.font = '700 14px monospace';
+      ctx.fillText('EARTH // 0.12 PIXELS', 265, 514);
+      ctx.restore();
+
+      ctx.fillStyle = '#1E293B';
+      ctx.font = '700 22px Jost, sans-serif';
+      ctx.fillText('"The universe is a pretty big place.', 265, 595);
+      ctx.fillText('If it\'s just us, seems like an', 265, 628);
+      ctx.fillStyle = '#B91C1C';
+      ctx.font = '800 26px Jost, sans-serif';
+      ctx.fillText('AWFUL WASTE OF SPACE."', 265, 666);
+      ctx.restore();
+    }
+
+    // PANEL 3: SETH SHOSTAK // SETI INSTITUTE
+    if (p3In > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = p3In * (0.42 + 0.58 * focus3);
+      ctx.translate(1275, 145 + (1 - p3In) * 65);
+      D.drawArchivalDossier(ctx, 0, 0, 530, 725, -0.5, {
+        headerTag: 'EVIDENCE C // SETI INSTITUTE',
+        stamp: 'LISTENING',
+        stampColor: '#047857'
+      });
+
+      D.drawArchivalPhoto(ctx, imgShostak, 265, 172, 102, -0.05, { sepia: false, zoom: 1.10, fallback: 'shostak' });
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '800 34px Jost, sans-serif';
+      ctx.fillText('SETH SHOSTAK', 265, 318);
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 16px monospace';
+      ctx.fillText('SENIOR ASTRONOMER // SETI', 265, 348);
+
+      ctx.fillStyle = '#070D19';
+      D.roundRectPath(ctx, 34, 382, 462, 232, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.save();
+      D.roundRectPath(ctx, 34, 382, 462, 232, 8);
+      ctx.clip();
+
+      for (let b = 0; b < 32; b++) {
+        const bh = 8 + 26 * (0.5 + 0.5 * Math.sin(t * 4.5 + b * 0.9));
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fillRect(46 + b * 14, 610 - bh, 9, bh);
+      }
+
+      const dishSweep = -0.55 + Math.sin(t * 0.65) * 0.25;
+      D.drawRadioTelescope(ctx, 145, 558, 0.58, dishSweep, absT, 1.0);
+      D.drawRadioTelescope(ctx, 265, 558, 0.72, dishSweep, absT + 0.3, 1.0);
+      D.drawRadioTelescope(ctx, 385, 558, 0.58, dishSweep, absT + 0.6, 1.0);
+
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = '700 14px monospace';
+      ctx.textAlign = 'left';
+      const freq = (1420.405 + Math.sin(t * 1.9) * 0.012).toFixed(3);
+      ctx.fillText(`FREQ // ${freq} MHz (HYDROGEN LINE)`, 50, 408);
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '800 24px Jost, sans-serif';
+      ctx.fillText('DECADES SCANNING THE SKY', 265, 654);
+      ctx.fillStyle = '#64748B';
+      ctx.font = '600 17px Jost, sans-serif';
+      ctx.fillText('42-dish Allen Telescope Array — still waiting', 265, 684);
+      ctx.restore();
+    }
+
+    D.drawCinemaFrameOverlay(ctx, absT, 'CHAPTER 02 // THE MATHEMATICIANS & LISTENERS');
+    D.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

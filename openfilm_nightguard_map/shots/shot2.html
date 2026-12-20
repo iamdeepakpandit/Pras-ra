@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 2: Marcus at the Monitors (map_animation)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #0c0a09;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .hud-meta {
+      position: absolute;
+      top: 40px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: rgba(234, 88, 12, 0.85);
+      border-bottom: 1px solid rgba(234, 88, 12, 0.3);
+      padding-bottom: 12px;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 60px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(12, 10, 9, 0.92);
+      border-left: 4px solid #ea580c;
+      padding: 16px 38px;
+      border-radius: 4px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 36px rgba(0,0,0,0.9);
+      max-width: 1450px;
+    }
+    .subtitle-text {
+      color: #f8fafc;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-meta">
+    <span>THE NIGHT GUARD ARCHIVES // SHOT_02</span>
+    <span>STYLE: MAP_ANIMATION // CARTOGRAPHIC BLUEPRINT</span>
+  </div>
+
+  <canvas id="c" width="1920" height="1080"></canvas>
+
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">Are you sure nobody else has a key to the East Wing?</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    const p = Math.min(t / 5.0, 1.0);
+    ctx.fillStyle = '#0c0a09';
+    ctx.fillRect(0, 0, W, H);
+
+    // Facility Overview Blueprint Grid
+    ctx.strokeStyle = 'rgba(234, 88, 12, 0.15)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 60) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 60) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Floorplan Architecture lines
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 3;
+    // Central Facility Perimeter
+    ctx.strokeRect(300, 180, 1320, 720);
+    // Corridors & Wings
+    ctx.strokeRect(300, 180, 380, 320); // West Wing
+    ctx.strokeRect(1240, 180, 380, 320); // East Wing
+    ctx.strokeRect(680, 180, 560, 420); // Central Atrium
+
+    // Security Control Room highlighted (zoom focus)
+    const crX = 720, crY = 240, crW = 280, crH = 200;
+    ctx.fillStyle = 'rgba(234, 88, 12, 0.25)';
+    ctx.fillRect(crX, crY, crW, crH);
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(crX, crY, crW, crH);
+
+    // Pulsing Red Target Node on Control Room (Marcus Position)
+    const pulseR = 15 + Math.sin(t * 8.0) * 6;
+    ctx.fillStyle = '#ef4444';
+    ctx.shadowColor = '#ef4444';
+    ctx.shadowBlur = 20;
+    ctx.beginPath(); ctx.arc(crX + crW / 2, crY + crH / 2, pulseR, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Tactical Blueprint Callout
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 28px "Inter", sans-serif';
+    ctx.fillText('SECURITY CONTROL ROOM // MARCUS STATION', crX + 320, crY + 90);
+    ctx.font = '600 20px "Courier New", monospace';
+    ctx.fillStyle = '#ea580c';
+    ctx.fillText("COORDINATES: N 42-18-04 | AUDIO COMM: ACTIVE", crX + 320, crY + 130);
+  }
+};
+
+
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = (now - st) / 1000;
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

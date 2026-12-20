@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #050814; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createHeroAstronaut3D, createSpaceWaterProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 20.885;
+    const {
+      clamp, lerp, easeOutCubic, easeOutBack, isTalking,
+      drawGlassCard, drawAlertPill, drawVignette, drawCaption
+    } = window.SpaceWater;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x050814);
+
+    const space = createSpaceWaterProps3D();
+    space.treadmillGroup.visible = false;
+    space.fanGroup.visible = false;
+    space.dropsGroup.visible = false;
+    scene.add(space.group);
+
+    // Background reacting Astronaut watching his towel betray him!
+    const astro = createHeroAstronaut3D('buster');
+    astro.root.position.set(0, 0.25, -1.65);
+    scene.add(astro.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const wringP = easeOutCubic(clamp((t - 1.25) / 4.4));
+
+        space.earth.rotation.y = absT * 0.07;
+        space.starGroup.rotation.z = absT * 0.015;
+
+        astro.pose({ t: absT, talk, blink: false, mood: wringP > 0.35 ? 'shock' : 'normal', zeroG: true });
+
+        // 3D Twisted Cylindrical Towel + Spiraling Water Droplets crawling back up both arms!
+        space.towelGroup.visible = true;
+        space.towelGroup.position.set(0, 1.25, 0.65);
+        space.towelGroup.rotation.set(0.25, Math.sin(t * 1.4) * 0.15, 0);
+
+        space.towelSegs.forEach((seg, idx) => {
+          const twistPhase = (idx - 4) * 0.35 * wringP * Math.sin(t * 7.5);
+          seg.rotation.x = twistPhase;
+          const squeeze = 1.0 - 0.30 * wringP * (1 - Math.abs(idx - 4) / 4.5);
+          seg.scale.set(1, squeeze, squeeze);
+        });
+
+        space.spiralDrops.forEach((sd, idx) => {
+          const side = idx % 2 === 0 ? 1 : -1;
+          const frac = (idx / 22);
+          const span = lerp(0.05, 1.55, wringP * (0.3 + frac * 0.7));
+          const helixA = span * 6.5 - t * 6.0;
+          const rad = 0.24 + Math.sin(frac * Math.PI) * 0.14;
+          sd.position.set(side * span, Math.sin(helixA) * rad, Math.cos(helixA) * rad);
+          sd.scale.setScalar(wringP > 0.05 ? 0.85 : 0.001);
+        });
+
+        camera.fov = 38;
+        camera.updateProjectionMatrix();
+        camera.position.set(lerp(-0.35, 0.35, clamp(t / 6.2)), 1.52, lerp(3.15, 2.75, clamp(t / 6.2)));
+        camera.lookAt(0, 1.35, 0.1);
+
+        renderer.render(scene, camera);
+        ctx2d.drawImage(glCanvas, 0, 0);
+        drawVignette(ctx2d, 0.22);
+
+        drawAlertPill(ctx2d, 540, 235, 'ZERO-G TOWEL WRING TEST', '#0284C7', '#FFFFFF', easeOutBack(clamp(t / 0.28 + 0.25)));
+
+        if (t > 2.45) {
+          drawGlassCard(ctx2d, 160, 1080, 760, 150, 'rgba(239, 68, 68, 0.50)', easeOutBack(clamp((t - 2.45) / 0.28)));
+          ctx2d.save();
+          ctx2d.textAlign = 'center';
+          ctx2d.fillStyle = '#F43F5E'; ctx2d.font = "800 24px 'Jost', sans-serif";
+          ctx2d.fillText('SPIRAL ALERT · SURFACE TENSION LOCKED', 540, 1130);
+          ctx2d.fillStyle = '#F8FAFC'; ctx2d.font = "800 33px 'Jost', sans-serif";
+          ctx2d.fillText('WATER CRAWLS RIGHT BACK UP YOUR ARMS', 540, 1184);
+          ctx2d.restore();
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>

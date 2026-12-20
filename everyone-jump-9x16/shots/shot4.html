@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050A1F; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+  <script src="../assets/shared.js"></script>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const C = document.getElementById('c');
+    const ctx = C.getContext('2d');
+    const SHOT_START = 20.157;
+    const {
+      W, H, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawEarth, drawGlassCard, drawAlertPill,
+      drawStarFlare, drawVignette, drawCaption
+    } = window.JumpFX;
+
+    function drawHydrogenAtom(ctx, cx, cy, r, t) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Electron orbital ring
+      ctx.strokeStyle = 'rgba(56,189,248,0.55)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Orbiting bright cyan electron
+      const ang = t * 3.4;
+      const ex = Math.cos(ang) * r;
+      const ey = Math.sin(ang) * r;
+      ctx.fillStyle = '#38BDF8';
+      ctx.shadowColor = '#38BDF8';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+
+      // Center Proton (glowing coral sphere)
+      const pg = ctx.createRadialGradient(-8, -8, 3, 0, 0, 34);
+      pg.addColorStop(0, '#FCA5A5');
+      pg.addColorStop(0.5, '#EF4444');
+      pg.addColorStop(1, '#7F1D1D');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 22px Jost, sans-serif';
+      ctx.fillText('H⁺', 0, 1);
+
+      ctx.restore();
+    }
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawSpaceBg(ctx, absT, 'cosmos');
+
+        // Top Physics Check Card
+        const cardS = easeOutBack(clamp((t - 0.08) / 0.35));
+        drawAlertPill(ctx, W * 0.5, 155, 'ORBITAL DISPLACEMENT SCANNER', '#7C3AED', '#FFFFFF', cardS);
+
+        // Top left/center mini Earth barely budging 0.0001 px
+        drawEarth(ctx, W * 0.5, 420, 150, absT, 'smirk', 0);
+
+        // Microscope / Nanometer Zoom Lens Modal in center frame
+        const lensS = easeOutBack(clamp((t - 0.55) / 0.50));
+        drawGlassCard(ctx, 115, 635, 850, 620, '#38BDF8', lensS);
+
+        if (lensS > 0.25) {
+          ctx.save();
+          ctx.translate(W * 0.5, 945);
+          ctx.scale(clamp(lensS, 0, 1), clamp(lensS, 0, 1));
+          ctx.translate(-W * 0.5, -945);
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#7DD3FC';
+          ctx.font = '800 22px Jost, sans-serif';
+          ctx.fillText('ZOOM: 10,000,000,000x · SUBATOMIC SCALE', W * 0.5, 685);
+
+          // Single Hydrogen Atom glowing inside lens
+          drawHydrogenAtom(ctx, W * 0.5, 920, 155, absT);
+
+          // Atom width measurement bracket below atom
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.5 - 155, 1105);
+          ctx.lineTo(W * 0.5 - 155, 1125);
+          ctx.lineTo(W * 0.5 + 155, 1125);
+          ctx.lineTo(W * 0.5 + 155, 1105);
+          ctx.stroke();
+
+          ctx.fillStyle = '#BAE6FD';
+          ctx.font = '800 22px Jost, sans-serif';
+          ctx.fillText('1 HYDROGEN ATOM (10⁻¹⁰ METERS)', W * 0.5, 1155);
+
+          // Tiny microscopic sliver representing Earth's 1/100th-atom recoil!
+          const recoilPop = easeOutCubic(clamp((t - 2.05) / 0.65));
+          if (recoilPop > 0) {
+            ctx.fillStyle = '#F59E0B';
+            ctx.fillRect(W * 0.5 - 2, 1188, 4, 22);
+            drawAlertPill(ctx, W * 0.5, 1218, 'EARTH PUSHED: < 1% OF THIS ATOM!', '#F59E0B', '#090D16', recoilPop);
+          }
+
+          ctx.restore();
+        }
+
+        // Trolling Stamp ("NICE TRY!") slamming down at t = 4.25s
+        if (t > 4.25) {
+          const stampP = easeOutBack(clamp((t - 4.25) / 0.30));
+          ctx.save();
+          ctx.translate(770, 515);
+          ctx.rotate(-0.22);
+          ctx.scale(stampP, stampP);
+          ctx.strokeStyle = '#F43F5E';
+          ctx.lineWidth = 7;
+          ctx.fillStyle = 'rgba(244,63,94,0.18)';
+          ctx.beginPath();
+          ctx.roundRect(-145, -45, 290, 90, 16);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FB7185';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '900 40px Jost, sans-serif';
+          ctx.fillText('NICE TRY!', 0, 2);
+          ctx.restore();
+        }
+
+        drawVignette(ctx, 0.24);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

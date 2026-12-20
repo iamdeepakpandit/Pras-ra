@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Shot 14: The Headlights</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #030508;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      position: relative;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+    }
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 80px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .subtitle-box {
+      background: rgba(3, 5, 8, 0.85);
+      border-left: 4px solid #ea580c;
+      padding: 16px 36px;
+      border-radius: 4px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+      max-width: 1400px;
+    }
+    .subtitle-text {
+      color: #f1f5f9;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div class="subtitle-overlay">
+    <div class="subtitle-box">
+      <div class="subtitle-text">Then he walked back to his sedan, turned on his headlights, and sat there watching the front doors.</div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1920, H = 1080;
+
+    
+window.film = {
+  frame(t) {
+    ctx.fillStyle = '#010204';
+    ctx.fillRect(0, 0, W, H);
+
+    // Wide shot from deep inside the dark lobby looking out through glass
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(W * 0.15, H * 0.15, W * 0.7, H * 0.7);
+
+    // Car sedan parked across asphalt
+    const carX = W * 0.52, carY = H * 0.48;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(carX - 160, carY - 40, 320, 90);
+
+    // Blinding white headlights flicking on at t = 1.2s
+    if (t > 1.2) {
+      const beamL = ctx.createRadialGradient(carX - 80, carY + 15, 10, carX - 180, H * 0.8, 650);
+      beamL.addColorStop(0, '#ffffff');
+      beamL.addColorStop(0.25, 'rgba(255, 255, 255, 0.75)');
+      beamL.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = beamL;
+      ctx.beginPath(); ctx.moveTo(carX - 80, carY + 15); ctx.lineTo(0, H); ctx.lineTo(W * 0.45, H); ctx.fill();
+
+      const beamR = ctx.createRadialGradient(carX + 80, carY + 15, 10, carX + 180, H * 0.8, 650);
+      beamR.addColorStop(0, '#ffffff');
+      beamR.addColorStop(0.25, 'rgba(255, 255, 255, 0.75)');
+      beamR.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = beamR;
+      ctx.beginPath(); ctx.moveTo(carX + 80, carY + 15); ctx.lineTo(W * 0.55, H); ctx.lineTo(W, H); ctx.fill();
+
+      // Glare flares across the lobby glass pane
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.fillRect(W * 0.15, H * 0.15, W * 0.7, H * 0.7);
+    }
+  }
+};
+
+
+    // Auto-preview loop for browser debugging
+    let st = null;
+    function loop(now) {
+      if (!st) st = now;
+      const t = ((now - st) / 1000);
+      if (window.film && window.film.frame) {
+        window.film.frame(t);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

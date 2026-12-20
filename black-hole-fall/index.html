@@ -1,0 +1,397 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Jost'; src: url(fonts/Jost.ttf); font-weight: 100 900; font-display: block; }
+html, body { margin: 0; background: #05060F; overflow: hidden; }
+#wrap { position: relative; width: 1080px; height: 1920px; }
+canvas, svg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+</style></head>
+<body>
+<div id="wrap">
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <svg id="s" viewBox="0 0 1080 1920" width="1080" height="1920" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+<script>
+// What If You Fall Into a Black Hole? — Realistic Relativistic Black Hole + Scale Zoom Explainer (9:16 English)
+const W = 1080, H = 1920, DUR = 44;
+const QS = new URLSearchParams(location.search), FROM = +(QS.get('from') || 0), TO = +(QS.get('to') || DUR);
+window.DUR = TO - FROM;
+const svg = document.getElementById('s'), NS = 'http://www.w3.org/2000/svg';
+const glCanvas = document.getElementById('gl');
+
+const C = {
+  night: '#060714', ring1: '#151836', ring2: '#232856',
+  blue: '#4D7CFE', mint: '#3FD8AE', coral: '#FF6B5E', coralS: '#E14B45',
+  sun: '#FFC84A', sunS: '#F2A12F', cream: '#FFF4E2', creamS: '#F0DCC0', mist: '#9FA6E0'
+};
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
+const EASE = {
+  lin: u => u,
+  io: u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
+  o: u => 1 - Math.pow(1 - u, 3),
+  el: u => u >= 1 ? 1 : 1 - Math.exp(-5.5 * u) * Math.cos(u * Math.PI * 3.1),
+};
+function K(t, keys) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    const [t1, v1, e] = keys[i];
+    if (t <= t1) {
+      const [t0, v0] = keys[i - 1], u = EASE[e || 'io'](clamp((t - t0) / Math.max(t1 - t0, 1e-6), 0, 1));
+      return lerp(v0, v1, u);
+    }
+  }
+  return keys[keys.length - 1][1];
+}
+
+// ---------------------------------------------------------------- WebGL2 Relativistic Black Hole Shader
+const gl = glCanvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
+const VS = `#version 300 es
+in vec2 a_pos;
+out vec2 v_uv;
+void main() { v_uv = a_pos * 0.5 + 0.5; gl_Position = vec4(a_pos, 0.0, 1.0); }`;
+
+const FS = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 outColor;
+uniform float u_time;
+uniform vec2 u_res;
+uniform vec2 u_bhCenter; // normalized (0..1)
+uniform float u_bhScale; // radius scale
+uniform float u_redshift;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.04; a *= 0.5; }
+  return v;
+}
+
+// Gravitationally lensed starfield
+vec3 starfield(vec2 uv, vec2 bhPos, float rs) {
+  vec2 d = uv - bhPos;
+  float r = length(d);
+  // Einstein ring deflection
+  vec2 lensed = bhPos + d * (1.0 - (rs * rs * 0.85) / max(r * r, rs * rs * 0.25));
+  vec3 col = vec3(0.015, 0.018, 0.055);
+  // Subtle Milky Way dust band
+  float mw = fbm(lensed * 3.2 + vec2(1.4, -0.7));
+  col += vec3(0.035, 0.045, 0.11) * smoothstep(0.35, 0.85, mw);
+  // Crisp stars
+  for (int layer = 0; layer < 2; layer++) {
+    float sc = layer == 0 ? 55.0 : 110.0;
+    vec2 gv = fract(lensed * sc) - 0.5;
+    vec2 id = floor(lensed * sc);
+    float h = hash(id + float(layer) * 19.3);
+    if (h > 0.965) {
+      float dist = length(gv - (vec2(hash(id), hash(id + 7.1)) - 0.5) * 0.6);
+      float b = smoothstep(0.14, 0.01, dist) * (0.5 + 0.5 * fract(h * 91.7));
+      vec3 scol = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.85, 0.65), fract(h * 37.2));
+      col += scol * b * (layer == 0 ? 1.1 : 0.65);
+    }
+  }
+  return col;
+}
+
+void main() {
+  vec2 uv = (v_uv - 0.5) * vec2(u_res.x / u_res.y, 1.0);
+  vec2 bh = (u_bhCenter - 0.5) * vec2(u_res.x / u_res.y, 1.0);
+  vec2 p = uv - bh;
+  float rs = u_bhScale;
+
+  // Ray-marching approximation for Schwarzschild lensing
+  float r = length(p);
+  vec3 col = starfield(uv, bh, rs);
+
+  // Tilted accretion disk coordinates (viewing angle ~14 deg above plane)
+  float tilt = 0.23;
+  vec2 d_eq = vec2(p.x, p.y / tilt);
+  float r_eq = length(d_eq);
+
+  // Lensed upper and lower secondary images of the back of the accretion disk
+  float r_lens = length(vec2(p.x, p.y * 0.92));
+  float humpUpper = smoothstep(rs * 0.95, rs * 1.12, r_lens) * smoothstep(rs * 2.15, rs * 1.18, r_lens) * smoothstep(-0.02, 0.14, p.y / max(r, 1e-4));
+  float humpLower = smoothstep(rs * 0.96, rs * 1.10, r_lens) * smoothstep(rs * 1.85, rs * 1.16, r_lens) * smoothstep(-0.02, 0.16, -p.y / max(r, 1e-4));
+
+  // Swirl angle & turbulent plasma rings (periodic in angle — zero branch-cut seam!)
+  float ang = atan(d_eq.y, d_eq.x);
+  float omega = u_time * 1.15;
+  float ca = cos(ang + omega + 3.2 / max(r_eq / rs, 0.5)), sa = sin(ang + omega + 3.2 / max(r_eq / rs, 0.5));
+  float swirl1 = fbm(vec2(r_eq / rs * 6.5 - u_time * 0.35 + ca * 1.4, sa * 1.4));
+  float cb = cos(ang * 2.0 - omega * 1.3 + 5.0 / max(r_eq / rs, 0.5)), sb = sin(ang * 2.0 - omega * 1.3 + 5.0 / max(r_eq / rs, 0.5));
+  float swirl2 = fbm(vec2(r_eq / rs * 13.0 + cb * 1.6, sb * 1.6));
+  float bands = smoothstep(0.28, 0.82, swirl1 * 0.65 + swirl2 * 0.45);
+
+  // Relativistic Doppler beaming: left side approaches (brighter, hotter white-blue-gold), right side recedes (dimmer, deeper red-amber)
+  float doppler = clamp(0.5 - 0.5 * (p.x / max(r, rs * 0.5)), 0.0, 1.0);
+  float beam = mix(0.32, 1.85, pow(doppler, 1.55));
+  vec3 hotCol = mix(vec3(1.0, 0.52, 0.18), vec3(1.0, 0.92, 0.78), pow(doppler, 1.8));
+  hotCol = mix(hotCol, vec3(0.75, 0.88, 1.0), pow(doppler, 4.0) * 0.55);
+  hotCol = mix(hotCol, vec3(0.95, 0.25, 0.18), u_redshift * 0.55);
+
+  // Equatorial disk mask (ISCO at ~1.18 rs out to ~3.4 rs)
+  float eqMask = smoothstep(rs * 1.02, rs * 1.24, r_eq) * smoothstep(rs * 3.45, rs * 1.35, r_eq);
+  // Front half passes in front of shadow; back half is occluded by shadow except where lensed over top/bottom
+  float inFront = smoothstep(0.02, -0.08, p.y);
+  float shadowMask = smoothstep(rs * 0.97, rs * 1.03, r);
+
+  // Lensed halo turbulence
+  float lensSwirl = fbm(vec2(r_lens / rs * 9.0, atan(p.y, p.x) * 3.0 + omega * 0.9));
+  float lensIntensity = (humpUpper * 0.95 + humpLower * 0.62) * (0.45 + 0.75 * lensSwirl) * beam;
+
+  // Razor-thin Photon Ring right at the shadow edge (1.00 rs .. 1.06 rs)
+  float photonRing = exp(-pow((r - rs * 1.02) / (rs * 0.026), 2.0)) * mix(0.65, 1.65, doppler);
+
+  // Soft outer volumetric corona
+  float corona = exp(-max(r - rs * 1.0, 0.0) / (rs * 0.85)) * 0.28 * beam;
+
+  // Composite: background stars -> shadow occlusion -> front disk + lensed humps + photon ring
+  col *= shadowMask;
+  col += hotCol * lensIntensity * shadowMask;
+  col += hotCol * (0.4 + 0.95 * bands) * eqMask * beam * max(shadowMask, inFront);
+  col += mix(vec3(1.0, 0.78, 0.42), vec3(1.0, 0.97, 0.92), doppler) * photonRing * 1.35;
+  col += vec3(0.95, 0.45, 0.18) * corona * shadowMask;
+
+  // ACES-like tone mapping for luminous plasma without clipping harshly
+  col = col / (1.0 + col * 0.45);
+  col = pow(clamp(col, 0.0, 1.0), vec3(0.92));
+  outColor = vec4(col, 1.0);
+}`;
+
+function compile(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(prog, 'a_pos');
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+const uTime = gl.getUniformLocation(prog, 'u_time');
+const uRes = gl.getUniformLocation(prog, 'u_res');
+const uCenter = gl.getUniformLocation(prog, 'u_bhCenter');
+const uScale = gl.getUniformLocation(prog, 'u_bhScale');
+const uRedshift = gl.getUniformLocation(prog, 'u_redshift');
+
+// ---------------------------------------------------------------- Timeline & English Subtitles
+const SUBS = [
+  [0.4, 3.6, "What if YOU fall into a black hole?"],
+  [4.0, 10.2, "At first, you feel nothing—just a silent drop toward an invisible monster."],
+  [10.6, 17.5, "To a friend watching from afar, your clock slows until you freeze in red light."],
+  [17.9, 25.0, "Then you cross the event horizon. Escape now requires moving faster than light."],
+  [25.4, 33.4, "Gravity pulls your feet millions of times harder, stretching you like spaghetti."],
+  [33.8, 40.5, "At the center lies the singularity, where physics itself breaks down."],
+];
+window.SUBS = SUBS;
+const VO = [['v1', 0.4], ['v2', 4.0], ['v3', 10.6], ['v4', 17.9], ['v5', 25.4], ['v6', 33.8]];
+
+const EV = [];
+for (const [id, t] of VO) EV.push({ t, type: 'vo', id });
+EV.push(
+  { t: 0.2, type: 'whoosh', pan: 0 },
+  { t: 3.6, type: 'lock', pan: 0 },
+  { t: 10.2, type: 'whoosh', pan: 0 },
+  { t: 10.6, type: 'tick', pan: 0.2 },
+  { t: 12.0, type: 'tick', pan: 0.2 },
+  { t: 13.8, type: 'tick', pan: 0.2 },
+  { t: 17.6, type: 'lock', pan: 0 },
+  { t: 18.0, type: 'whoosh', pan: 0 },
+  { t: 25.2, type: 'lock', pan: 0 },
+  { t: 25.5, type: 'stretch', pan: 0 },
+  { t: 33.6, type: 'lock', pan: 0 },
+  { t: 34.0, type: 'whoosh', pan: 0 },
+  { t: 40.6, type: 'chime', pan: 0 }
+);
+window.EV = EV;
+
+function el(tag, attrs = {}, parent = null) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+function twoToneCircle(parent, cx, cy, r, base, shade) {
+  const g = el('g', { transform: `translate(${cx},${cy})` }, parent);
+  el('circle', { cx: 0, cy: 0, r, fill: shade }, g);
+  const cpId = 'cp' + Math.round(cx * 3 + cy * 7 + r * 11);
+  const cp = el('clipPath', { id: cpId }, g);
+  el('circle', { cx: 0, cy: 0, r }, cp);
+  el('circle', { cx: -r * 0.16, cy: -r * 0.16, r: r * 0.96, fill: base, 'clip-path': `url(#${cpId})` }, g);
+  return g;
+}
+
+function drawAstronautGuide(parent, x, y, sc, opts = {}) {
+  const { stretchY = 1, stretchX = 1, tilt = 0, lookX = 0, lookY = 0, wide = 1, blink = 0, smile = 0 } = opts;
+  const g = el('g', { transform: `translate(${x},${y}) rotate(${tilt}) scale(${sc * stretchX}, ${sc * stretchY})` }, parent);
+  el('rect', { x: -58, y: -22, width: 116, height: 86, rx: 22, fill: C.creamS }, g);
+  el('rect', { x: -58, y: -28, width: 110, height: 82, rx: 22, fill: C.cream }, g);
+  el('rect', { x: -34, y: 54, width: 24, height: 48, rx: 12, fill: C.creamS }, g);
+  el('rect', { x: 10, y: 54, width: 24, height: 48, rx: 12, fill: C.cream }, g);
+  el('rect', { x: -72, y: 0, width: 28, height: 50, rx: 14, fill: C.sunS, transform: 'rotate(18 -58 10)' }, g);
+  el('rect', { x: 44, y: 0, width: 28, height: 50, rx: 14, fill: C.sun, transform: 'rotate(-18 58 10)' }, g);
+  el('rect', { x: -44, y: -12, width: 88, height: 74, rx: 26, fill: C.sunS }, g);
+  el('rect', { x: -44, y: -16, width: 82, height: 68, rx: 24, fill: C.sun }, g);
+  twoToneCircle(g, 0, -48, 50, C.cream, C.creamS);
+  el('circle', { cx: 0, cy: -48, r: 34, fill: C.night }, g);
+  const ir = 18 * wide;
+  if (smile > 0.2) {
+    el('path', { d: `M ${-ir} ${-48} A ${ir} ${ir} 0 0 1 ${ir} ${-48}`, fill: 'none', stroke: C.mint, 'stroke-width': 8, 'stroke-linecap': 'round' }, g);
+  } else {
+    el('circle', { cx: lookX * 7, cy: -48 + lookY * 7, r: ir * (1 - blink * 0.85), fill: C.blue }, g);
+    el('circle', { cx: lookX * 9 + 4, cy: -52 + lookY * 9, r: 5 * (1 - blink), fill: C.cream }, g);
+  }
+  return g;
+}
+
+function drawNextStopRing(parent, x, y, r, tag, label, prog = 1) {
+  if (prog <= 0) return;
+  const sc = EASE.el(clamp(prog, 0, 1));
+  const g = el('g', { transform: `translate(${x},${y}) scale(${sc})` }, parent);
+  el('circle', { cx: 0, cy: 0, r: r + 14, fill: 'none', stroke: C.sun, 'stroke-width': 3.5, 'stroke-dasharray': '14 10' }, g);
+  el('circle', { cx: 0, cy: 0, r, fill: 'none', stroke: C.sun, 'stroke-width': 4.5 }, g);
+  const flipL = x + r + 240 > W, dir = flipL ? -1 : 1;
+  el('polyline', { points: `${dir * r * 0.72},${-r * 0.72} ${dir * (r + 36)},${-r - 44} ${dir * (r + 240)},${-r - 44}`, fill: 'none', stroke: C.sun, 'stroke-width': 3 }, g);
+  const txX = flipL ? -(r + 236) : (r + 44);
+  el('text', { x: txX, y: -r - 60, fill: C.sun, 'font-family': 'Jost', 'font-weight': 600, 'font-size': 18, 'letter-spacing': 3 }, g).textContent = tag;
+  el('text', { x: txX, y: -r - 16, fill: C.cream, 'font-family': 'Jost', 'font-weight': 700, 'font-size': 28 }, g).textContent = label;
+}
+
+function drawSightLine(parent, x0, y0, x1, y1, t, prog = 1) {
+  const n = 10;
+  for (let i = 1; i < n; i++) {
+    const u = i / n;
+    if (u > prog) break;
+    el('circle', { cx: lerp(x0, x1, u), cy: lerp(y0, y1, u), r: 4.5, fill: C.sun }, parent);
+  }
+}
+
+function drawRibbon(parent, t, centered = false) {
+  const stops = ['100,000 km', '1,000 km', '30 km', '10 m', '1 mm'];
+  const active = t < 10.6 ? 0 : t < 17.9 ? 1 : t < 25.4 ? 2 : t < 33.8 ? 3 : 4;
+  const rx = centered ? W / 2 - 210 : W - 460;
+  const ry = centered ? H / 2 + 300 : H - 150;
+  const g = el('g', { transform: `translate(${rx},${ry})` }, parent);
+  el('rect', { x: -16, y: -44, width: 420, height: 84, rx: 14, fill: 'rgba(18,22,52,0.85)', stroke: 'rgba(159,166,224,0.35)', 'stroke-width': 2 }, g);
+  el('line', { x1: 20, y1: 12, x2: 368, y2: 12, stroke: C.mist, 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
+  el('line', { x1: 20, y1: 12, x2: 20 + (active / 4) * 348, y2: 12, stroke: C.sun, 'stroke-width': 5, 'stroke-linecap': 'round' }, g);
+  stops.forEach((s, i) => {
+    el('circle', { cx: 20 + (i / 4) * 348, cy: 12, r: i <= active ? (i === active ? 10 : 7) : 6, fill: i <= active ? C.sun : C.ring2 }, g);
+  });
+  el('text', { x: 20, y: -14, fill: C.mist, 'font-family': 'Jost', 'font-weight': 600, 'font-size': 16, 'letter-spacing': 3 }, g).textContent = 'FIELD OF VIEW';
+  el('text', { x: 368, y: -12, 'text-anchor': 'end', fill: C.sun, 'font-family': 'Jost', 'font-weight': 700, 'font-size': 24 }, g).textContent = stops[active];
+}
+
+function drawSubtitles(parent, t) {
+  const cue = SUBS.find(([a, b]) => t >= a && t <= b);
+  if (!cue) return;
+  const words = cue[2].split(' '), lines = [''];
+  for (const w of words) {
+    const test = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w;
+    if (test.length > 36 && lines.length < 2) lines.push(w);
+    else lines[lines.length - 1] = test;
+  }
+  const g = el('g', { transform: `translate(56, ${H - 280})` }, parent);
+  el('rect', { x: 0, y: 0, width: 6, height: lines.length * 42 + 8, rx: 3, fill: C.sun }, g);
+  lines.forEach((l, i) => {
+    el('text', { x: 22, y: 34 + i * 42, fill: C.cream, 'font-family': 'Jost', 'font-weight': 600, 'font-size': 32 }, g).textContent = l;
+  });
+}
+
+function render(tLocal) {
+  const t = FROM + tLocal;
+
+  // 1. Render realistic relativistic black hole via WebGL2
+  const bhY_px = K(t, [[0, 880], [17.9, 980], [33.8, 1080], [40.5, 860]]);
+  const bhR_px = K(t, [[0, 150], [10.6, 200], [17.9, 285], [25.4, 390], [33.8, 520], [40.5, 175]]);
+  const redshift = t >= 10.6 && t < 17.9 ? clamp((t - 10.6) / 5.0, 0, 1) : 0;
+
+  gl.viewport(0, 0, W, H);
+  gl.uniform1f(uTime, t);
+  gl.uniform2f(uRes, W, H);
+  gl.uniform2f(uCenter, 0.5, 1.0 - bhY_px / H);
+  gl.uniform1f(uScale, bhR_px / H);
+  gl.uniform1f(uRedshift, redshift);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  // 2. Render crisp vector overlays on SVG
+  svg.innerHTML = '';
+
+  if (t >= 10.6 && t < 17.9) {
+    twoToneCircle(svg, 780, 500, 72, C.coral, C.coralS);
+    const handAng = (t - 10.6) * 28 * Math.exp(-(t - 10.6) * 0.35);
+    el('line', { x1: 780, y1: 500, x2: 780 + Math.sin(handAng * 0.1) * 44, y2: 500 - Math.cos(handAng * 0.1) * 44, stroke: C.cream, 'stroke-width': 6, 'stroke-linecap': 'round' }, svg);
+    el('text', { x: 780, y: 405, 'text-anchor': 'middle', fill: C.coral, 'font-family': 'Jost', 'font-weight': 600, 'font-size': 18, 'letter-spacing': 3 }, svg).textContent = 'TIME DILATION';
+  }
+  if (t >= 17.9 && t < 25.4) {
+    drawNextStopRing(svg, W / 2, bhY_px, bhR_px, 'POINT OF NO RETURN', 'EVENT HORIZON', clamp((t - 17.9) / 0.6, 0, 1));
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + t * 0.25;
+      const r0 = bhR_px * 1.25, r1 = bhR_px * 0.72;
+      el('line', { x1: W / 2 + Math.cos(a) * r0, y1: bhY_px + Math.sin(a) * r0, x2: W / 2 + Math.cos(a) * r1, y2: bhY_px + Math.sin(a) * r1, stroke: C.mint, 'stroke-width': 5, 'stroke-linecap': 'round' }, svg);
+    }
+  }
+  if (t >= 25.4 && t < 33.8) {
+    el('text', { x: W / 2, y: 390, 'text-anchor': 'middle', fill: C.sun, 'font-family': 'Jost', 'font-weight': 600, 'font-size': 20, 'letter-spacing': 3 }, svg).textContent = 'TIDAL GRAVITY';
+    el('text', { x: W / 2, y: 438, 'text-anchor': 'middle', fill: C.cream, 'font-family': 'Jost', 'font-weight': 700, 'font-size': 40 }, svg).textContent = 'SPAGHETTIFICATION';
+  }
+  if (t >= 33.8 && t < 40.5) {
+    drawNextStopRing(svg, W / 2, bhY_px, 96, 'INFINITE DENSITY', 'SINGULARITY', clamp((t - 33.8) / 0.6, 0, 1));
+    el('text', { x: W / 2, y: bhY_px + 24, 'text-anchor': 'middle', fill: C.sun, 'font-family': 'Jost', 'font-weight': 700, 'font-size': 72 }, svg).textContent = '?';
+  }
+
+  // Astronaut Guide
+  const gx = K(t, [[0, W / 2], [4.0, 290], [10.6, 330], [17.9, W / 2], [25.4, W / 2], [33.8, W / 2], [40.5, 290]]);
+  const gy = K(t, [[0, 1180], [4.0, 560], [10.6, 620], [17.9, 640], [25.4, 780], [33.8, 920], [40.5, 580]]);
+  const gSc = K(t, [[0, 2.5], [3.5, 1.4], [17.9, 1.25], [33.8, 0.85], [40.5, 1.4]]);
+  const stretchY = t >= 25.4 && t < 35.0 ? K(t, [[25.4, 1.0], [32.5, 3.4], [35.0, 1.0]]) : 1;
+  const stretchX = 1 / Math.sqrt(stretchY);
+  const blink = (t % 3.4) > 3.24 ? 1 : 0;
+  drawAstronautGuide(svg, gx, gy, gSc, {
+    stretchY, stretchX,
+    tilt: t >= 10.6 && t < 25.4 ? Math.sin(t * 2.2) * 8 : 0,
+    lookY: 0.5,
+    wide: t >= 25.4 && t < 35.0 ? 1.25 : 1.0,
+    blink,
+    smile: t >= 40.5 ? 1 : 0
+  });
+
+  if (t >= 4.0 && t < 17.9) {
+    drawSightLine(svg, gx, gy - 48 * gSc, W / 2, bhY_px - bhR_px * 0.4, t, clamp((t - 4.0) / 0.8, 0, 1));
+  }
+
+  if (t < 3.8) {
+    const rise = EASE.el(clamp(t / 0.45, 0, 1));
+    const cp = el('clipPath', { id: 'hookClip' }, svg);
+    el('rect', { x: 60, y: 180, width: 960, height: 280 }, cp);
+    const tg = el('g', { 'clip-path': 'url(#hookClip)' }, svg);
+    const ty = lerp(470, 290, rise);
+    el('text', { x: W / 2, y: ty, 'text-anchor': 'middle', fill: C.cream, 'font-family': 'Jost', 'font-weight': 700, 'font-size': 74 }, tg).textContent = 'WHAT IF YOU FALL';
+    el('text', { x: W / 2, y: ty + 84, 'text-anchor': 'middle', fill: C.sun, 'font-family': 'Jost', 'font-weight': 700, 'font-size': 74 }, tg).textContent = 'INTO A BLACK HOLE?';
+  }
+
+  drawRibbon(svg, t, t >= 40.5);
+  drawSubtitles(svg, t);
+}
+
+window.render = render;
+window.TEXTS = () => SUBS.map(([a, b, text]) => ({ t: (a + b) / 2, text }));
+window.__ready = document.fonts.ready.then(() => { window.READY = true; render(0); });
+</script>
+</body></html>

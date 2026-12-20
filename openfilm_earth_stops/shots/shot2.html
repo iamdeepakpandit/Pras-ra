@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shot 2: Dark HUD Supersonic Collapse</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #040714; }
+    canvas { width: 1080px; height: 1920px; }
+    .hidden-img { display: none; }
+  </style>
+</head>
+<body>
+  <img id="bgImg" class="hidden-img" src="../assets/images/plate_2.png" alt="Plate 2" />
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    const DURATION = 11.50;
+    const bgImg = document.getElementById('bgImg');
+
+    
+function drawCard(ctx, text, subtext, x, y, accentColor) {
+  ctx.save();
+  ctx.translate(x, y);
+  const pillW = 940;
+  const pillH = subtext ? 130 : 90;
+
+  ctx.fillStyle = 'rgba(6, 10, 20, 0.92)';
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  // Corner HUD Tech Accents
+  ctx.strokeStyle = accentColor || '#38bdf8';
+  ctx.lineWidth = 2;
+  const cw = 14;
+  ctx.strokeRect(-pillW / 2 + 6, -pillH / 2 + 6, cw, cw);
+  ctx.strokeRect(pillW / 2 - 6 - cw, -pillH / 2 + 6, cw, cw);
+  ctx.strokeRect(-pillW / 2 + 6, pillH / 2 - 6 - cw, cw, cw);
+  ctx.strokeRect(pillW / 2 - 6 - cw, pillH / 2 - 6 - cw, cw, cw);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 36px "Arial Black", sans-serif';
+  ctx.fillText(text, 0, subtext ? -10 : 12);
+
+  if (subtext) {
+    ctx.fillStyle = accentColor || '#38bdf8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(subtext, 0, 34);
+  }
+  ctx.restore();
+}
+
+
+    const debris = [];
+    for (let i = 0; i < 50; i++) {
+      debris.push({
+        x: (i * 24) % 1080,
+        y: 620 + (i * 19) % 600,
+        w: 14 + (i % 22),
+        h: 8 + (i % 16),
+        spd: 380 + (i % 260),
+        rot: i * 0.4
+      });
+    }
+
+    window.film = {
+      frame(t) {
+        ctx.clearRect(0, 0, W, H);
+        if (bgImg.complete && bgImg.naturalWidth > 0) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        }
+
+        // Central Dark Tactical Telemetry Console
+        const boxX0 = 70, boxY0 = 420;
+        const boxW = W - 140, boxH = 960;
+        ctx.save();
+        ctx.fillStyle = 'rgba(8, 14, 28, 0.94)';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(boxX0, boxY0, boxW, boxH);
+        ctx.fillRect(boxX0, boxY0, boxW, boxH);
+
+        // Header Alert
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(boxX0 + 30, boxY0 + 30, boxW - 60, 75);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 30px "Arial Black", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("ATMOSPHERIC MOMENTUM SHEAR ANALYSIS", W / 2, boxY0 + 80);
+
+        // Skyscraper Shearing Wireframe Animation
+        const bldgX = W / 2, bldgY = boxY0 + 440;
+        ctx.save();
+        ctx.translate(bldgX, bldgY);
+
+        // Base foundation
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-120, 0, 240, 140);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-120, 0, 240, 140);
+
+        // Upper tower sheared EAST (+X)
+        const shear = Math.min(420, t * 120);
+        ctx.save();
+        ctx.translate(shear, -Math.sin(t * 1.5) * 15);
+        ctx.rotate(shear * 0.0006);
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+        ctx.fillRect(-120, -320, 240, 320);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-120, -320, 240, 320);
+
+        // Shear Plane Warning
+        ctx.fillStyle = '#f87171';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText("⚡ INERTIAL SHEAR: MACH 1.3", -110, -20);
+        ctx.restore();
+        ctx.restore();
+
+        // Dark Flying Shrapnel Particles
+        ctx.fillStyle = '#f87171';
+        for (let d of debris) {
+          const curX = (d.x + t * d.spd) % 1200 - 60;
+          ctx.save();
+          ctx.translate(curX, d.y);
+          ctx.rotate(d.rot + t * 4);
+          ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
+          ctx.restore();
+        }
+
+        // Telemetry Data Points
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText("SURFACE GROUND VELOCITY:", boxX0 + 60, boxY0 + 680);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '900 28px "Arial Black", sans-serif';
+        ctx.fillText("0 MPH (INSTANT HALT)", boxX0 + 440, boxY0 + 680);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText("ATMOSPHERIC WIND SPEED:", boxX0 + 60, boxY0 + 760);
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '900 28px "Arial Black", sans-serif';
+        ctx.fillText("1,037 MPH (SUPERSONIC)", boxX0 + 440, boxY0 + 760);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText("STRUCTURAL SURVIVAL RATE:", boxX0 + 60, boxY0 + 840);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '900 28px "Arial Black", sans-serif';
+        ctx.fillText("0.0% TOTAL OBLITERATION", boxX0 + 440, boxY0 + 840);
+
+        ctx.restore();
+
+        // Header Title
+        drawCard(ctx, "SUPERSONIC INERTIAL BLAST", "SURFACE STOPS • ATMOSPHERE FLIES AT MACH 1.3", W / 2, 200, '#ef4444');
+      }
+    };
+  </script>
+</body>
+</html>

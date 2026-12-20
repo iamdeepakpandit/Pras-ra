@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 400 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050A1F; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+  <script src="../assets/shared.js"></script>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const C = document.getElementById('c');
+    const ctx = C.getContext('2d');
+    const SHOT_START = 0.0;
+    const {
+      W, H, clamp, lerp, easeInOut, easeOutCubic, easeOutBack,
+      drawSpaceBg, drawEarth, drawCartoonPerson, drawGlassCard,
+      drawAlertPill, drawStarFlare, drawVignette, drawCaption
+    } = window.JumpFX;
+
+    const SHIRTS = ['#F43F5E', '#F59E0B', '#10B981', '#38BDF8', '#A855F7', '#EC4899'];
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        drawSpaceBg(ctx, absT, 'cosmos');
+
+        const camScale = lerp(1.00, 1.07, easeInOut(clamp(t / 6.094)));
+        ctx.save();
+        ctx.translate(W * 0.5, 830);
+        ctx.scale(camScale, camScale);
+        ctx.translate(-W * 0.5, -830);
+
+        const cy = 835 + Math.sin(t * 1.5) * 12;
+        const earthR = 265;
+        // At t=3.20s ("Spoiler alert: Earth literally does not care"), Earth flips smirk -> cool sunglasses!
+        const isSpoiler = t > 3.15;
+        const shadesP = easeOutCubic(clamp((t - 3.30) / 0.55));
+        drawEarth(ctx, W * 0.5, cy, earthR, absT, isSpoiler ? 'cool' : 'smirk', shadesP);
+
+        // Ring of tiny goofy humans hopping all around Earth's equator/rim
+        for (let i = 0; i < 18; i++) {
+          const baseAng = (i / 18) * Math.PI * 2 + t * 0.14;
+          const phase = ((t * 2.2 + i * 0.25) % 1.0);
+          const hop = Math.max(0, Math.sin(phase * Math.PI));
+          const rad = earthR + 22 + hop * 28;
+          const px = W * 0.5 + Math.cos(baseAng) * rad;
+          const py = cy + Math.sin(baseAng) * rad;
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(baseAng + Math.PI * 0.5);
+          drawCartoonPerson(ctx, 0, 0, 0.72, SHIRTS[i % SHIRTS.length], hop, 0, absT);
+          ctx.restore();
+        }
+
+        // Sparkles on sunglasses lock-in!
+        if (t > 3.75 && t < 4.95) {
+          const fp = Math.sin(clamp((t - 3.75) / 1.2) * Math.PI);
+          drawStarFlare(ctx, W * 0.5 + 88, cy - 28, 72 * fp, '#FFFFFF', fp * 0.9);
+          drawStarFlare(ctx, W * 0.5 - 92, cy - 12, 54 * fp, '#38BDF8', fp * 0.8);
+        }
+
+        ctx.restore();
+
+        // Top trolling telemetry card
+        const pillS = easeOutBack(clamp((t - 0.08) / 0.35));
+        drawAlertPill(ctx, W * 0.5, 155, 'EXPERIMENT: 8,000,000,000 HUMANS JUMP', '#0284C7', '#FFFFFF', pillS);
+
+        const cardS = easeOutBack(clamp((t - 0.32) / 0.42));
+        drawGlassCard(ctx, 115, 215, 850, 175, isSpoiler ? '#F59E0B' : '#38BDF8', cardS);
+        ctx.save();
+        ctx.translate(W * 0.5, 302);
+        ctx.scale(cardS, cardS);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isSpoiler ? '#FDE68A' : '#7DD3FC';
+        ctx.font = '800 22px Jost, sans-serif';
+        ctx.fillText('HUMAN MASS VS EARTH MASS', 0, -44);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 42px Jost, sans-serif';
+        ctx.fillText(isSpoiler ? 'VERDICT: EARTH DOES NOT CARE' : '0.000000000008% OF EARTH', 0, 8);
+
+        ctx.fillStyle = isSpoiler ? '#4ADE80' : '#94A3B8';
+        ctx.font = '800 21px Jost, sans-serif';
+        ctx.fillText(isSpoiler ? 'ORBIT CHANGE: ZERO · EMOTIONAL DAMAGE: 0%' : 'SIMULATING SYNCHRONIZED LEAP...', 0, 52);
+        ctx.restore();
+
+        drawVignette(ctx, 0.22);
+        drawCaption(ctx, absT);
+      }
+    };
+  </script>
+</body>
+</html>

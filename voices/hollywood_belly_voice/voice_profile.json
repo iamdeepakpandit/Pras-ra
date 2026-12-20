@@ -1,0 +1,33 @@
+{
+  "id": "hollywood_belly_voice",
+  "name": "Deep Voice",
+  "aliases": [
+    "deep voice",
+    "Hollywood Belly Voice"
+  ],
+  "engine": "omnivoice",
+  "model": "k2-fsa/OmniVoice",
+  "source_video": "Video_Project_21.mp4",
+  "reference_wav": "voices/hollywood_belly_voice/reference_5s.wav",
+  "reference_text_file": "voices/hollywood_belly_voice/reference_5s.txt",
+  "full_reference_wav": "voices/hollywood_belly_voice/reference.wav",
+  "sample_output_wav": "voices/hollywood_belly_voice/test_clone_sample.wav",
+  "measured_reference_f0_hz": 93.6,
+  "measured_reference_f0_p10_p90_hz": [
+    72.4,
+    114.3
+  ],
+  "measured_reference_wpm": 144.3,
+  "signature_punchline_pause_ms": 500,
+  "measured_clone_f0_hz": 92.1,
+  "default_speed": 0.98,
+  "default_steps": 24,
+  "spectral_balance_db": {
+    "Sub/Bass 60-180Hz": -0.95,
+    "Low-Mid 180-500Hz": -8.37,
+    "Mid 500-2kHz": -15.41,
+    "Presence 2k-5kHz": -18.67,
+    "Air 5k-7.8kHz": -20.31
+  },
+  "script": "narrator_voice.py"
+}

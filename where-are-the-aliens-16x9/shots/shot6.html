@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, canvas { width: 1920px; height: 1080px; display: block; background: #020307; overflow: hidden; }
+  </style>
+</head>
+<body>
+<img id="img-forest" src="../assets/images/scene_dark_forest.jpg" style="display:none" />
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="shared.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const D = window.DOC;
+const SHOT_START = D.BEATS.shots.s06.start;
+const L14_START = D.BEATS.lines[14].start - SHOT_START;
+const SHOT_DUR = D.BEATS.shots.s06.end - SHOT_START;
+const imgForest = document.getElementById('img-forest');
+
+window.film = {
+  frame(t) {
+    const absT = SHOT_START + t;
+    ctx.clearRect(0, 0, D.W, D.H);
+
+    D.drawCosmicNoirBg(ctx, absT, { driftX: -t * 4, driftY: 0, nebula: 0.42, grid: 0.022, bokeh: 0.65 });
+
+    // Real-life eerie mist-shrouded ancient nocturnal woods Ken Burns slow push-in!
+    const hitT = SHOT_DUR - 2.1;
+    const deadP = D.smoothstep(hitT - 0.1, hitT + 0.5, t);
+    D.drawRealSceneBg(ctx, imgForest, t, {
+      alpha: (1.0 - deadP * 0.45) * 0.72,
+      scale: 1.03 + t * 0.012,
+      panY: D.lerp(12, -16, D.invlerp(0, SHOT_DUR, t)),
+      tint: 'rgba(2, 4, 12, 0.36)'
+    });
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#EF4444';
+    ctx.font = '700 18px monospace';
+    ctx.fillText('HYPOTHESIS 04 // GAME THEORY IN DEEP SPACE', 110, 175);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '800 66px Jost, sans-serif';
+    ctx.fillText('THE DARK FOREST', 110, 242);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '600 22px Jost, sans-serif';
+    ctx.fillText('Every civilization is an armed hunter in a pitch-black wood.', 110, 286);
+
+    const hunters = [
+      { x: 315, y: 465 },
+      { x: 1585, y: 425 },
+      { x: 1500, y: 695 },
+      { x: 385, y: 715 }
+    ];
+
+    const cx = 960, cy = 555;
+    const fireT = L14_START - 0.6;
+    const beaconActive = t >= fireT && t < hitT;
+    const strikeP = D.smoothstep(hitT - 2.1, hitT, t);
+
+    for (let i = 0; i < hunters.length; i++) {
+      const h = hunters[i];
+      const alertP = D.smoothstep(fireT + 0.6 + i * 0.3, fireT + 1.8 + i * 0.3, t);
+      const blink = deadP > 0.4 ? (1 - deadP) : 1.0;
+
+      ctx.save();
+      ctx.globalAlpha = (0.55 + 0.45 * alertP) * blink;
+      const eyeCol = alertP > 0.35 ? '#EF4444' : '#F59E0B';
+      ctx.fillStyle = eyeCol;
+      ctx.shadowColor = eyeCol;
+      ctx.shadowBlur = alertP > 0.35 ? 22 : 10;
+
+      ctx.beginPath(); ctx.ellipse(h.x - 14, h.y, 9, 4.2, 0.14, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(h.x + 14, h.y, 9, 4.2, -0.14, 0, Math.PI * 2); ctx.fill();
+
+      if (alertP > 0.25 && strikeP > 0.01 && deadP < 0.85) {
+        ctx.strokeStyle = `rgba(239, 68, 68, ${alertP * 0.65 * (1 - deadP)})`;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(h.x, h.y);
+        ctx.lineTo(D.lerp(h.x, cx, strikeP), D.lerp(h.y, cy, strikeP));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.save();
+    if (deadP < 0.98) {
+      if (beaconActive) {
+        for (let k = 0; k < 4; k++) {
+          const ph = ((t - fireT) * 0.8 + k * 0.25) % 1.0;
+          const rr = 55 + ph * 315;
+          const al = (1 - ph) * 0.78 * (1 - deadP);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${al})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
+      if (deadP < 0.25) {
+        D.drawExoplanetOrb(ctx, cx, cy, 46, absT, { ocean: true });
+      } else {
+        ctx.fillStyle = '#1E293B';
+        ctx.beginPath(); ctx.arc(cx, cy, 44 * (1 - deadP * 0.2), 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (beaconActive && strikeP < 0.75) {
+        ctx.fillStyle = '#E0F2FE';
+        ctx.font = '800 22px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('"HELLO? IS ANYONE THERE?"', cx, cy - 78);
+      }
+    }
+
+    if (strikeP > 0.05) {
+      const cR = D.lerp(165, 58, strikeP);
+      ctx.strokeStyle = `rgba(239, 68, 68, ${Math.min(1, strikeP * 1.4)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, cR, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - cR - 18, cy); ctx.lineTo(cx + cR + 18, cy);
+      ctx.moveTo(cx, cy - cR - 18); ctx.lineTo(cx, cy + cR + 18);
+      ctx.stroke();
+    }
+
+    if (deadP > 0.35) {
+      D.drawAnamorphicFlare(ctx, cx, cy, 180 * deadP, '239, 68, 68', 0.45 * deadP);
+      ctx.fillStyle = `rgba(239, 68, 68, ${deadP})`;
+      ctx.font = '800 22px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('BROADCAST DETECTED // SILENCED', cx, cy + 94);
+    }
+    ctx.restore();
+
+    D.drawCinemaFrameOverlay(ctx, absT, 'CHAPTER 05 // STAY QUIET TO SURVIVE');
+    D.drawDocCaption(ctx, absT);
+  }
+};
+</script>
+</body>
+</html>

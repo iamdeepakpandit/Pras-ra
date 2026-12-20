@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <style>
+    @font-face { font-family: 'Jost'; src: url('../assets/fonts/Jost.ttf') format('truetype'); font-weight: 100 900; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; background: #0B1028; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script src="../assets/shared.js"></script>
+  <script type="module">
+    import * as THREE from '../assets/vendor/three.module.js';
+    import {
+      createRendererAndCanvas, setupSceneLighting,
+      createAstronautBuster3D, createSpaceProps3D
+    } from '../assets/rig3d.js';
+
+    const SHOT_START = 11.827;
+    const { clamp, lerp, easeOutCubic, easeOutBack, isTalking, drawPillBadge, drawVignette, drawCaption } = window.Fable;
+
+    const canvas2d = document.getElementById('c');
+    const { renderer, glCanvas, ctx2d } = createRendererAndCanvas(canvas2d);
+    const { scene, camera } = setupSceneLighting(0x0B122C);
+
+    const space = createSpaceProps3D();
+    space.issGroup.visible = false;
+    space.moleculesGroup.visible = false;
+    space.filterGroup.visible = false;
+    space.burritoGroup.visible = false;
+    scene.add(space.group);
+
+    const buster = createAstronautBuster3D();
+    scene.add(buster.root);
+
+    window.film = {
+      frame(t) {
+        const absT = SHOT_START + t;
+        const talk = isTalking(absT);
+        const blink = (t % 2.8) > 2.65;
+
+        space.earth.rotation.y = (SHOT_START + t) * 0.06;
+
+        if (t < 2.50) {
+          // POV 1: Comic Rocket-Myth Superman Pose with neon green jet puff!
+          const p = easeOutCubic(t / 2.50);
+          scene.background = new THREE.Color(0x0B1434);
+
+          buster.root.position.set(lerp(-0.4, 0.3, p), 0.25, 0);
+          buster.root.rotation.set(-0.95, 0.45, -0.3);
+          buster.pose({ t, talk, blink, mood: 'smug', thumbsUp: true, stinkFog: 0.15 });
+
+          space.gasGroup.visible = true;
+          space.gasPuffs.forEach((pf, idx) => {
+            pf.position.set(buster.root.position.x - 0.35 - idx * 0.15, 0.9 - idx * 0.14, -0.55 - idx * 0.1);
+            pf.scale.setScalar(0.32 + (idx % 3) * 0.12);
+          });
+
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          camera.position.set(0.3, 1.5, 3.6);
+          camera.lookAt(0, 1.25, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.24);
+          drawPillBadge(ctx2d, 540, 310, 'MYTH: ROCKET THRUST?', easeOutBack(clamp(t / 0.28)), '#FFE054', '#FFE054');
+        } else {
+          // POV 2: Snap to flat side profile — Buster flails/wiggles going 0.00 MPH!
+          const lt = t - 2.50;
+          scene.background = new THREE.Color(0x0A1026);
+          space.gasGroup.visible = false;
+
+          buster.root.position.set(Math.sin(t * 16) * 0.025, 0.1, 0);
+          buster.root.rotation.set(0, -1.25, Math.sin(t * 12) * 0.08);
+          buster.pose({ t, talk, blink: false, mood: 'gross', wiggle: true, stinkFog: 0.35 });
+
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, 1.45, 3.35);
+          camera.lookAt(0, 1.35, 0);
+
+          renderer.render(scene, camera);
+          ctx2d.drawImage(glCanvas, 0, 0);
+          drawVignette(ctx2d, 0.26);
+          drawPillBadge(ctx2d, 540, 310, '0.00 MPH THRUST!', easeOutBack(clamp(lt / 0.25)), '#FF4757', '#FF6B7B');
+        }
+
+        drawCaption(ctx2d, absT);
+      }
+    };
+  </script>
+</body>
+</html>
